@@ -182,7 +182,7 @@ export const CareerScreen: React.FC = () => {
                 </div>
 
                 <button
-                  className={unlocked ? 'game-skew-btn game-skew-btn-gold' : 'game-skew-btn'}
+                  className={unlocked ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
                   disabled={!unlocked}
                   onClick={() => click(() => startCareerLevel(lvl.id), 760)}
                   style={{
@@ -194,15 +194,11 @@ export const CareerScreen: React.FC = () => {
                     alignItems: 'center',
                     gap: 6,
                     cursor: unlocked ? 'pointer' : 'not-allowed',
-                    background: unlocked ? undefined : 'rgba(17,21,29,0.85)',
-                    border: unlocked ? undefined : '1px solid rgba(174,183,197,0.2)',
-                    color: unlocked ? '#080A0F' : '#AEB7C5',
+                    opacity: unlocked ? 1 : 0.55,
                   }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    {unlocked ? <Play size={13} fill="#080A0F" /> : <Lock size={13} />}
-                    {unlocked ? 'RACE' : `NEED LV.${lvl.unlockAfterLevelId}`}
-                  </span>
+                  {unlocked ? <Play size={13} fill="#ffffff" /> : <Lock size={13} />}
+                  {unlocked ? 'RACE »' : `NEED LV.${lvl.unlockAfterLevelId}`}
                 </button>
               </div>
             </div>

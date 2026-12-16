@@ -20,10 +20,10 @@ export const SiteNavbar: React.FC = () => {
   };
 
   const navItems: { label: string; route: SiteRoute; hash?: string }[] = [
-    { label: 'Overview', route: '/website' },
-    { label: 'Collection', route: '/website', hash: '#collection' },
-    { label: 'Machines', route: '/website', hash: '#machines' },
-    { label: 'World', route: '/website', hash: '#world' },
+    { label: 'Overview', route: '/' },
+    { label: 'Collection', route: '/', hash: '#collection' },
+    { label: 'Machines', route: '/', hash: '#machines' },
+    { label: 'World', route: '/', hash: '#world' },
     { label: 'About', route: '/about' },
     { label: 'Contact', route: '/contact' },
   ];

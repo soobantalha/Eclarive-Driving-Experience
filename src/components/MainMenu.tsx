@@ -10,6 +10,7 @@ import {
   Gamepad2,
   Globe,
   Info,
+  Layers,
   Maximize2,
   Minimize2,
   Play,
@@ -46,7 +47,6 @@ export const MainMenu: React.FC = () => {
   const modeCfg = getModeConfig(selectedMode);
   const driverName = save.profile.driverName || 'DRIVER';
 
-  // XP progress bar within current player level
   const curLevelXpBase = Math.pow(Math.max(0, save.playerLevel - 1), 2) * 220;
   const nextLevelXp = Math.pow(save.playerLevel, 2) * 220;
   const xpProgress = Math.min(
@@ -82,6 +82,79 @@ export const MainMenu: React.FC = () => {
     }
   };
 
+  const railItems = [
+    {
+      label: save.totalRuns > 0 ? 'CONTINUE' : 'PLAY NOW',
+      sub: selectedMode === 'career' ? `CHAPTER STAGE ${String(activeLevelId).padStart(2, '0')}` : modeCfg.name,
+      icon: <Play size={15} fill="#ffffff" />,
+      active: true,
+      accent: '#FF2A6D',
+      onClick: handlePrimaryStart,
+    },
+    {
+      label: 'CAREER',
+      sub: `${save.completedLevels.length}/25 STAGES`,
+      icon: <Flag size={15} color="#D4BC91" />,
+      active: false,
+      accent: '#D4BC91',
+      onClick: () => setScreen('career'),
+    },
+    {
+      label: 'QUICK DRIVE',
+      sub: 'MODES & ROUTES',
+      icon: <Compass size={15} color="#00E5FF" />,
+      active: false,
+      accent: '#00E5FF',
+      onClick: () => setScreen('modes'),
+    },
+    {
+      label: '3D GARAGE',
+      sub: 'SHOWROOM & TUNING',
+      icon: <Sparkles size={15} color="#8CE4EC" />,
+      active: false,
+      accent: '#8CE4EC',
+      onClick: () => {
+        setGarageFilter('all');
+        setScreen('garage');
+      },
+    },
+    {
+      label: 'COLLECTION',
+      sub: '12 CARS • 7 BIKES',
+      icon: <Layers size={15} color="#9271E8" />,
+      active: false,
+      accent: '#9271E8',
+      onClick: () => {
+        setGarageFilter('all');
+        setScreen('showroom');
+      },
+    },
+    {
+      label: 'CHALLENGES',
+      sub: `${save.unlockedAchievements.length} ACHIEVEMENTS`,
+      icon: <Award size={15} color="#F59E0B" />,
+      active: false,
+      accent: '#F59E0B',
+      onClick: () => setScreen('challenges'),
+    },
+    {
+      label: 'STATISTICS',
+      sub: `${save.bestDistance.toLocaleString()}M BEST`,
+      icon: <BarChart3 size={15} color="#10B981" />,
+      active: false,
+      accent: '#10B981',
+      onClick: () => setScreen('statistics'),
+    },
+    {
+      label: 'CONTROLS',
+      sub: 'KEYS • TOUCH • PAD',
+      icon: <Gamepad2 size={15} color="#AEB7C5" />,
+      active: false,
+      accent: '#AEB7C5',
+      onClick: () => setScreen('howtoplay'),
+    },
+  ];
+
   return (
     <div
       className="safe-pad"
@@ -92,13 +165,13 @@ export const MainMenu: React.FC = () => {
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: 'clamp(10px, 2vw, 24px)',
+        padding: 'clamp(10px, 2vw, 22px)',
         background:
-          'linear-gradient(90deg, rgba(8,10,15,0.88) 0%, rgba(8,10,15,0.28) 45%, rgba(8,10,15,0.68) 100%), linear-gradient(180deg, rgba(8,10,15,0.72) 0%, transparent 25%, transparent 72%, rgba(8,10,15,0.92) 100%)',
+          'linear-gradient(90deg, rgba(6,9,17,0.9) 0%, rgba(6,9,17,0.28) 44%, rgba(6,9,17,0.72) 100%), linear-gradient(180deg, rgba(6,9,17,0.78) 0%, transparent 22%, transparent 74%, rgba(6,9,17,0.92) 100%)',
         overflow: 'hidden',
       }}
     >
-      {/* TOP GAMING HEADER BAR */}
+      {/* TOP AAA CONSOLE HEADER BAR */}
       <div
         style={{
           display: 'flex',
@@ -108,28 +181,28 @@ export const MainMenu: React.FC = () => {
           flexWrap: 'wrap',
         }}
       >
-        {/* Driver Profile Badge + XP Bar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        {/* Driver Profile Badge + XP Bar + Credits */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div
-            className="game-hud-pod game-carbon-pattern"
+            className="aaa-frame game-carbon-pattern"
             style={{
               padding: '7px 16px 7px 9px',
               display: 'flex',
               alignItems: 'center',
               gap: 11,
-              minWidth: 210,
+              minWidth: 204,
             }}
           >
             <div
               style={{
                 width: 38,
                 height: 38,
-                background: 'linear-gradient(135deg, #D4BC91, #6387FF)',
+                background: 'linear-gradient(135deg, #FF2A6D, #00E5FF)',
                 clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#080A0F',
+                color: '#ffffff',
                 fontWeight: 800,
                 fontSize: 16,
               }}
@@ -142,61 +215,61 @@ export const MainMenu: React.FC = () => {
                 <span className="font-display" style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: '0.06em' }}>
                   {driverName.toUpperCase()}
                 </span>
-                <span className="font-display" style={{ fontSize: 10.5, color: '#D4BC91', fontWeight: 700 }}>
-                  LVL {save.playerLevel}
+                <span className="font-display" style={{ fontSize: 10.5, color: '#F59E0B', fontWeight: 700 }}>
+                  LV.{save.playerLevel}
                 </span>
               </div>
               <div style={{ height: 5, background: 'rgba(255,255,255,0.12)', marginTop: 4, overflow: 'hidden' }}>
-                <div style={{ width: `${xpProgress}%`, height: '100%', background: 'linear-gradient(90deg, #6387FF, #D4BC91)' }} />
+                <div style={{ width: `${xpProgress}%`, height: '100%', background: 'linear-gradient(90deg, #FF2A6D, #00E5FF)' }} />
               </div>
             </div>
           </div>
 
           <div
-            className="game-hud-pod"
+            className="aaa-frame"
             style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8 }}
           >
-            <Coins size={16} color="#D4BC91" />
-            <span className="font-display tabular-nums" style={{ fontSize: 15, fontWeight: 700 }}>
-              {save.credits.toLocaleString()} <span style={{ color: '#8CE4EC', fontSize: 11 }}>VC</span>
+            <Coins size={16} color="#F59E0B" />
+            <span className="font-display tabular-nums" style={{ fontSize: 15, fontWeight: 800 }}>
+              {save.credits.toLocaleString()} <span style={{ color: '#D4BC91', fontSize: 11 }}>VC</span>
             </span>
           </div>
         </div>
 
-        {/* Brand Crest Pill */}
+        {/* Center Crest */}
         <div
-          className="game-hud-pod"
-          style={{ padding: '7px 16px', display: 'flex', alignItems: 'center', gap: 10 }}
+          className="aaa-frame ec-hide-narrow"
+          style={{ padding: '7px 18px', display: 'flex', alignItems: 'center', gap: 10 }}
         >
-          <span className="font-display ec-champagne-text" style={{ fontSize: 15, fontWeight: 800, letterSpacing: '0.2em' }}>
+          <span className="font-display ec-champagne-text" style={{ fontSize: 15, fontWeight: 800, letterSpacing: '0.22em' }}>
             ÉCLARIVE
           </span>
-          <span style={{ fontSize: 10, color: '#8CE4EC', fontWeight: 700 }}>V1.0</span>
+          <span style={{ fontSize: 10, color: '#FF2A6D', fontWeight: 800 }}>V1.0</span>
         </div>
 
-        {/* Right Utility Icons */}
+        {/* Right Utility Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
           <button
-            className="game-skew-btn"
+            className="aaa-btn-cyan"
             onClick={toggleFullscreenLandscape}
             title="Fullscreen / Landscape Mode"
-            style={{ padding: '8px 13px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: '8px 13px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
-            {isFullscreen ? <Minimize2 size={14} color="#8CE4EC" /> : <Maximize2 size={14} color="#D4BC91" />}
+            {isFullscreen ? <Minimize2 size={14} color="#00E5FF" /> : <Maximize2 size={14} color="#D4BC91" />}
             LANDSCAPE
           </button>
 
           <button
-            className="game-skew-btn"
-            onClick={() => act(() => navigate('/website'))}
-            style={{ padding: '8px 13px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            className="aaa-btn-cyan"
+            onClick={() => act(() => navigate('/'))}
+            style={{ padding: '8px 13px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
-            <Globe size={14} color="#6387FF" />
+            <Globe size={14} color="#00E5FF" />
             BRAND SITE
           </button>
 
           <button
-            className="game-skew-btn"
+            className="aaa-btn-cyan"
             onClick={() => {
               audioManager.unlock();
               updateSettings({ muted: !save.settings.muted });
@@ -204,22 +277,24 @@ export const MainMenu: React.FC = () => {
             aria-label="Toggle Sound"
             style={{ padding: '8px 11px', display: 'inline-flex', alignItems: 'center' }}
           >
-            {save.settings.muted ? <VolumeX size={15} color="#E54865" /> : <Volume2 size={15} color="#D4BC91" />}
+            {save.settings.muted ? <VolumeX size={15} color="#FF2A6D" /> : <Volume2 size={15} color="#D4BC91" />}
           </button>
 
           <button
-            className="game-skew-btn"
+            className="aaa-btn-cyan"
             onClick={() => act(() => setScreen('settings'))}
             aria-label="Settings"
+            title="Settings"
             style={{ padding: '8px 11px', display: 'inline-flex', alignItems: 'center' }}
           >
-            <Settings size={15} color="#AEB7C5" />
+            <Settings size={15} color="#00E5FF" />
           </button>
 
           <button
-            className="game-skew-btn"
+            className="aaa-btn-cyan"
             onClick={() => act(() => setCreditsOpen(true))}
             aria-label="Credits"
+            title="About & Credits"
             style={{ padding: '8px 11px', display: 'inline-flex', alignItems: 'center' }}
           >
             <Info size={15} color="#D4BC91" />
@@ -227,7 +302,7 @@ export const MainMenu: React.FC = () => {
         </div>
       </div>
 
-      {/* MIDDLE: LEFT TACTICAL STACK + RIGHT ACTIVE VEHICLE CALLOUT */}
+      {/* MIDDLE: LEFT ILLUMINATED RAIL + RIGHT ACTIVE VEHICLE CALLOUT */}
       <div
         style={{
           flex: 1,
@@ -236,75 +311,29 @@ export const MainMenu: React.FC = () => {
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 16,
-          padding: '10px 0',
+          padding: '8px 0',
         }}
       >
-        {/* Left Tactical Menu Buttons (Skewed Racing Game Style) */}
         <div
           className="custom-scroll"
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 8,
-            width: 'clamp(195px, 24vw, 250px)',
+            gap: 6,
+            width: 'clamp(198px, 24vw, 248px)',
             maxHeight: '100%',
+            paddingRight: 4,
           }}
         >
-          {[
-            {
-              label: 'CAREER CAMPAIGN',
-              sub: `${save.completedLevels.length}/25 STAGES`,
-              icon: <Flag size={16} color="#D4BC91" />,
-              accent: '#D4BC91',
-              onClick: () => setScreen('career'),
-            },
-            {
-              label: '3D SHOWROOM',
-              sub: '19 CARS & BIKES',
-              icon: <Sparkles size={16} color="#8CE4EC" />,
-              accent: '#8CE4EC',
-              onClick: () => {
-                setGarageFilter('all');
-                setScreen('garage');
-              },
-            },
-            {
-              label: 'GAME MODES',
-              sub: modeCfg.name,
-              icon: <Compass size={16} color="#6387FF" />,
-              accent: '#6387FF',
-              onClick: () => setScreen('modes'),
-            },
-            {
-              label: 'CHALLENGES',
-              sub: `${save.unlockedAchievements.length} ACHIEVEMENTS`,
-              icon: <Award size={16} color="#9271E8" />,
-              accent: '#9271E8',
-              onClick: () => setScreen('challenges'),
-            },
-            {
-              label: 'STATISTICS',
-              sub: `${save.bestDistance.toLocaleString()}M BEST`,
-              icon: <BarChart3 size={16} color="#2DD4A8" />,
-              accent: '#2DD4A8',
-              onClick: () => setScreen('statistics'),
-            },
-            {
-              label: 'CONTROLS',
-              sub: 'KEYS / TOUCH / PAD',
-              icon: <Gamepad2 size={16} color="#AEB7C5" />,
-              accent: '#AEB7C5',
-              onClick: () => setScreen('howtoplay'),
-            },
-          ].map((item) => (
+          {railItems.map((item) => (
             <button
               key={item.label}
-              className="game-skew-btn game-carbon-pattern"
-              onClick={() => act(item.onClick)}
+              className={`aaa-nav-rail-btn ${item.active ? 'is-active' : ''}`}
+              onClick={item.active ? item.onClick : () => act(item.onClick)}
               style={{
-                padding: '10px 18px',
+                padding: '9px 14px',
                 textAlign: 'left',
-                borderLeft: `4px solid ${item.accent}`,
+                borderLeft: item.active ? undefined : `3px solid ${item.accent}`,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 11,
@@ -312,8 +341,17 @@ export const MainMenu: React.FC = () => {
             >
               {item.icon}
               <div>
-                <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.15 }}>{item.label}</div>
-                <div style={{ fontSize: 9.5, color: item.accent, letterSpacing: '0.12em', marginTop: 2 }}>
+                <div className="font-display" style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.15 }}>
+                  {item.label}
+                </div>
+                <div
+                  style={{
+                    fontSize: 9.5,
+                    color: item.active ? 'rgba(255,255,255,0.85)' : item.accent,
+                    letterSpacing: '0.12em',
+                    marginTop: 2,
+                  }}
+                >
                   {item.sub}
                 </div>
               </div>
@@ -321,55 +359,55 @@ export const MainMenu: React.FC = () => {
           ))}
         </div>
 
-        {/* Right Floating Machine Telemetry Card (Desktop/Landscape visible) */}
+        {/* Right Floating Machine Badge */}
         <div
-          className="game-hud-pod ec-hide-narrow"
+          className="aaa-frame ec-hide-narrow"
           style={{
-            padding: '14px 18px',
-            maxWidth: 280,
+            padding: '15px 18px',
+            maxWidth: 286,
             textAlign: 'right',
-            borderRight: '3px solid #D4BC91',
+            borderRight: '3px solid #FF2A6D',
           }}
         >
-          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#8CE4EC' }}>
+          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#00E5FF' }}>
             ACTIVE MACHINE • CLASS {vehicle.performanceClass}
           </div>
           <div className="font-display" style={{ fontSize: 21, fontWeight: 800, marginTop: 2 }}>
             {vehicle.name.toUpperCase()}
           </div>
-          <div style={{ fontSize: 11.5, color: '#AEB7C5', marginBottom: 10 }}>
+          <div style={{ fontSize: 11.5, color: '#AEB7C5', marginBottom: 12 }}>
             {vehicle.categoryLabel} • {vehicle.stats.massKg} KG
           </div>
           <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
             <button
-              className="game-skew-btn"
+              className="aaa-btn-cyan"
               onClick={() =>
                 act(() => {
                   setGarageFilter('car');
                   setScreen('garage');
                 })
               }
-              style={{ padding: '6px 12px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              style={{ padding: '7px 12px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <Car size={12} color="#8CE4EC" /> CARS (12)
+              <Car size={12} color="#00E5FF" /> CARS (12)
             </button>
             <button
-              className="game-skew-btn"
+              className="aaa-btn-cyan"
               onClick={() =>
                 act(() => {
                   setGarageFilter('motorcycle');
                   setScreen('garage');
                 })
               }
-              style={{ padding: '6px 12px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              style={{ padding: '7px 12px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <Bike size={12} color="#9271E8" /> BIKES (7)
+              <Bike size={12} color="#FF2A6D" /> BIKES (7)
             </button>
           </div>
         </div>
       </div>
 
-      {/* BOTTOM HORIZONTAL RACING DOCK */}
+      {/* BOTTOM HORIZONTAL DOCK */}
       <div
         style={{
           display: 'flex',
@@ -379,45 +417,43 @@ export const MainMenu: React.FC = () => {
           flexWrap: 'wrap',
         }}
       >
-        {/* Bottom-Left Quick Mode / Garage Strip */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button
-            className="game-skew-btn"
+            className="aaa-btn-cyan"
             onClick={() => act(() => setScreen('modes'))}
-            style={{ padding: '11px 18px', fontSize: 12, borderBottom: '2px solid #6387FF' }}
+            style={{ padding: '10px 18px', fontSize: 11.5, borderBottom: '2px solid #00E5FF' }}
           >
-            MODE: <span style={{ color: '#8CE4EC' }}>{selectedMode === 'career' ? `CAREER LV.${activeLevelId}` : modeCfg.name}</span>
+            MODE: <span style={{ color: '#00E5FF' }}>{selectedMode === 'career' ? `CAREER LV.${activeLevelId}` : modeCfg.name}</span>
           </button>
 
           <button
-            className="game-skew-btn"
+            className="aaa-btn-gold"
             onClick={() =>
               act(() => {
                 setGarageFilter('all');
                 setScreen('garage');
               })
             }
-            style={{ padding: '11px 18px', fontSize: 12, borderBottom: '2px solid #D4BC91' }}
+            style={{ padding: '10px 18px', fontSize: 11.5 }}
           >
             GARAGE & UPGRADES
           </button>
         </div>
 
-        {/* Bottom-Right Primary Bold Skewed PLAY CTA */}
+        {/* Primary Crimson Console CTA */}
         <button
-          className="game-skew-btn-gold"
+          className="aaa-btn-crimson"
           onClick={handlePrimaryStart}
           style={{
-            padding: '14px clamp(26px, 4vw, 48px)',
-            fontSize: 'clamp(15px, 2vw, 19px)',
+            padding: '14px clamp(24px, 4vw, 46px)',
+            fontSize: 'clamp(14px, 2vw, 18px)',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 12,
+            gap: 11,
           }}
         >
-          <Flag size={19} />
-          <span>{save.totalRuns > 0 ? 'RACE NOW' : 'START YOUR ENGINE'}</span>
-          <Play size={18} fill="#080A0F" />
+          <Flag size={18} />
+          <span>{save.totalRuns > 0 ? 'RACE NOW »' : 'START YOUR ENGINE »'}</span>
         </button>
       </div>
 

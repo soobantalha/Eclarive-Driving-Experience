@@ -72,30 +72,29 @@ export const WorldMapModal: React.FC = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
-            className="btn-secondary"
+            className="aaa-btn-cyan"
             onClick={() => setZoom((z) => Math.min(0.85, z + 0.08))}
-            style={{ padding: 9, borderRadius: 9 }}
+            style={{ padding: 9 }}
             aria-label="Zoom In"
           >
             <ZoomIn size={17} />
           </button>
           <button
-            className="btn-secondary"
+            className="aaa-btn-cyan"
             onClick={() => setZoom((z) => Math.max(0.18, z - 0.08))}
-            style={{ padding: 9, borderRadius: 9 }}
+            style={{ padding: 9 }}
             aria-label="Zoom Out"
           >
             <ZoomOut size={17} />
           </button>
           <button
-            className="btn-primary"
+            className="aaa-btn-crimson"
             onClick={() => {
               audioManager.playUiClick(620);
               setWorldMapOpen(false);
             }}
             style={{
-              padding: '9px 16px',
-              borderRadius: 10,
+              padding: '9px 18px',
               fontSize: 13,
               display: 'inline-flex',
               alignItems: 'center',
@@ -121,7 +120,7 @@ export const WorldMapModal: React.FC = () => {
       >
         {/* Interactive Pan/Zoom SVG Canvas */}
         <div
-          className="glass-panel-aurora"
+          className="aaa-frame"
           onWheel={(e) => {
             e.preventDefault();
             setZoom((z) => Math.min(0.9, Math.max(0.16, z - e.deltaY * 0.0004)));

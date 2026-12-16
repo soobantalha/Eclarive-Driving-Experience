@@ -78,14 +78,12 @@ export const ChallengesScreen: React.FC = () => {
           </div>
         ) : (
           <button
-            className="game-skew-btn game-skew-btn-gold"
+            className="aaa-btn-crimson"
             onClick={() => click(() => startGame('endless'))}
             style={{ padding: '11px 22px', fontSize: 12.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer' }}
           >
-            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Play size={14} fill="#080A0F" />
-              ATTEMPT NOW
-            </span>
+            <Play size={14} fill="#ffffff" />
+            ATTEMPT NOW »
           </button>
         )}
       </div>

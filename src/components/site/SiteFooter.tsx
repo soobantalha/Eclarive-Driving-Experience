@@ -44,8 +44,8 @@ export const SiteFooter: React.FC = () => {
             NAVIGATION
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, fontSize: 13.5 }}>
-            <a href="/website" onClick={go('/website')} style={{ color: '#AEB7C5', textDecoration: 'none' }}>{t.nav.home}</a>
-            <a href="/website#collection" onClick={go('/website', '#collection')} style={{ color: '#AEB7C5', textDecoration: 'none' }}>Collection</a>
+            <a href="/" onClick={go('/')} style={{ color: '#AEB7C5', textDecoration: 'none' }}>{t.nav.home}</a>
+            <a href="/#collection" onClick={go('/', '#collection')} style={{ color: '#AEB7C5', textDecoration: 'none' }}>Collection</a>
             <a href="/play" onClick={go('/play')} style={{ color: '#D4BC91', fontWeight: 600, textDecoration: 'none' }}>Play Now</a>
             <a href="/about" onClick={go('/about')} style={{ color: '#AEB7C5', textDecoration: 'none' }}>About</a>
             <a href="/contact" onClick={go('/contact')} style={{ color: '#AEB7C5', textDecoration: 'none' }}>Contact</a>

@@ -1,12 +1,37 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Shield, Trash2, User } from 'lucide-react';
-import { useGameStore } from '../state/useGameStore';
-import { GraphicsQuality, TrafficDensity } from '../types/game';
-import { audioManager } from '../audio/AudioManager';
-import { useTranslation } from '../i18n/useTranslation';
-import { LANGUAGE_LABELS, LanguageCode } from '../i18n/translations';
+import { ArrowLeft, Gamepad2, Gauge, Monitor, Shield, Trash2, User, Volume2 } from 'lucide-react';
 import { analyticsClient } from '../analytics/AnalyticsClient';
 import { sanitizeDisplayName } from '../analytics/visitorIdentity';
+import { audioManager } from '../audio/AudioManager';
+import { LANGUAGE_LABELS, LanguageCode } from '../i18n/translations';
+import { useTranslation } from '../i18n/useTranslation';
+import { useGameStore } from '../state/useGameStore';
+import { GraphicsQuality, TrafficDensity } from '../types/game';
+
+interface ConsoleSwitchProps {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}
+
+const ConsoleSwitch: React.FC<ConsoleSwitchProps> = ({ label, checked, onChange }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, gap: 10 }}>
+    <span style={{ color: '#C8D0DC' }}>{label}</span>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => {
+        audioManager.playUiClick(checked ? 580 : 740);
+        onChange(!checked);
+      }}
+      className={`aaa-switch ${checked ? 'is-on' : ''}`}
+      aria-label={label}
+    >
+      <span className="aaa-switch-thumb" />
+    </button>
+  </div>
+);
 
 export const SettingsScreen: React.FC = () => {
   const {
@@ -30,34 +55,43 @@ export const SettingsScreen: React.FC = () => {
     fn();
   };
 
+  const activeControlMode = s.mobileControlMode ?? (s.tiltSteering ? 'tilt' : 'wheel');
+  const activeHudTheme = s.hudTheme ?? 'neon';
+
   return (
     <div
+      className="safe-pad"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 45,
-        background: 'rgba(6, 9, 15, 0.9)',
-        backdropFilter: 'blur(14px)',
+        background: 'rgba(6, 9, 17, 0.94)',
+        backdropFilter: 'blur(18px)',
         display: 'flex',
         flexDirection: 'column',
-        padding: 'clamp(16px, 3vw, 32px)',
+        padding: 'clamp(14px, 3vw, 28px)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <button
-          className="btn-secondary"
+          className="aaa-btn-cyan"
           onClick={() => click(() => setScreen(runActive ? 'playing' : 'menu'))}
-          style={{ padding: '10px 16px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8 }}
+          style={{ padding: '10px 18px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft size={16} />
           {t.game.back}
         </button>
 
-        <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)' }}>
-          {t.game.settings}
-        </h2>
+        <div style={{ textAlign: 'center' }}>
+          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.22em', color: '#FF2A6D' }}>
+            SYSTEM CONFIGURATION
+          </div>
+          <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)' }}>
+            {t.game.settings}
+          </h2>
+        </div>
 
-        <div style={{ width: 88 }} />
+        <div style={{ width: 92 }} />
       </div>
 
       <div
@@ -66,28 +100,28 @@ export const SettingsScreen: React.FC = () => {
           flex: 1,
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-          gap: 16,
+          gap: 14,
           alignContent: 'start',
         }}
       >
-        {/* Driving & Controls */}
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#22d3ee' }}>
-            DRIVING & CONTROLS
+        {/* Driving, Mobile Controls & HUD Style */}
+        <div className="aaa-frame" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <h3 className="font-display" style={{ margin: 0, fontSize: 14, color: '#00E5FF', display: 'flex', alignItems: 'center', gap: 7 }}>
+            <Gamepad2 size={16} />
+            CONTROLS & TELEMETRY HUD
           </h3>
 
           <div>
-            <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>{t.game.languageLabel}</label>
+            <label style={{ display: 'block', fontSize: 12, color: '#AEB7C5', marginBottom: 6 }}>{t.game.languageLabel}</label>
             <select
               value={lang}
               onChange={(e) => setLang(e.target.value as LanguageCode)}
               style={{
                 width: '100%',
                 padding: '9px 12px',
-                borderRadius: 8,
-                background: '#0d1422',
+                background: '#080C16',
                 color: '#fff',
-                border: '1px solid rgba(255,255,255,0.18)',
+                border: '1px solid rgba(140,228,236,0.28)',
               }}
             >
               {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
@@ -99,9 +133,9 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
               <span>Steering Sensitivity</span>
-              <strong style={{ color: '#00e5ff' }}>{s.steeringSensitivity.toFixed(2)}x</strong>
+              <strong style={{ color: '#00E5FF' }}>{s.steeringSensitivity.toFixed(2)}x</strong>
             </div>
             <input
               type="range"
@@ -116,17 +150,16 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           <div>
-            <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>Traffic Density</label>
+            <label style={{ display: 'block', fontSize: 12, color: '#AEB7C5', marginBottom: 6 }}>Traffic Density</label>
             <select
               value={s.trafficDensity}
               onChange={(e) => updateSettings({ trafficDensity: e.target.value as TrafficDensity })}
               style={{
                 width: '100%',
                 padding: '9px 12px',
-                borderRadius: 8,
-                background: '#0d1422',
+                background: '#080C16',
                 color: '#fff',
-                border: '1px solid rgba(255,255,255,0.18)',
+                border: '1px solid rgba(140,228,236,0.28)',
               }}
             >
               <option value="low">Low (Open Highway)</option>
@@ -136,44 +169,51 @@ export const SettingsScreen: React.FC = () => {
             </select>
           </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>Mobile Touch Controls</label>
-            <select
-              value={s.touchControls}
-              onChange={(e) =>
-                updateSettings({ touchControls: e.target.value as 'auto' | 'on' | 'off' })
-              }
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: 8,
-                background: '#0d1422',
-                color: '#fff',
-                border: '1px solid rgba(255,255,255,0.18)',
-              }}
-            >
-              <option value="auto">Auto-Detect Touch Device</option>
-              <option value="on">Always Show Touch Pad</option>
-              <option value="off">Off (Keyboard Only)</option>
-            </select>
+          {/* 3-Style HUD Selector */}
+          <div className="aaa-frame" style={{ padding: '10px 12px', borderColor: 'rgba(255,42,109,0.28)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: '#F59E0B', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Gauge size={13} /> INSTRUMENT HUD STYLE
+              </span>
+              <span style={{ fontSize: 10, color: '#00E5FF' }}>{activeHudTheme.toUpperCase()}</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
+              {([
+                { id: 'neon', label: 'Arcade Neon' },
+                { id: 'sim', label: 'Modern Sim' },
+                { id: 'sport', label: 'Digital Sport' },
+              ] as const).map((th) => {
+                const active = activeHudTheme === th.id;
+                return (
+                  <button
+                    key={th.id}
+                    type="button"
+                    onClick={() => updateSettings({ hudTheme: th.id })}
+                    className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+                    style={{ padding: '8px 5px', fontSize: 10.5 }}
+                  >
+                    {th.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="game-hud-pod" style={{ padding: '10px 12px', borderRadius: 4, borderColor: 'rgba(140,228,236,0.22)' }}>
+          {/* Mobile Touch Mode Selector */}
+          <div className="aaa-frame" style={{ padding: '10px 12px', borderColor: 'rgba(140,228,236,0.24)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#D4BC91' }}>
-                Mobile Steering Interface
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: '#D4BC91' }}>
+                MOBILE STEERING INTERFACE
               </span>
-              <span style={{ fontSize: 10, color: '#8CE4EC', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                {(s.mobileControlMode ?? (s.tiltSteering ? 'tilt' : 'wheel')).toUpperCase()}
-              </span>
+              <span style={{ fontSize: 10, color: '#8CE4EC' }}>{activeControlMode.toUpperCase()}</span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
               {([
                 { id: 'wheel', label: 'Steering Wheel' },
                 { id: 'arrows', label: 'Split Arrows' },
                 { id: 'tilt', label: 'Gyro Tilt' },
               ] as const).map((mode) => {
-                const active = (s.mobileControlMode ?? (s.tiltSteering ? 'tilt' : 'wheel')) === mode.id;
+                const active = activeControlMode === mode.id;
                 return (
                   <button
                     key={mode.id}
@@ -184,59 +224,56 @@ export const SettingsScreen: React.FC = () => {
                         tiltSteering: mode.id === 'tilt',
                       })
                     }
-                    className={`game-skew-btn ${active ? 'game-skew-btn-gold' : ''}`}
-                    style={{
-                      padding: '8px 6px',
-                      fontSize: 11,
-                      fontWeight: 800,
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      cursor: 'pointer',
-                      border: active ? '1px solid #D4BC91' : '1px solid rgba(174,183,197,0.22)',
-                      background: active ? undefined : 'rgba(17,21,29,0.85)',
-                      color: active ? '#080A0F' : '#F4F3EF',
-                    }}
+                    className={active ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
+                    style={{ padding: '8px 5px', fontSize: 10.5 }}
                   >
-                    <span>{mode.label}</span>
+                    {mode.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, cursor: 'pointer' }}>
-            <span>Tilt Steering (Mobile Gyroscope)</span>
-            <input
-              type="checkbox"
-              checked={s.tiltSteering}
+          <div>
+            <label style={{ display: 'block', fontSize: 12, color: '#AEB7C5', marginBottom: 6 }}>Mobile Touch Pad Visibility</label>
+            <select
+              value={s.touchControls}
               onChange={(e) =>
-                updateSettings({
-                  tiltSteering: e.target.checked,
-                  mobileControlMode: e.target.checked ? 'tilt' : (s.mobileControlMode === 'tilt' ? 'wheel' : s.mobileControlMode),
-                })
+                updateSettings({ touchControls: e.target.value as 'auto' | 'on' | 'off' })
               }
-            />
-          </label>
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                background: '#080C16',
+                color: '#fff',
+                border: '1px solid rgba(140,228,236,0.28)',
+              }}
+            >
+              <option value="auto">Auto-Detect Touch Device</option>
+              <option value="on">Always Show Touch Pad</option>
+              <option value="off">Off (Keyboard Only)</option>
+            </select>
+          </div>
         </div>
 
         {/* Graphics & Performance */}
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#00e5ff' }}>
-            GRAPHICS & PERFORMANCE
+        <div className="aaa-frame" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <h3 className="font-display" style={{ margin: 0, fontSize: 14, color: '#00E5FF', display: 'flex', alignItems: 'center', gap: 7 }}>
+            <Monitor size={16} />
+            GRAPHICS & RENDERING
           </h3>
 
           <div>
-            <label style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>Graphics Quality</label>
+            <label style={{ display: 'block', fontSize: 12, color: '#AEB7C5', marginBottom: 6 }}>Graphics Quality</label>
             <select
               value={s.graphicsQuality}
               onChange={(e) => updateSettings({ graphicsQuality: e.target.value as GraphicsQuality })}
               style={{
                 width: '100%',
                 padding: '9px 12px',
-                borderRadius: 8,
-                background: '#0d1422',
+                background: '#080C16',
                 color: '#fff',
-                border: '1px solid rgba(255,255,255,0.18)',
+                border: '1px solid rgba(140,228,236,0.28)',
               }}
             >
               <option value="low">Low (Max Battery / Mobile FPS)</option>
@@ -246,53 +283,50 @@ export const SettingsScreen: React.FC = () => {
             </select>
           </div>
 
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, cursor: 'pointer' }}>
-            <span>Dynamic Shadows</span>
-            <input
-              type="checkbox"
-              checked={s.shadowsEnabled}
-              onChange={(e) => updateSettings({ shadowsEnabled: e.target.checked })}
-            />
-          </label>
-
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, cursor: 'pointer' }}>
-            <span>High-Speed Radial Lines</span>
-            <input
-              type="checkbox"
-              checked={s.speedLines}
-              onChange={(e) => updateSettings({ speedLines: e.target.checked })}
-            />
-          </label>
-
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, cursor: 'pointer' }}>
-            <span>Show FPS Counter</span>
-            <input
-              type="checkbox"
-              checked={s.showFps}
-              onChange={(e) => updateSettings({ showFps: e.target.checked })}
-            />
-          </label>
+          <ConsoleSwitch
+            label="Dynamic Shadows"
+            checked={s.shadowsEnabled}
+            onChange={(val) => updateSettings({ shadowsEnabled: val })}
+          />
+          <ConsoleSwitch
+            label="High-Speed Radial Lines"
+            checked={s.speedLines}
+            onChange={(val) => updateSettings({ speedLines: val })}
+          />
+          <ConsoleSwitch
+            label="Show FPS Counter"
+            checked={s.showFps}
+            onChange={(val) => updateSettings({ showFps: val })}
+          />
+          <ConsoleSwitch
+            label="Gyroscope Tilt Steering"
+            checked={s.tiltSteering}
+            onChange={(val) =>
+              updateSettings({
+                tiltSteering: val,
+                mobileControlMode: val ? 'tilt' : (s.mobileControlMode === 'tilt' ? 'wheel' : s.mobileControlMode),
+              })
+            }
+          />
         </div>
 
         {/* Audio */}
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#00e5ff' }}>
+        <div className="aaa-frame" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 15 }}>
+          <h3 className="font-display" style={{ margin: 0, fontSize: 14, color: '#00E5FF', display: 'flex', alignItems: 'center', gap: 7 }}>
+            <Volume2 size={16} />
             AUDIO MIXER
           </h3>
 
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, cursor: 'pointer' }}>
-            <span>Mute All Audio</span>
-            <input
-              type="checkbox"
-              checked={s.muted}
-              onChange={(e) => updateSettings({ muted: e.target.checked })}
-            />
-          </label>
+          <ConsoleSwitch
+            label="Mute All Audio"
+            checked={s.muted}
+            onChange={(val) => updateSettings({ muted: val })}
+          />
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
               <span>Master Volume</span>
-              <strong>{Math.round(s.masterVolume * 100)}%</strong>
+              <strong style={{ color: '#D4BC91' }}>{Math.round(s.masterVolume * 100)}%</strong>
             </div>
             <input
               type="range"
@@ -307,9 +341,9 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
               <span>Music Volume</span>
-              <strong>{Math.round(s.musicVolume * 100)}%</strong>
+              <strong style={{ color: '#D4BC91' }}>{Math.round(s.musicVolume * 100)}%</strong>
             </div>
             <input
               type="range"
@@ -324,9 +358,9 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
-              <span>SFX & Engine Volume</span>
-              <strong>{Math.round(s.sfxVolume * 100)}%</strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
+              <span>SFX & Engine Acoustics</span>
+              <strong style={{ color: '#D4BC91' }}>{Math.round(s.sfxVolume * 100)}%</strong>
             </div>
             <input
               type="range"
@@ -341,15 +375,15 @@ export const SettingsScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Driver Profile & Privacy Analytics */}
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#22d3ee', display: 'flex', alignItems: 'center', gap: 7 }}>
+        {/* Driver Profile & Save Data */}
+        <div className="aaa-frame" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <h3 className="font-display" style={{ margin: 0, fontSize: 14, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: 7 }}>
             <User size={16} />
-            DRIVER NAME & PRIVACY
+            DRIVER CALLSIGN & DATA
           </h3>
 
           <div>
-            <label htmlFor="settings-driver-name" style={{ display: 'block', fontSize: 12.5, color: '#cbd5e1', marginBottom: 6 }}>
+            <label htmlFor="settings-driver-name" style={{ display: 'block', fontSize: 12, color: '#AEB7C5', marginBottom: 6 }}>
               Display Name (Nickname, max 24 chars)
             </label>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -365,15 +399,14 @@ export const SettingsScreen: React.FC = () => {
                 style={{
                   flex: 1,
                   padding: '8px 11px',
-                  borderRadius: 8,
-                  background: '#0d1422',
+                  background: '#080C16',
                   color: '#fff',
-                  border: '1px solid rgba(255,255,255,0.18)',
+                  border: '1px solid rgba(140,228,236,0.28)',
                   fontSize: 13.5,
                 }}
               />
               <button
-                className="btn-primary"
+                className="aaa-btn-crimson"
                 onClick={() => {
                   const clean = sanitizeDisplayName(nameDraft);
                   if (!clean) {
@@ -387,36 +420,30 @@ export const SettingsScreen: React.FC = () => {
                     analyticsClient.onConsentGranted();
                   }
                 }}
-                style={{ padding: '8px 12px', borderRadius: 8, fontSize: 12 }}
+                style={{ padding: '8px 14px', fontSize: 12 }}
               >
                 SAVE
               </button>
             </div>
-            {nameSavedMsg && <div style={{ fontSize: 12, color: '#22d3ee', marginTop: 5 }}>{nameSavedMsg}</div>}
+            {nameSavedMsg && <div style={{ fontSize: 12, color: '#00E5FF', marginTop: 5 }}>{nameSavedMsg}</div>}
           </div>
 
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, cursor: 'pointer', gap: 10 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Shield size={14} color="#22d3ee" />
-              Share Gameplay Analytics with Sooban Talha Technologies
-            </span>
-            <input
-              type="checkbox"
-              checked={save.profile.analyticsConsent === 'accepted'}
-              onChange={(e) => {
-                const next = e.target.checked ? 'accepted' : 'declined';
-                setAnalyticsConsent(next);
-                if (next === 'accepted') {
-                  analyticsClient.onConsentGranted();
-                } else {
-                  analyticsClient.onConsentWithdrawn();
-                }
-              }}
-            />
-          </label>
+          <ConsoleSwitch
+            label="Share Gameplay Analytics (Optional)"
+            checked={save.profile.analyticsConsent === 'accepted'}
+            onChange={(val) => {
+              const next = val ? 'accepted' : 'declined';
+              setAnalyticsConsent(next);
+              if (next === 'accepted') {
+                analyticsClient.onConsentGranted();
+              } else {
+                analyticsClient.onConsentWithdrawn();
+              }
+            }}
+          />
 
           <button
-            className="btn-secondary"
+            className="aaa-btn-cyan"
             onClick={async () => {
               setAnalyticsConsent('declined');
               const ok = await analyticsClient.requestDataDeletion();
@@ -426,67 +453,55 @@ export const SettingsScreen: React.FC = () => {
                   : 'Analytics disabled locally. (Server deletion unavailable offline or unconfigured.)'
               );
             }}
-            style={{
-              padding: '9px 12px',
-              borderRadius: 9,
-              fontSize: 12,
-              color: '#e8d5b7',
-              borderColor: 'rgba(232,213,183,0.3)',
-            }}
+            style={{ padding: '9px 12px', fontSize: 11, color: '#D4BC91', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
           >
-            DISABLE & REQUEST ANALYTICS DATA DELETION
+            <Shield size={13} />
+            DISABLE & REQUEST ANALYTICS DELETION
           </button>
           {deleteMsg && <div style={{ fontSize: 11.5, color: '#94a3b8' }}>{deleteMsg}</div>}
-        </div>
 
-        {/* Save Data */}
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#ff6a00' }}>
-            SAVE DATA
-          </h3>
-          <p style={{ margin: 0, fontSize: 13, color: '#8ea0bc', lineHeight: 1.5 }}>
-            All cars, upgrades, currency, and personal records are stored locally in your browser without requiring any account or login.
-          </p>
-
-          {!confirmReset ? (
-            <button
-              className="btn-secondary"
-              onClick={() => setConfirmReset(true)}
-              style={{
-                padding: '10px 14px',
-                borderRadius: 9,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                color: '#ff6680',
-                borderColor: 'rgba(255,51,85,0.35)',
-              }}
-            >
-              <Trash2 size={16} />
-              RESET LOCAL PROGRESS
-            </button>
-          ) : (
-            <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ borderTop: '1px solid rgba(174,183,197,0.14)', paddingTop: 12 }}>
+            {!confirmReset ? (
               <button
-                className="btn-champagne"
-                onClick={() => {
-                  resetProgress();
-                  setConfirmReset(false);
+                className="aaa-btn-cyan"
+                onClick={() => setConfirmReset(true)}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  color: '#FF9BB8',
+                  borderColor: 'rgba(255,42,109,0.45)',
+                  fontSize: 11.5,
                 }}
-                style={{ flex: 1, padding: '10px', borderRadius: 8, fontSize: 12 }}
               >
-                CONFIRM WIPE
+                <Trash2 size={15} />
+                RESET LOCAL PROGRESS
               </button>
-              <button
-                className="btn-secondary"
-                onClick={() => setConfirmReset(false)}
-                style={{ flex: 1, padding: '10px', borderRadius: 8, fontSize: 12 }}
-              >
-                CANCEL
-              </button>
-            </div>
-          )}
+            ) : (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  className="aaa-btn-crimson"
+                  onClick={() => {
+                    resetProgress();
+                    setConfirmReset(false);
+                  }}
+                  style={{ flex: 1, padding: 10, fontSize: 11.5 }}
+                >
+                  CONFIRM WIPE
+                </button>
+                <button
+                  className="aaa-btn-cyan"
+                  onClick={() => setConfirmReset(false)}
+                  style={{ flex: 1, padding: 10, fontSize: 11.5 }}
+                >
+                  CANCEL
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -85,7 +85,7 @@ export const ModeSelectScreen: React.FC = () => {
       {/* Top Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <button
-          className="game-skew-btn"
+          className="aaa-btn-cyan"
           onClick={() => click(() => setScreen('menu'))}
           style={{ padding: '9px 18px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 7 }}
         >
@@ -94,7 +94,7 @@ export const ModeSelectScreen: React.FC = () => {
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display" style={{ fontSize: 10, color: '#D4BC91', letterSpacing: '0.22em' }}>
+          <div className="font-display" style={{ fontSize: 10, color: '#00E5FF', letterSpacing: '0.22em' }}>
             SELECT DISCIPLINE
           </div>
           <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)' }}>
@@ -103,7 +103,7 @@ export const ModeSelectScreen: React.FC = () => {
         </div>
 
         <button
-          className="game-skew-btn-gold"
+          className="aaa-btn-crimson"
           onClick={() =>
             click(() => {
               if (selectedMode === 'career') setScreen('career');
@@ -112,8 +112,8 @@ export const ModeSelectScreen: React.FC = () => {
           }
           style={{ padding: '10px 24px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 7 }}
         >
-          <Play size={14} fill="#080A0F" />
-          SELECT
+          <Play size={14} fill="#ffffff" />
+          SELECT »
         </button>
       </div>
 

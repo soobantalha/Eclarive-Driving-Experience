@@ -34,7 +34,7 @@ export const WelcomeModal: React.FC = () => {
         inset: 0,
         zIndex: 70,
         background:
-          'radial-gradient(circle at 28% 22%, rgba(99,135,255,0.18), transparent 55%), radial-gradient(circle at 75% 78%, rgba(212,188,145,0.14), transparent 55%), rgba(8,10,15,0.92)',
+          'radial-gradient(circle at 28% 22%, rgba(255,42,109,0.16), transparent 55%), radial-gradient(circle at 75% 78%, rgba(0,229,255,0.14), transparent 55%), rgba(6,9,17,0.92)',
         backdropFilter: 'blur(20px)',
         display: 'flex',
         alignItems: 'center',
@@ -43,14 +43,11 @@ export const WelcomeModal: React.FC = () => {
       }}
     >
       <div
-        className="game-chamfer game-carbon-pattern"
+        className="aaa-frame-crimson game-carbon-pattern"
         style={{
           width: '100%',
           maxWidth: 460,
           padding: 'clamp(26px, 4.5vw, 38px)',
-          background: 'linear-gradient(155deg, rgba(22, 27, 38, 0.96), rgba(8, 10, 15, 0.98))',
-          border: '1px solid rgba(212, 188, 145, 0.36)',
-          boxShadow: '0 32px 80px rgba(0, 0, 0, 0.75), 0 0 45px rgba(99, 135, 255, 0.14)',
         }}
       >
         <div style={{ marginBottom: 20 }}>
@@ -69,7 +66,7 @@ export const WelcomeModal: React.FC = () => {
           <label
             htmlFor="driver-name-input"
             className="font-display"
-            style={{ display: 'block', fontSize: 10.5, letterSpacing: '0.2em', color: '#D4BC91', marginBottom: 8 }}
+            style={{ display: 'block', fontSize: 10.5, letterSpacing: '0.2em', color: '#00E5FF', marginBottom: 8 }}
           >
             DRIVER CALLSIGN
           </label>
@@ -90,15 +87,15 @@ export const WelcomeModal: React.FC = () => {
             style={{
               width: '100%',
               padding: '13px 15px',
-              background: 'rgba(8, 10, 15, 0.94)',
-              border: `1px solid ${error ? '#E54865' : 'rgba(140, 228, 236, 0.38)'}`,
+              background: 'rgba(6, 9, 17, 0.94)',
+              border: `1px solid ${error ? '#FF2A6D' : 'rgba(0, 229, 255, 0.42)'}`,
               color: '#F4F3EF',
               fontSize: 15.5,
               outline: 'none',
             }}
           />
           {error && (
-            <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#fda4af' }}>
+            <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#FF9BB8' }}>
               {error}
             </div>
           )}
@@ -106,7 +103,7 @@ export const WelcomeModal: React.FC = () => {
 
         <button
           type="button"
-          className="game-skew-btn-gold"
+          className="aaa-btn-crimson"
           onClick={handleEnter}
           style={{
             width: '100%',
@@ -118,8 +115,8 @@ export const WelcomeModal: React.FC = () => {
             gap: 10,
           }}
         >
-          <Play size={16} fill="#080A0F" />
-          ENTER THE EXPERIENCE
+          <Play size={16} fill="#ffffff" />
+          ENTER THE EXPERIENCE »
         </button>
       </div>
     </div>

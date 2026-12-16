@@ -44,15 +44,14 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({ onOpenMap }) => {
       <div
         onClick={onOpenMap}
         title="Open World Map (M)"
-        className="glass-panel-aurora"
+        className="aaa-frame"
         style={{
           width: size,
           height: size,
-          borderRadius: 20,
           overflow: 'hidden',
           position: 'relative',
           cursor: 'pointer',
-          background: 'rgba(5, 9, 22, 0.86)',
+          background: 'rgba(5, 9, 22, 0.9)',
         }}
       >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -126,14 +125,14 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({ onOpenMap }) => {
           className="font-display"
           style={{
             position: 'absolute',
-            bottom: 5,
+            bottom: 6,
             right: 8,
             fontSize: 9.5,
-            color: '#22d3ee',
+            color: '#00E5FF',
             letterSpacing: '0.12em',
-            background: 'rgba(3,5,10,0.75)',
-            padding: '2px 6px',
-            borderRadius: 6,
+            background: 'rgba(3,5,10,0.85)',
+            border: '1px solid rgba(0,229,255,0.3)',
+            padding: '2px 7px',
           }}
         >
           MAP (M)
@@ -142,10 +141,9 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({ onOpenMap }) => {
 
       {/* Road & Active Destination Pill */}
       <div
-        className="glass-panel"
+        className="aaa-frame"
         style={{
           padding: '6px 11px',
-          borderRadius: 10,
           maxWidth: 210,
           fontSize: 11.5,
         }}

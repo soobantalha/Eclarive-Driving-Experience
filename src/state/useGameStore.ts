@@ -68,6 +68,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   muted: false,
   touchControls: 'auto',
   mobileControlMode: 'wheel',
+  hudTheme: 'neon',
   tiltSteering: false,
   showFps: false,
   speedLines: true,

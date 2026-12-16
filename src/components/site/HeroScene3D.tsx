@@ -63,9 +63,28 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'audi_
     champagneRim.position.set(6, 3.2, -6);
     scene.add(champagneRim);
 
-    const blueRim = new THREE.DirectionalLight('#6387FF', 1.9);
+    const blueRim = new THREE.DirectionalLight('#6387FF', 2.0);
     blueRim.position.set(-7, 3.5, -5);
     scene.add(blueRim);
+
+    const crimsonAccent = new THREE.DirectionalLight('#FF2A6D', 1.45);
+    crimsonAccent.position.set(-4, 2.2, 6);
+    scene.add(crimsonAccent);
+
+    // Kinetic depth pylons streaming past in 8D perspective
+    const pylonGroup = new THREE.Group();
+    const pylonGeo = new THREE.BoxGeometry(0.08, 0.45, 1.8);
+    const pylonMat = new THREE.MeshBasicMaterial({ color: '#00E5FF', transparent: true, opacity: 0.42 });
+    const pylonRedMat = new THREE.MeshBasicMaterial({ color: '#FF2A6D', transparent: true, opacity: 0.48 });
+    for (let i = 0; i < 16; i++) {
+      const z = 6 - i * 6;
+      const pL = new THREE.Mesh(pylonGeo, i % 3 === 0 ? pylonRedMat : pylonMat);
+      pL.position.set(-8.6, 0.28, z);
+      const pR = new THREE.Mesh(pylonGeo, i % 3 === 0 ? pylonMat : pylonRedMat);
+      pR.position.set(8.6, 0.28, z);
+      pylonGroup.add(pL, pR);
+    }
+    scene.add(pylonGroup);
 
     const tex = getTextureBundle();
     const roadMat = new THREE.MeshStandardMaterial({
@@ -112,11 +131,12 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'audi_
       last = now;
 
       if (!prefersReduced) {
-        tex.roadMap.offset.y -= dt * 1.35;
+        tex.roadMap.offset.y -= dt * 1.55;
         tex.wetRoadRoughnessMap.offset.y = tex.roadMap.offset.y;
+        pylonGroup.position.z = (pylonGroup.position.z + dt * 22) % 18;
         if (rigRef.current) {
           for (const w of rigRef.current.wheels) {
-            w.rotation.x -= dt * 14;
+            w.rotation.x -= dt * 16;
           }
         }
         const targetCamX = 3.35 + pointer.x * 0.52;
@@ -138,6 +158,9 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'audi_
       roadMat.dispose();
       railGeo.dispose();
       railMat.dispose();
+      pylonGeo.dispose();
+      pylonMat.dispose();
+      pylonRedMat.dispose();
       tex.roadMap.offset.y = 0;
       tex.wetRoadRoughnessMap.offset.y = 0;
       renderer.dispose();

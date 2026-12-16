@@ -100,20 +100,20 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
           <button
-            className="game-skew-btn"
+            className="aaa-btn-cyan"
             onClick={cycleScheme}
-            style={{ padding: '4px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            style={{ padding: '5px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
-            <RotateCw size={11} color="#D4BC91" />
+            <RotateCw size={11} color="#00E5FF" />
             STEER: {controlScheme.toUpperCase()}
           </button>
 
           <button
-            className="game-skew-btn"
+            className="aaa-btn-cyan"
             onClick={() => enterLandscapeFullscreen()}
-            style={{ padding: '4px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            style={{ padding: '5px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
-            <Maximize2 size={11} color="#8CE4EC" />
+            <Maximize2 size={11} color="#FF2A6D" />
             LANDSCAPE
           </button>
         </div>
@@ -173,7 +173,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
           {controlScheme === 'arrows' && (
             <div style={{ display: 'flex', gap: 10 }}>
               <button
-                className="game-skew-btn"
+                className="aaa-btn-cyan"
                 style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}
                 onPointerDown={() => {
                   vibe(8);
@@ -187,7 +187,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                 <ArrowLeft size={28} />
               </button>
               <button
-                className="game-skew-btn"
+                className="aaa-btn-cyan"
                 style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}
                 onPointerDown={() => {
                   vibe(8);
@@ -205,8 +205,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
 
           {controlScheme === 'tilt' && (
             <div
-              className="game-hud-pod font-display"
-              style={{ padding: '10px 14px', fontSize: 11, color: '#D4BC91' }}
+              className="aaa-frame font-display"
+              style={{ padding: '10px 14px', fontSize: 11, color: '#00E5FF' }}
             >
               GYRO TILT STEERING ACTIVE
             </div>
@@ -218,9 +218,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
           {/* Nitro + Drift Stack */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
             <button
-              className="game-skew-btn-blue"
+              className="aaa-btn-crimson"
               style={{
-                width: 56,
+                width: 58,
                 height: 48,
                 display: 'flex',
                 flexDirection: 'column',
@@ -248,17 +248,17 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               }}
               aria-label="Nitro Boost"
             >
-              <Flame size={19} color="#080A0F" fill="#080A0F" />
+              <Flame size={19} color="#ffffff" fill="#ffffff" />
               <span style={{ fontSize: 8.5, fontWeight: 800 }}>NITRO</span>
             </button>
 
             <button
-              className="game-skew-btn"
+              className="aaa-btn-cyan"
               style={{
-                width: 56,
+                width: 58,
                 height: 40,
                 fontSize: 9,
-                borderColor: driftPressed ? '#D4BC91' : 'rgba(174,183,197,0.3)',
+                borderColor: driftPressed ? '#F59E0B' : 'rgba(140,228,236,0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -284,7 +284,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               }}
               aria-label="Handbrake Drift"
             >
-              <ShieldAlert size={11} color="#D4BC91" />
+              <ShieldAlert size={11} color="#F59E0B" />
               DRIFT
             </button>
           </div>

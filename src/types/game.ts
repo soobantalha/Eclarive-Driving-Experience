@@ -262,6 +262,7 @@ export interface GameSettings {
   muted: boolean;
   touchControls: 'auto' | 'on' | 'off';
   mobileControlMode: 'wheel' | 'arrows' | 'tilt';
+  hudTheme: 'neon' | 'sim' | 'sport';
   tiltSteering: boolean;
   showFps: boolean;
   speedLines: boolean;

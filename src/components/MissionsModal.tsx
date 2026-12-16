@@ -43,12 +43,12 @@ export const MissionsModal: React.FC = () => {
         </div>
 
         <button
-          className="btn-primary"
+          className="aaa-btn-crimson"
           onClick={() => {
             audioManager.playUiClick(620);
             setMissionsOpen(false);
           }}
-          style={{ padding: '9px 16px', borderRadius: 10, fontSize: 13, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          style={{ padding: '9px 18px', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
         >
           <X size={16} />
           CLOSE
@@ -66,7 +66,7 @@ export const MissionsModal: React.FC = () => {
         }}
       >
         {/* Active & Upcoming Driving Missions */}
-        <div className="glass-panel-aurora" style={{ padding: 20, borderRadius: 16 }}>
+        <div className="aaa-frame" style={{ padding: 20 }}>
           <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#22d3ee', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sparkles size={17} />
             DRIVING CHALLENGES

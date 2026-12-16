@@ -133,15 +133,15 @@ export const GarageScreen: React.FC = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
-            className="btn-secondary"
+            className="aaa-btn-cyan"
             onClick={() => click(() => setScreen('menu'))}
-            style={{ padding: '9px 14px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}
+            style={{ padding: '9px 16px', display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}
           >
             <ArrowLeft size={16} />
             MENU
           </button>
           <div>
-            <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#D4BC91' }}>
+            <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#00E5FF' }}>
               ÉCLARIVE ARCHITECTURAL SHOWROOM
             </div>
             <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(16px, 2.2vw, 22px)', letterSpacing: '0.06em' }}>
@@ -152,17 +152,17 @@ export const GarageScreen: React.FC = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div
-            className="glass-panel"
-            style={{ padding: '8px 13px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 7 }}
+            className="aaa-frame"
+            style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 7 }}
           >
-            <Coins size={16} color="#D4BC91" />
-            <span className="font-display tabular-nums" style={{ fontSize: 14 }}>
-              {save.credits.toLocaleString()} <span style={{ color: '#8CE4EC', fontSize: 11 }}>VC</span>
+            <Coins size={16} color="#F59E0B" />
+            <span className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 700 }}>
+              {save.credits.toLocaleString()} <span style={{ color: '#00E5FF', fontSize: 11 }}>VC</span>
             </span>
           </div>
 
           <button
-            className="btn-primary"
+            className="aaa-btn-crimson"
             disabled={!isUnlocked}
             onClick={() =>
               click(() => {
@@ -173,16 +173,15 @@ export const GarageScreen: React.FC = () => {
               }, 760)
             }
             style={{
-              padding: '9px 18px',
-              borderRadius: 10,
+              padding: '10px 20px',
               display: 'flex',
               alignItems: 'center',
               gap: 7,
               fontSize: 12.5,
             }}
           >
-            <Play size={15} fill="#080A0F" />
-            {isUnlocked ? 'DRIVE NOW' : 'LOCKED'}
+            <Play size={14} fill="#ffffff" />
+            {isUnlocked ? 'DRIVE NOW »' : 'LOCKED'}
           </button>
         </div>
       </div>
@@ -202,31 +201,26 @@ export const GarageScreen: React.FC = () => {
         {FILTER_OPTIONS.map((f) => {
           const active = filter === f.id;
           return (
-            <button
-              key={f.id}
-              onClick={() =>
-                click(() => {
-                  setFilter(f.id);
-                  const nextList = getVehiclesByFilter(f.id);
-                  if (nextList.length && !nextList.some((v) => v.id === inspectedId)) {
-                    setInspectedId(nextList[0].id);
-                  }
-                }, 680)
-              }
-              style={{
-                padding: '6px 12px',
-                borderRadius: 999,
-                whiteSpace: 'nowrap',
-                fontSize: 11.5,
-                fontWeight: active ? 700 : 500,
-                cursor: 'pointer',
-                background: active ? 'rgba(212, 188, 145, 0.16)' : 'rgba(17, 21, 29, 0.72)',
-                border: `1px solid ${active ? '#D4BC91' : 'rgba(174, 183, 197, 0.16)'}`,
-                color: active ? '#D4BC91' : '#AEB7C5',
-              }}
-            >
-              {f.label}
-            </button>
+              <button
+                key={f.id}
+                onClick={() =>
+                  click(() => {
+                    setFilter(f.id);
+                    const nextList = getVehiclesByFilter(f.id);
+                    if (nextList.length && !nextList.some((v) => v.id === inspectedId)) {
+                      setInspectedId(nextList[0].id);
+                    }
+                  }, 680)
+                }
+                className={active ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
+                style={{
+                  padding: '6px 13px',
+                  whiteSpace: 'nowrap',
+                  fontSize: 11,
+                }}
+              >
+                {f.label}
+              </button>
           );
         })}
       </div>
@@ -244,9 +238,8 @@ export const GarageScreen: React.FC = () => {
       >
         {/* 3D Showroom Hero Stage */}
         <div
-          className="glass-panel"
+          className="aaa-frame"
           style={{
-            borderRadius: 16,
             position: 'relative',
             overflow: 'hidden',
             minHeight: 210,

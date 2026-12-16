@@ -1,17 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { useGameStore } from '../state/useGameStore';
-import { useTranslation } from '../i18n/useTranslation';
+import { Lightbulb } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
+import { useTranslation } from '../i18n/useTranslation';
+import { useGameStore } from '../state/useGameStore';
 import { EclariveLogo } from './site/EclariveLogo';
+
+const DRIVING_TIPS = [
+  'Overtake highway traffic closely above 100 km/h to chain Near-Miss combos and charge your Nitro Reserve.',
+  'Switch freely between Cockpit, Hood, Chase, and Rider cameras using Key [C] or the top-right HUD button.',
+  'Motorcycles slice through tighter gaps and lean up to 38° through sweeping S-bends.',
+  'Upgrade Engine, Tires, Handling, Brakes, and Nitro in the Garage to dominate Chapter 05 Horizon Apex.',
+];
 
 export const LoadingScreen: React.FC = () => {
   const setScreen = useGameStore((s) => s.setScreen);
   const { t } = useTranslation();
   const [progress, setProgress] = useState(0);
+  const [tipIndex] = useState(() => Math.floor(Math.random() * DRIVING_TIPS.length));
 
   useEffect(() => {
     const start = performance.now();
-    const duration = 1150;
+    const duration = 1100;
     let raf = 0;
 
     const tick = (now: number) => {
@@ -22,7 +31,7 @@ export const LoadingScreen: React.FC = () => {
       } else {
         setTimeout(() => {
           setScreen('menu');
-        }, 160);
+        }, 140);
       }
     };
     raf = requestAnimationFrame(tick);
@@ -42,41 +51,42 @@ export const LoadingScreen: React.FC = () => {
         alignItems: 'center',
         justifyContent: 'center',
         padding: 24,
+        background:
+          'radial-gradient(circle at 30% 35%, rgba(255,42,109,0.14), transparent 52%), radial-gradient(circle at 75% 65%, rgba(0,229,255,0.12), transparent 52%), #080A0F',
       }}
     >
-      <div style={{ textAlign: 'center', maxWidth: 560, width: '100%' }}>
+      <div className="aaa-frame-crimson" style={{ textAlign: 'center', maxWidth: 580, width: '100%', padding: 'clamp(28px, 5vw, 44px)' }}>
         <div
           className="font-display"
           style={{
-            fontSize: 11.5,
-            letterSpacing: '0.28em',
-            color: '#e8d5b7',
-            marginBottom: 20,
+            fontSize: 10.5,
+            letterSpacing: '0.26em',
+            color: '#00E5FF',
+            marginBottom: 18,
           }}
         >
-          {t.brand.devName}
+          {t.brand.devName} • VERSION 1.0
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 34 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 30 }}>
           <EclariveLogo size="xl" showVersion showTagline taglineText={t.brand.tagline} />
         </div>
 
         <div
           style={{
             width: '100%',
-            height: 5,
-            borderRadius: 999,
+            height: 8,
             background: 'rgba(255,255,255,0.08)',
             overflow: 'hidden',
-            border: '1px solid rgba(212,188,145,0.28)',
+            border: '1px solid rgba(140,228,236,0.28)',
           }}
         >
           <div
             style={{
               width: `${progress}%`,
               height: '100%',
-              background: 'linear-gradient(90deg, #6387FF, #8CE4EC, #D4BC91)',
-              boxShadow: '0 0 14px rgba(212, 188, 145, 0.55)',
+              background: 'linear-gradient(90deg, #FF2A6D, #F59E0B, #00E5FF)',
+              boxShadow: '0 0 18px rgba(255, 42, 109, 0.55)',
               transition: 'width 60ms linear',
             }}
           />
@@ -89,12 +99,32 @@ export const LoadingScreen: React.FC = () => {
             justifyContent: 'space-between',
             marginTop: 10,
             fontSize: 11.5,
-            color: '#AEB7C5',
-            letterSpacing: '0.1em',
+            color: '#C8D0DC',
+            letterSpacing: '0.12em',
           }}
         >
-          <span>INITIALIZING MULTI-VEHICLE 3D UNIVERSE</span>
-          <span style={{ color: '#D4BC91', fontWeight: 700 }}>{progress}%</span>
+          <span>LOADING PADDOCK, TRAFFIC & 3D FLEET</span>
+          <span style={{ color: '#00E5FF', fontWeight: 800 }}>{progress}%</span>
+        </div>
+
+        <div
+          className="aaa-frame"
+          style={{
+            marginTop: 22,
+            padding: '11px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            textAlign: 'left',
+            fontSize: 12,
+            color: '#AEB7C5',
+          }}
+        >
+          <Lightbulb size={16} color="#F59E0B" style={{ flexShrink: 0 }} />
+          <span>
+            <strong className="font-display" style={{ color: '#F59E0B', letterSpacing: '0.08em' }}>TIP: </strong>
+            {DRIVING_TIPS[tipIndex]}
+          </span>
         </div>
       </div>
 
@@ -102,8 +132,8 @@ export const LoadingScreen: React.FC = () => {
         className="font-display"
         style={{
           position: 'absolute',
-          bottom: 24,
-          fontSize: 11.5,
+          bottom: 22,
+          fontSize: 11,
           letterSpacing: '0.22em',
           color: '#64748b',
         }}

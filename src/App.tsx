@@ -72,18 +72,17 @@ export function App() {
     audioSettings.muted,
   ]);
 
-  const isGameRoute = siteRoute === '/' || siteRoute === '/play';
+  const isGameRoute = siteRoute === '/play';
 
   if (!isGameRoute) {
     return (
       <>
-        {siteRoute === '/website' && <LandingPage />}
+        {(siteRoute === '/' || siteRoute === '/website') && <LandingPage />}
         {siteRoute === '/about' && <AboutPage />}
         {siteRoute === '/contact' && <ContactPage />}
         {siteRoute === '/privacy' && <LegalPage kind="privacy" />}
         {siteRoute === '/terms' && <LegalPage kind="terms" />}
         {siteRoute === '/accessibility' && <LegalPage kind="accessibility" />}
-        <WelcomeModal />
       </>
     );
   }

@@ -277,39 +277,39 @@ function buildInteriorCockpit(
   const isSuv = spec.bodyStyle === 'suv' || spec.bodyStyle === 'rally';
   const floorY = isSuv ? 0.56 : 0.36;
   const dashZ = isSuv ? -0.58 : -0.44;
-  const driverX = -W * 0.2;
+  const driverX = -W * 0.155;
 
   // Sculpted Dashboard Cowl & Center Console
   const dash = new THREE.Mesh(new THREE.BoxGeometry(W * 0.68, 0.2, 0.42), mats.interior);
   dash.position.set(0, floorY + 0.36, dashZ);
   bodyGroup.add(dash);
 
-  const consoleMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 1.0), mats.carbon);
+  const consoleMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 1.0), mats.carbon);
   consoleMesh.position.set(0, floorY + 0.18, dashZ + 0.5);
   bodyGroup.add(consoleMesh);
 
   // Digital Gauge Cluster behind Steering Wheel
-  const cluster = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.12), mats.dashScreen);
-  cluster.position.set(driverX, floorY + 0.44, dashZ + 0.22);
-  cluster.rotation.x = -0.18;
+  const cluster = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.13), mats.dashScreen);
+  cluster.position.set(driverX, floorY + 0.45, dashZ + 0.22);
+  cluster.rotation.x = -0.15;
   bodyGroup.add(cluster);
 
   // Twin Sport Bucket Seats
   for (const sx of [driverX, -driverX]) {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.11, 0.46), mats.interior);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.11, 0.46), mats.interior);
     base.position.set(sx, floorY + 0.12, dashZ + 0.6);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.54, 0.11), mats.interior);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.54, 0.11), mats.interior);
     back.position.set(sx, floorY + 0.4, dashZ + 0.83);
     back.rotation.x = 0.18;
-    const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.08), mats.accent);
+    const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.08), mats.accent);
     bolster.position.set(sx, floorY + 0.62, dashZ + 0.86);
     bodyGroup.add(base, back, bolster);
   }
 
   // Sculpted Flat-Bottom Steering Wheel
   const steeringPivot = new THREE.Group();
-  steeringPivot.position.set(driverX, floorY + 0.41, dashZ + 0.31);
-  steeringPivot.rotation.x = 0.28;
+  steeringPivot.position.set(driverX, floorY + 0.43, dashZ + 0.31);
+  steeringPivot.rotation.x = 0.22;
 
   const rimRing = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.019, 12, 28), mats.carbon);
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.03, 14), mats.interior);
@@ -325,8 +325,8 @@ function buildInteriorCockpit(
   steeringPivot.add(rimRing, hub, spokeL, spokeR, spokeB, topStripe);
   bodyGroup.add(steeringPivot);
 
-  const eyeY = isSuv ? H * 0.86 : Math.max(0.95, H * 0.85);
-  const eyeZ = Math.min(0.18, dashZ + 0.65);
+  const eyeY = isSuv ? H * 0.82 : Math.max(0.92, H * 0.77);
+  const eyeZ = Math.min(0.02, dashZ + 0.46);
   const eyeAnchor = new THREE.Vector3(driverX, eyeY, eyeZ);
 
   void L;
@@ -363,25 +363,25 @@ export function buildSculptedCar(
   chassisShell.receiveShadow = true;
   bodyGroup.add(chassisShell);
 
-  // Subtle sculpted hood character creases for reflections
+  // Subtle flush hood character creases aligned with downward hood slope
   for (const sx of [-1, 1]) {
-    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.022, L * 0.24), mats.paint);
-    crease.position.set(sx * (W * 0.24), chassisProfile.beltY - 0.07, -L * 0.29);
+    const crease = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.012, L * 0.22), mats.paint);
+    crease.position.set(sx * (W * 0.24), chassisProfile.beltY * 0.79, -L * 0.28);
     crease.rotation.y = sx * 0.12;
-    crease.rotation.x = 0.14;
+    crease.rotation.x = -0.14;
     bodyGroup.add(crease);
   }
 
-  // 2. Curved Radial Wheel-Arch Haunches (replaces boxy flares)
+  // 2. Curved Radial Wheel-Arch Haunches (snugged seamlessly into body shoulders)
   const frontZ = -wheelbase * 0.5;
   const rearZ = wheelbase * 0.5;
-  const archGeo = new THREE.TorusGeometry(wheelRadius * 1.13, 0.075, 10, 18, Math.PI * 1.05);
+  const archGeo = new THREE.TorusGeometry(wheelRadius * 1.1, 0.048, 10, 20, Math.PI * 1.02);
   archGeo.rotateY(Math.PI / 2);
-  archGeo.rotateZ(0.06);
+  archGeo.rotateZ(0.03);
   for (const sx of [-1, 1]) {
     for (const fz of [frontZ, rearZ]) {
       const arch = new THREE.Mesh(archGeo, mats.paint);
-      arch.position.set(sx * (W * 0.43), wheelRadius * 0.96, fz);
+      arch.position.set(sx * (W * 0.415), wheelRadius * 0.91, fz);
       arch.castShadow = true;
       bodyGroup.add(arch);
     }
@@ -435,23 +435,28 @@ export function buildSculptedCar(
     const glassCanopy = new THREE.Mesh(glassGeo, mats.glass);
     bodyGroup.add(glassCanopy);
 
-    // Sculpted Roof Skin (kept clear of eyeAnchor line of sight)
-    const [rStart, rEnd] = gh.roofSpan;
-    const roofLen = Math.max(0.45, rEnd - rStart);
+    // Sculpted Roof Skin + Outer Edge A-pillars (outward from cockpit sightline)
+    const [rStartRaw, rEnd] = gh.roofSpan;
+    const rStart = rStartRaw + 0.04;
+    const roofLen = Math.max(0.42, rEnd - rStart);
     const roofPanel = new THREE.Mesh(
-      new THREE.BoxGeometry(cabinWidth * 0.84, 0.045, roofLen),
+      new THREE.BoxGeometry(cabinWidth * 0.82, 0.04, roofLen),
       st === 'hypercar' || st === 'prototype' ? mats.carbon : mats.paint
     );
     roofPanel.position.set(0, H * 0.965, (rStart + rEnd) * 0.5);
     roofPanel.castShadow = true;
     bodyGroup.add(roofPanel);
 
-    // Sleek A-pillars framing the windshield without blocking cockpit view
+    const pZ1 = -L * 0.22;
+    const pY1 = chassisProfile.beltY - 0.02;
+    const pZ2 = rStart + 0.01;
+    const pY2 = H * 0.958;
+    const pillarLen = Math.hypot(pZ2 - pZ1, pY2 - pY1);
+    const pillarPitch = -Math.atan2(pY2 - pY1, pZ2 - pZ1);
     for (const sx of [-1, 1]) {
-      const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.68), mats.carbon);
-      aPillar.position.set(sx * (cabinWidth * 0.47), (chassisProfile.beltY + H * 0.94) * 0.5, -L * 0.11);
-      aPillar.rotation.x = 0.58;
-      aPillar.rotation.y = sx * -0.14;
+      const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.026, pillarLen), mats.carbon);
+      aPillar.position.set(sx * (cabinWidth * 0.49), (pY1 + pY2) * 0.5, (pZ1 + pZ2) * 0.5);
+      aPillar.rotation.x = pillarPitch;
       bodyGroup.add(aPillar);
     }
   }
@@ -565,12 +570,12 @@ export function buildSculptedCar(
     bodyGroup.add(lip);
   }
 
-  // 6. Tucked Aero Side Mirrors (kept streamlined so cockpit peripheral view is clean)
+  // 6. Tucked Aero Side Mirrors (cleanly ahead of driver sightline)
   for (const sx of [-1, 1]) {
-    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.028, 0.042), mats.carbon);
-    stalk.position.set(sx * (W * 0.4), H * 0.62, -0.36);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.056, 0.11), mats.paint);
-    cap.position.set(sx * (W * 0.44), H * 0.635, -0.35);
+    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.024, 0.038), mats.carbon);
+    stalk.position.set(sx * (W * 0.39), H * 0.61, -L * 0.14);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.052, 0.1), mats.paint);
+    cap.position.set(sx * (W * 0.425), H * 0.625, -L * 0.135);
     cap.rotation.y = sx * -0.18;
     bodyGroup.add(stalk, cap);
   }

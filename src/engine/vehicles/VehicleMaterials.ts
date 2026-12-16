@@ -58,14 +58,14 @@ export function createVehicleMaterials(
   });
 
   const glass = new THREE.MeshPhysicalMaterial({
-    color: '#0D1420',
-    roughness: 0.05,
-    metalness: 0.12,
+    color: '#0A111D',
+    roughness: 0.04,
+    metalness: 0.16,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
     transparent: true,
-    opacity: 0.54,
-    envMapIntensity: 1.6,
+    opacity: 0.74,
+    envMapIntensity: 1.8,
   });
 
   const windscreenClear = new THREE.MeshPhysicalMaterial({

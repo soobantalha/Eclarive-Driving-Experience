@@ -257,8 +257,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return res.status(502).json({ ok: false, error: 'Upstream spreadsheet gateway failed' });
     }
 
-    const gasJson = await gasRes.json().catch(() => ({ ok: true }));
-    if (gasJson && gasJson.ok === false) {
+    const gasJson = await gasRes.json().catch(() => null);
+    if (!gasJson) {
+      return res.status(502).json({
+        ok: false,
+        error: 'Upstream Apps Script returned non-JSON response (verify Web App access is Anyone)',
+      });
+    }
+    if (gasJson.ok === false) {
       return res.status(400).json({ ok: false, error: 'Upstream validation rejected request' });
     }
 

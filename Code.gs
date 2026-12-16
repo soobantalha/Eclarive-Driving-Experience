@@ -85,6 +85,33 @@ function jsonResponse(payload) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function doGet() {
+  var props = PropertiesService.getScriptProperties();
+  var hasSecret = Boolean(props.getProperty('ANALYTICS_SHARED_SECRET'));
+  var hasSheet = Boolean(props.getProperty('SPREADSHEET_ID'));
+  return jsonResponse({
+    ok: true,
+    service: 'ECLARIVE Analytics Receiver v1.0',
+    propertiesConfigured: hasSecret && hasSheet,
+    hasSpreadsheetId: hasSheet,
+    hasSharedSecret: hasSecret
+  });
+}
+
+function setupSheetsTest() {
+  var props = PropertiesService.getScriptProperties();
+  var secret = props.getProperty('ANALYTICS_SHARED_SECRET');
+  var sheetId = props.getProperty('SPREADSHEET_ID');
+  if (!sheetId) throw new Error('Missing Script Property: SPREADSHEET_ID');
+  if (!secret) throw new Error('Missing Script Property: ANALYTICS_SHARED_SECRET');
+  var ss = SpreadsheetApp.openById(sheetId);
+  ensureSheet(ss, 'VISITORS', VISITORS_HEADERS);
+  ensureSheet(ss, 'SESSIONS', SESSIONS_HEADERS);
+  ensureSheet(ss, 'EVENTS', EVENTS_HEADERS);
+  ensureDashboardSheet(ss);
+  Logger.log('SUCCESS: VISITORS, SESSIONS, EVENTS, DASHBOARD ready in ' + ss.getName());
+}
+
 function sanitizeText(val, maxLen) {
   if (typeof val !== 'string') return '';
   return val.replace(/[<>"'&`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, maxLen);

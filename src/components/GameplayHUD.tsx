@@ -526,21 +526,42 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         </div>
       )}
 
-      {/* BOTTOM TACTICAL INSTRUMENT CLUSTER */}
+      {/* BOTTOM TACTICAL INSTRUMENT CLUSTER (Moves to upper side rails on short mobile landscape so touch controls stay 100% clear) */}
       <div
-        style={{
-          position: 'absolute',
-          bottom: isShortLandscape ? 8 : 'clamp(10px, 1.8vw, 18px)',
-          left: isShortLandscape ? 10 : 'clamp(10px, 1.8vw, 20px)',
-          right: isShortLandscape ? 10 : 'clamp(10px, 1.8vw, 20px)',
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          gap: 10,
-        }}
+        style={
+          isShortLandscape
+            ? {
+                position: 'absolute',
+                top: 42,
+                left: 10,
+                right: 10,
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: 10,
+              }
+            : {
+                position: 'absolute',
+                bottom: 'clamp(10px, 1.8vw, 18px)',
+                left: 'clamp(10px, 1.8vw, 20px)',
+                right: 'clamp(10px, 1.8vw, 20px)',
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+                gap: 10,
+              }
+        }
       >
         {/* Left Pod: Chassis & Nitro */}
-        <div className="aaa-frame ec-hud-vitals ec-hud-short-vitals" style={{ padding: '7px 12px', minWidth: 138 }}>
+        <div
+          className="aaa-frame ec-hud-vitals"
+          style={{
+            padding: isShortLandscape ? '5px 10px' : '7px 12px',
+            minWidth: isShortLandscape ? 124 : 138,
+            transform: isShortLandscape ? 'scale(0.88)' : undefined,
+            transformOrigin: 'top left',
+          }}
+        >
           {modeCfg.hasCollisions && (
             <div style={{ marginBottom: 5 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, marginBottom: 2 }}>
@@ -579,7 +600,16 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         </div>
 
         {/* Right Pod: Dual Circular Speedo & RPM Tach */}
-        <div className="ec-hud-short-tacho" style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-end',
+            gap: 6,
+            marginTop: isShortLandscape ? 44 : 0,
+            transform: isShortLandscape ? 'scale(0.68)' : undefined,
+            transformOrigin: 'top right',
+          }}
+        >
           {isMoto && (
             <div className="aaa-frame" style={{ padding: '5px 8px', textAlign: 'center', minWidth: 48 }}>
               <div className="font-display" style={{ fontSize: 8, color: '#AEB7C5' }}>LEAN</div>

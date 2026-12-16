@@ -18,6 +18,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
   const vibrationOn = save.settings.vibrationEnabled ?? true;
 
   const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [isShortLandscape, setIsShortLandscape] = useState(false);
   const [wheelAngleDeg, setWheelAngleDeg] = useState(0);
   const [gasPressed, setGasPressed] = useState(false);
   const [brakePressed, setBrakePressed] = useState(false);
@@ -36,10 +37,15 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
         (('ontouchstart' in window || navigator.maxTouchPoints > 0) &&
           window.innerWidth <= 1024);
       setIsTouchDevice(hasTouch);
+      setIsShortLandscape(window.innerHeight <= 460 && window.innerWidth > window.innerHeight);
     };
     check();
     window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
+    window.addEventListener('orientationchange', check);
+    return () => {
+      window.removeEventListener('resize', check);
+      window.removeEventListener('orientationchange', check);
+    };
   }, []);
 
   const visible = touchMode === 'on' || (touchMode === 'auto' && isTouchDevice);
@@ -159,8 +165,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               onPointerCancel={handleWheelEnd}
               aria-label="Analog Racing Steering Wheel"
               style={{
-                width: 118,
-                height: 118,
+                width: isShortLandscape ? 94 : 118,
+                height: isShortLandscape ? 94 : 118,
                 borderRadius: '50%',
                 background: 'radial-gradient(circle, rgba(17,21,29,0.55) 40%, rgba(8,10,15,0.85) 100%)',
                 border: '2px solid rgba(212, 188, 145, 0.35)',
@@ -174,8 +180,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             >
               {/* Rotating Racing Steering Wheel SVG */}
               <svg
-                width="102"
-                height="102"
+                width={isShortLandscape ? 82 : 102}
+                height={isShortLandscape ? 82 : 102}
                 viewBox="0 0 100 100"
                 style={{
                   transform: `rotate(${wheelAngleDeg}deg)`,
@@ -246,8 +252,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             <button
               className="aaa-btn-crimson"
               style={{
-                width: 58,
-                height: 48,
+                width: isShortLandscape ? 54 : 58,
+                height: isShortLandscape ? 42 : 48,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -281,8 +287,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             <button
               className="aaa-btn-cyan"
               style={{
-                width: 58,
-                height: 40,
+                width: isShortLandscape ? 54 : 58,
+                height: isShortLandscape ? 34 : 40,
                 fontSize: 9,
                 borderColor: driftPressed ? '#F59E0B' : 'rgba(140,228,236,0.3)',
                 display: 'flex',
@@ -319,8 +325,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
           <button
             className={`pedal-metal font-display ${brakePressed ? 'is-pressed' : ''}`}
             style={{
-              width: 66,
-              height: 62,
+              width: isShortLandscape ? 60 : 66,
+              height: isShortLandscape ? 54 : 62,
               borderRadius: 10,
               borderColor: brakePressed ? '#E54865' : 'rgba(229, 72, 101, 0.7)',
               color: '#080A0F',
@@ -358,8 +364,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
           <button
             className={`pedal-metal font-display ${gasPressed ? 'is-pressed' : ''}`}
             style={{
-              width: 58,
-              height: 106,
+              width: isShortLandscape ? 54 : 58,
+              height: isShortLandscape ? 86 : 106,
               borderRadius: 12,
               borderColor: gasPressed ? '#D4BC91' : 'rgba(140, 228, 236, 0.75)',
               color: '#080A0F',

@@ -31,19 +31,20 @@ export function createVehicleMaterials(
   const isObsidian = colorHex.toLowerCase() === '#141720';
   const paint = new THREE.MeshPhysicalMaterial({
     color: colorHex,
-    roughness: isObsidian ? 0.28 : 0.16,
-    metalness: isObsidian ? 0.68 : 0.78,
-    clearcoat: isObsidian ? 0.72 : 1.0,
-    clearcoatRoughness: isObsidian ? 0.16 : 0.05,
-    envMapIntensity: 1.45,
+    roughness: isObsidian ? 0.22 : 0.13,
+    metalness: isObsidian ? 0.48 : 0.56,
+    clearcoat: 1.0,
+    clearcoatRoughness: isObsidian ? 0.1 : 0.04,
+    reflectivity: 0.96,
+    envMapIntensity: 1.9,
   });
 
   const accent = new THREE.MeshPhysicalMaterial({
     color: accentHex,
-    roughness: 0.22,
-    metalness: 0.72,
-    clearcoat: 0.85,
-    envMapIntensity: 1.3,
+    roughness: 0.18,
+    metalness: 0.58,
+    clearcoat: 0.95,
+    envMapIntensity: 1.55,
   });
 
   const carbon = new THREE.MeshPhysicalMaterial({

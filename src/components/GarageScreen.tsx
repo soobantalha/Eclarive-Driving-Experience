@@ -289,8 +289,9 @@ export const GarageScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Top-Right Camera Angle Presets */}
+          {/* Top-Right Camera Angle Presets (moves cleanly above bottom dock on narrow phones) */}
           <div
+            className="showroom-cam-bar"
             style={{
               position: 'absolute',
               top: 14,
@@ -306,37 +307,39 @@ export const GarageScreen: React.FC = () => {
               <button
                 key={cp.id}
                 onClick={() => click(() => setCameraPreset(cp.id), 700)}
+                className="game-skew-btn"
                 style={{
-                  padding: '5px 9px',
-                  borderRadius: 8,
-                  fontSize: 11,
-                  fontWeight: 600,
+                  padding: '5px 10px',
+                  fontSize: 10.5,
+                  fontWeight: 700,
                   cursor: 'pointer',
-                  background: cameraPreset === cp.id ? 'rgba(99, 135, 255, 0.25)' : 'rgba(8, 10, 15, 0.72)',
-                  border: `1px solid ${cameraPreset === cp.id ? '#6387FF' : 'rgba(174, 183, 197, 0.2)'}`,
+                  background: cameraPreset === cp.id ? 'linear-gradient(135deg, rgba(99,135,255,0.42), rgba(27,32,43,0.92))' : 'rgba(8, 10, 15, 0.84)',
+                  border: `1px solid ${cameraPreset === cp.id ? '#8CE4EC' : 'rgba(174, 183, 197, 0.22)'}`,
                   color: '#F4F3EF',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 4,
                 }}
               >
-                <Eye size={11} />
-                {cp.label}
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <Eye size={11} />
+                  {cp.label}
+                </span>
               </button>
             ))}
             <button
               onClick={() => click(() => setAutoRotate((v) => !v), 660)}
               title="Toggle turntable rotation"
+              className="game-skew-btn"
               style={{
-                padding: '5px 8px',
-                borderRadius: 8,
+                padding: '5px 9px',
                 cursor: 'pointer',
-                background: autoRotate ? 'rgba(212, 188, 145, 0.22)' : 'rgba(8, 10, 15, 0.72)',
-                border: `1px solid ${autoRotate ? '#D4BC91' : 'rgba(174, 183, 197, 0.2)'}`,
+                background: autoRotate ? 'rgba(212, 188, 145, 0.25)' : 'rgba(8, 10, 15, 0.84)',
+                border: `1px solid ${autoRotate ? '#D4BC91' : 'rgba(174, 183, 197, 0.22)'}`,
                 color: '#D4BC91',
               }}
             >
-              <RotateCw size={12} />
+              <span><RotateCw size={12} /></span>
             </button>
           </div>
 
@@ -355,11 +358,13 @@ export const GarageScreen: React.FC = () => {
             }}
           >
             <div
-              className="glass-panel"
+              className="game-hud-pod"
               style={{
                 padding: '6px 12px',
-                borderRadius: 9,
+                borderRadius: 4,
                 fontSize: 11.5,
+                fontWeight: 700,
+                letterSpacing: '0.06em',
                 color: isUnlocked ? '#2DD4A8' : '#D4BC91',
                 pointerEvents: 'auto',
               }}
@@ -370,7 +375,7 @@ export const GarageScreen: React.FC = () => {
             <div style={{ pointerEvents: 'auto' }}>
               {isUnlocked ? (
                 <button
-                  className={isSelected ? 'btn-secondary' : 'btn-primary'}
+                  className={isSelected ? 'game-skew-btn' : 'game-skew-btn game-skew-btn-gold'}
                   onClick={() =>
                     click(() => {
                       selectCar(vehicle.id);
@@ -378,33 +383,45 @@ export const GarageScreen: React.FC = () => {
                     }, 760)
                   }
                   style={{
-                    padding: '9px 18px',
-                    borderRadius: 10,
+                    padding: '10px 22px',
                     fontSize: 12.5,
+                    fontWeight: 800,
+                    letterSpacing: '0.08em',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
+                    cursor: 'pointer',
+                    background: isSelected ? 'rgba(17,21,29,0.92)' : undefined,
+                    border: isSelected ? '1px solid rgba(45,212,168,0.6)' : undefined,
+                    color: isSelected ? '#2DD4A8' : '#080A0F',
                   }}
                 >
-                  <Check size={15} />
-                  {isSelected ? 'EQUIPPED' : 'SELECT MACHINE'}
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Check size={15} />
+                    {isSelected ? 'EQUIPPED' : 'SELECT MACHINE'}
+                  </span>
                 </button>
               ) : (
                 <button
-                  className="btn-champagne"
+                  className="game-skew-btn game-skew-btn-gold"
                   disabled={save.credits < vehicle.price || vehicle.price === 0}
                   onClick={() => click(() => purchaseCar(vehicle.id), 820)}
                   style={{
-                    padding: '9px 18px',
-                    borderRadius: 10,
+                    padding: '10px 22px',
                     fontSize: 12.5,
+                    fontWeight: 800,
+                    letterSpacing: '0.08em',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 7,
+                    cursor: save.credits < vehicle.price || vehicle.price === 0 ? 'not-allowed' : 'pointer',
+                    opacity: save.credits < vehicle.price || vehicle.price === 0 ? 0.55 : 1,
                   }}
                 >
-                  <Lock size={14} />
-                  {vehicle.price > 0 ? `UNLOCK • ${vehicle.price.toLocaleString()} VC` : vehicle.unlockRule.label}
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <Lock size={14} />
+                    {vehicle.price > 0 ? `UNLOCK • ${vehicle.price.toLocaleString()} VC` : vehicle.unlockRule.label}
+                  </span>
                 </button>
               )}
             </div>
@@ -413,9 +430,10 @@ export const GarageScreen: React.FC = () => {
 
         {/* Right Specs / Finish / Upgrades Panel */}
         <div
-          className="glass-panel"
+          className="game-chamfer game-carbon-pattern"
           style={{
-            borderRadius: 16,
+            border: '1px solid rgba(140,228,236,0.2)',
+            background: 'linear-gradient(165deg, rgba(22,27,36,0.95) 0%, rgba(8,10,15,0.97) 100%)',
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
@@ -430,21 +448,27 @@ export const GarageScreen: React.FC = () => {
             ].map((tb) => (
               <button
                 key={tb.id}
-                className={tab === tb.id ? 'btn-primary' : 'btn-secondary'}
+                className={tab === tb.id ? 'game-skew-btn game-skew-btn-gold' : 'game-skew-btn'}
                 onClick={() => click(() => setTab(tb.id))}
                 style={{
                   flex: 1,
                   padding: '8px 10px',
-                  borderRadius: 9,
                   fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 5,
+                  background: tab === tb.id ? undefined : 'rgba(17,21,29,0.85)',
+                  border: tab === tb.id ? undefined : '1px solid rgba(174,183,197,0.2)',
+                  color: tab === tb.id ? '#080A0F' : '#F4F3EF',
                 }}
               >
-                {tb.icon}
-                {tb.label}
+                <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  {tb.icon}
+                  {tb.label}
+                </span>
               </button>
             ))}
           </div>
@@ -660,18 +684,18 @@ export const GarageScreen: React.FC = () => {
             <button
               key={item.id}
               onClick={() => click(() => setInspectedId(item.id), 680)}
+              className="game-hud-pod"
               style={{
-                minWidth: 168,
-                padding: '10px 12px',
-                borderRadius: 12,
+                minWidth: 172,
+                padding: '10px 14px',
+                borderRadius: 4,
+                clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)',
                 textAlign: 'left',
                 cursor: 'pointer',
                 background: active
-                  ? 'linear-gradient(145deg, rgba(212,188,145,0.16), rgba(27,32,43,0.92))'
-                  : 'rgba(17, 21, 29, 0.78)',
-                border: active
-                  ? '1.5px solid #D4BC91'
-                  : '1px solid rgba(174, 183, 197, 0.14)',
+                  ? 'linear-gradient(145deg, rgba(212,188,145,0.22), rgba(27,32,43,0.95))'
+                  : 'rgba(17, 21, 29, 0.84)',
+                borderColor: active ? '#D4BC91' : 'rgba(174, 183, 197, 0.18)',
                 color: '#F4F3EF',
                 flexShrink: 0,
               }}

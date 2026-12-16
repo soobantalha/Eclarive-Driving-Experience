@@ -82,7 +82,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
         <div style={{ maxWidth: 820, margin: '0 auto' }}>
           <button
             className="btn-secondary"
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/website')}
             style={{
               padding: '9px 15px',
               borderRadius: 10,

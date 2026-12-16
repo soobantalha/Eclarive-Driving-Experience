@@ -31,12 +31,14 @@ export const ChallengesScreen: React.FC = () => {
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button
-          className="btn-secondary"
+          className="game-skew-btn"
           onClick={() => click(() => setScreen('menu'))}
-          style={{ padding: '9px 15px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}
+          style={{ padding: '9px 18px', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(17,21,29,0.9)', border: '1px solid rgba(174,183,197,0.28)', color: '#F4F3EF', cursor: 'pointer' }}
         >
-          <ArrowLeft size={16} />
-          MENU
+          <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <ArrowLeft size={16} />
+            MENU
+          </span>
         </button>
         <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)' }}>
           CHALLENGES & ACHIEVEMENTS
@@ -46,10 +48,11 @@ export const ChallengesScreen: React.FC = () => {
 
       {/* Daily Highway Challenge */}
       <div
-        className="glass-panel-aurora"
+        className="game-chamfer game-carbon-pattern"
         style={{
           padding: 20,
-          borderRadius: 16,
+          border: '1px solid rgba(212,188,145,0.38)',
+          background: 'linear-gradient(135deg, rgba(212,188,145,0.12) 0%, rgba(17,21,29,0.94) 55%, rgba(99,135,255,0.12) 100%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -75,12 +78,14 @@ export const ChallengesScreen: React.FC = () => {
           </div>
         ) : (
           <button
-            className="btn-primary"
+            className="game-skew-btn game-skew-btn-gold"
             onClick={() => click(() => startGame('endless'))}
-            style={{ padding: '11px 18px', borderRadius: 10, fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 7 }}
+            style={{ padding: '11px 22px', fontSize: 12.5, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 7, cursor: 'pointer' }}
           >
-            <Play size={14} fill="#080A0F" />
-            ATTEMPT NOW
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <Play size={14} fill="#080A0F" />
+              ATTEMPT NOW
+            </span>
           </button>
         )}
       </div>
@@ -101,12 +106,12 @@ export const ChallengesScreen: React.FC = () => {
           return (
             <div
               key={ach.id}
-              className="glass-panel"
+              className="game-hud-pod"
               style={{
                 padding: 16,
-                borderRadius: 14,
-                borderColor: unlocked ? 'rgba(212,188,145,0.4)' : 'rgba(174,183,197,0.12)',
-                opacity: unlocked ? 1 : 0.65,
+                borderRadius: 4,
+                borderColor: unlocked ? 'rgba(212,188,145,0.48)' : 'rgba(174,183,197,0.16)',
+                opacity: unlocked ? 1 : 0.68,
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>

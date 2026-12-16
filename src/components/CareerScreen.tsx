@@ -43,12 +43,14 @@ export const CareerScreen: React.FC = () => {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <button
-          className="btn-secondary"
+          className="game-skew-btn"
           onClick={() => click(() => setScreen('menu'))}
-          style={{ padding: '9px 15px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}
+          style={{ padding: '9px 18px', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(17,21,29,0.9)', border: '1px solid rgba(174,183,197,0.28)', color: '#F4F3EF', cursor: 'pointer' }}
         >
-          <ArrowLeft size={16} />
-          MENU
+          <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <ArrowLeft size={16} />
+            MENU
+          </span>
         </button>
 
         <div style={{ textAlign: 'center' }}>
@@ -60,7 +62,7 @@ export const CareerScreen: React.FC = () => {
           </h2>
         </div>
 
-        <div className="glass-panel" style={{ padding: '8px 14px', borderRadius: 10, fontSize: 12 }}>
+        <div className="game-hud-pod" style={{ padding: '8px 14px', borderRadius: 4, fontSize: 12 }}>
           Driver Lv.<strong className="font-display" style={{ color: '#D4BC91' }}> {save.playerLevel}</strong> • {save.xp} XP
         </div>
       </div>
@@ -76,14 +78,16 @@ export const CareerScreen: React.FC = () => {
             <button
               key={ch.chapter}
               onClick={() => click(() => setSelectedChapter(ch.chapter), 700)}
+              className="game-hud-pod"
               style={{
-                padding: '10px 14px',
-                borderRadius: 12,
+                padding: '10px 18px',
+                borderRadius: 4,
+                clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)',
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 textAlign: 'left',
-                background: active ? 'rgba(212,188,145,0.16)' : 'rgba(17,21,29,0.75)',
-                border: `1px solid ${active ? '#D4BC91' : 'rgba(174,183,197,0.15)'}`,
+                background: active ? 'linear-gradient(135deg, rgba(212,188,145,0.22), rgba(17,21,29,0.92))' : 'rgba(17,21,29,0.82)',
+                borderColor: active ? '#D4BC91' : 'rgba(174,183,197,0.2)',
                 color: '#F4F3EF',
                 flexShrink: 0,
               }}
@@ -120,12 +124,12 @@ export const CareerScreen: React.FC = () => {
           return (
             <div
               key={lvl.id}
-              className="glass-panel"
+              className="game-chamfer game-carbon-pattern"
               style={{
                 padding: 18,
-                borderRadius: 15,
                 opacity: unlocked ? 1 : 0.56,
-                borderColor: completed ? 'rgba(212,188,145,0.35)' : 'rgba(174,183,197,0.14)',
+                border: `1px solid ${completed ? 'rgba(212,188,145,0.45)' : 'rgba(140,228,236,0.18)'}`,
+                background: 'linear-gradient(160deg, rgba(27,32,43,0.92) 0%, rgba(8,10,15,0.96) 100%)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
@@ -178,13 +182,27 @@ export const CareerScreen: React.FC = () => {
                 </div>
 
                 <button
-                  className={unlocked ? 'btn-primary' : 'btn-secondary'}
+                  className={unlocked ? 'game-skew-btn game-skew-btn-gold' : 'game-skew-btn'}
                   disabled={!unlocked}
                   onClick={() => click(() => startCareerLevel(lvl.id), 760)}
-                  style={{ padding: '8px 14px', borderRadius: 9, fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 6 }}
+                  style={{
+                    padding: '9px 18px',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    letterSpacing: '0.08em',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    cursor: unlocked ? 'pointer' : 'not-allowed',
+                    background: unlocked ? undefined : 'rgba(17,21,29,0.85)',
+                    border: unlocked ? undefined : '1px solid rgba(174,183,197,0.2)',
+                    color: unlocked ? '#080A0F' : '#AEB7C5',
+                  }}
                 >
-                  {unlocked ? <Play size={13} fill="#080A0F" /> : <Lock size={13} />}
-                  {unlocked ? 'RACE' : `NEED LV.${lvl.unlockAfterLevelId}`}
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {unlocked ? <Play size={13} fill="#080A0F" /> : <Lock size={13} />}
+                    {unlocked ? 'RACE' : `NEED LV.${lvl.unlockAfterLevelId}`}
+                  </span>
                 </button>
               </div>
             </div>

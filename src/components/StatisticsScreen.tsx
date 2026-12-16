@@ -30,15 +30,17 @@ export const StatisticsScreen: React.FC = () => {
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
         <button
-          className="btn-secondary"
+          className="game-skew-btn"
           onClick={() => {
             audioManager.playUiClick(650);
             setScreen('menu');
           }}
-          style={{ padding: '9px 15px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 7, fontSize: 12.5 }}
+          style={{ padding: '9px 18px', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(17,21,29,0.9)', border: '1px solid rgba(174,183,197,0.28)', color: '#F4F3EF', cursor: 'pointer' }}
         >
-          <ArrowLeft size={16} />
-          MENU
+          <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <ArrowLeft size={16} />
+            MENU
+          </span>
         </button>
 
         <div style={{ textAlign: 'center' }}>
@@ -73,7 +75,7 @@ export const StatisticsScreen: React.FC = () => {
           { label: 'Favourite Machine', value: favVehicle.name, icon: favVehicle.kind === 'motorcycle' ? <Bike size={16} color="#9271E8" /> : <Car size={16} color="#8CE4EC" /> },
           { label: 'Near-Miss Passes', value: save.totalNearMisses.toLocaleString(), icon: <Trophy size={16} color="#2DD4A8" /> },
         ].map((card) => (
-          <div key={card.label} className="glass-panel" style={{ padding: 16, borderRadius: 14 }}>
+          <div key={card.label} className="game-hud-pod" style={{ padding: 16, borderRadius: 4 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <span style={{ fontSize: 11.5, color: '#AEB7C5' }}>{card.label}</span>
               {card.icon}
@@ -83,7 +85,7 @@ export const StatisticsScreen: React.FC = () => {
         ))}
 
         {/* Cars vs Motorcycles Split */}
-        <div className="glass-panel-aurora" style={{ padding: 18, borderRadius: 14, gridColumn: '1 / -1' }}>
+        <div className="game-chamfer game-carbon-pattern" style={{ padding: 18, border: '1px solid rgba(140,228,236,0.25)', gridColumn: '1 / -1' }}>
           <div className="font-display" style={{ fontSize: 11.5, letterSpacing: '0.18em', color: '#D4BC91', marginBottom: 10 }}>
             CARS VS MOTORCYCLES USAGE
           </div>
@@ -98,7 +100,7 @@ export const StatisticsScreen: React.FC = () => {
         </div>
 
         {/* Recent Runs */}
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14, gridColumn: '1 / -1' }}>
+        <div className="game-hud-pod" style={{ padding: 18, borderRadius: 4, gridColumn: '1 / -1' }}>
           <div className="font-display" style={{ fontSize: 11.5, letterSpacing: '0.18em', color: '#8CE4EC', marginBottom: 10 }}>
             RECENT SESSIONS (LOCAL STORAGE)
           </div>

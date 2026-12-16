@@ -478,6 +478,17 @@ input[type='range'].vx-slider::-webkit-slider-thumb {
   filter: brightness(1.12);
 }
 
+@media (max-width: 640px) {
+  .showroom-cam-bar {
+    top: auto !important;
+    bottom: 58px !important;
+    left: 12px !important;
+    right: 12px !important;
+    max-width: none !important;
+    justify-content: flex-start !important;
+  }
+}
+
 /* Accessibility: Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   html {

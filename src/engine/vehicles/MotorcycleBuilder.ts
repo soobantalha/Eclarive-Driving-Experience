@@ -110,24 +110,73 @@ export function buildSculptedMotorcycle(
   tank.castShadow = true;
   bodyGroup.add(tank);
 
-  // 4. Saddle & Tail Unit
+  // 4. Contoured Saddle, Swept Tail Cowl & Belly Pan
   const seatH = st === 'adventure' ? wheelRadius + 0.56 : wheelRadius + 0.48;
-  const seat = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.09, 0.48),
-    st === 'cafe_racer' ? mats.goldFork : mats.interior
-  );
-  seat.position.set(0, seatH, 0.24);
+  const seatShape = new THREE.Shape();
+  seatShape.moveTo(-0.26, -0.03);
+  seatShape.quadraticCurveTo(-0.08, -0.05, 0.24, 0.04);
+  seatShape.lineTo(0.24, 0.08);
+  seatShape.quadraticCurveTo(-0.04, 0.02, -0.26, 0.05);
+  seatShape.closePath();
+  const seatGeo = new THREE.ExtrudeGeometry(seatShape, {
+    depth: 0.24,
+    bevelEnabled: true,
+    bevelThickness: 0.035,
+    bevelSize: 0.025,
+    bevelSegments: 3,
+    curveSegments: 12,
+  });
+  seatGeo.translate(0, 0, -0.12);
+  seatGeo.rotateY(-Math.PI / 2);
+  const seat = new THREE.Mesh(seatGeo, st === 'cafe_racer' ? mats.goldFork : mats.interior);
+  seat.position.set(0, seatH, 0.22);
   bodyGroup.add(seat);
 
+  // Aerodynamic lower belly pan under exhaust/crankcase
+  const bellyShape = new THREE.Shape();
+  bellyShape.moveTo(-0.28, 0.06);
+  bellyShape.quadraticCurveTo(0, -0.06, 0.24, 0);
+  bellyShape.lineTo(0.18, 0.14);
+  bellyShape.lineTo(-0.24, 0.2);
+  bellyShape.closePath();
+  const bellyGeo = new THREE.ExtrudeGeometry(bellyShape, {
+    depth: 0.22,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.02,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  bellyGeo.translate(0, 0, -0.11);
+  bellyGeo.rotateY(-Math.PI / 2);
+  const belly = new THREE.Mesh(bellyGeo, mats.carbon);
+  belly.position.set(0, wheelRadius + 0.02, -0.12);
+  bodyGroup.add(belly);
+
   if (st === 'cafe_racer') {
-    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), mats.paint);
-    hump.scale.set(0.95, 0.85, 1.35);
-    hump.position.set(0, seatH + 0.04, 0.54);
+    const hump = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 14), mats.paint);
+    hump.scale.set(0.95, 0.85, 1.38);
+    hump.position.set(0, seatH + 0.05, 0.54);
     bodyGroup.add(hump);
   } else {
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.44), mats.paint);
-    tail.position.set(0, seatH + 0.08, 0.56);
-    tail.rotation.x = 0.22;
+    const tailShape = new THREE.Shape();
+    tailShape.moveTo(-0.24, -0.02);
+    tailShape.quadraticCurveTo(0.02, 0.02, 0.26, 0.14);
+    tailShape.quadraticCurveTo(0.08, 0.17, -0.22, 0.08);
+    tailShape.closePath();
+    const tailGeo = new THREE.ExtrudeGeometry(tailShape, {
+      depth: 0.14,
+      bevelEnabled: true,
+      bevelThickness: 0.04,
+      bevelSize: 0.025,
+      bevelSegments: 3,
+      curveSegments: 12,
+    });
+    tailGeo.translate(0, 0, -0.07);
+    tailGeo.rotateY(-Math.PI / 2);
+    const tail = new THREE.Mesh(tailGeo, mats.paint);
+    tail.position.set(0, seatH + 0.06, 0.55);
+    tail.castShadow = true;
     bodyGroup.add(tail);
   }
 
@@ -153,19 +202,36 @@ export function buildSculptedMotorcycle(
     }
   }
 
-  // 5. Category-Specific Side Fairings
+  // 5. Category-Specific Sculpted Aero Fairings
   if (st === 'superbike' || st === 'sportbike' || st === 'touring' || st === 'sport_touring') {
-    const fairingH = st === 'touring' ? 0.46 : 0.38;
+    const fairingH = st === 'touring' ? 0.44 : 0.36;
+    const fShape = new THREE.Shape();
+    fShape.moveTo(-0.34, -fairingH * 0.4);
+    fShape.quadraticCurveTo(-0.14, fairingH * 0.55, 0.28, fairingH * 0.38);
+    fShape.quadraticCurveTo(0.24, -fairingH * 0.35, -0.1, -fairingH * 0.52);
+    fShape.closePath();
+    const sideFairingGeo = new THREE.ExtrudeGeometry(fShape, {
+      depth: 0.032,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+      curveSegments: 12,
+    });
+    sideFairingGeo.translate(0, 0, -0.016);
+    sideFairingGeo.rotateY(-Math.PI / 2);
+
     for (const sx of [-1, 1]) {
-      const sideF = new THREE.Mesh(new THREE.BoxGeometry(0.06, fairingH, 0.62), mats.paint);
-      sideF.position.set(sx * 0.2, wheelRadius + 0.34, -0.26);
-      sideF.rotation.y = sx * -0.1;
+      const sideF = new THREE.Mesh(sideFairingGeo, mats.paint);
+      sideF.position.set(sx * 0.19, wheelRadius + 0.34, -0.26);
+      sideF.rotation.y = sx * -0.08;
       sideF.castShadow = true;
       bodyGroup.add(sideF);
 
       if (st === 'superbike') {
-        const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.16), mats.carbon);
-        winglet.position.set(sx * 0.26, wheelRadius + 0.45, -0.44);
+        const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.02, 0.15), mats.carbon);
+        winglet.position.set(sx * 0.25, wheelRadius + 0.45, -0.42);
+        winglet.rotation.z = sx * -0.12;
         bodyGroup.add(winglet);
       }
     }
@@ -234,7 +300,7 @@ export function buildSculptedMotorcycle(
   tft.rotation.x = -0.55;
   steeringPivot.add(tft);
 
-  // Headlight & Windscreen
+  // Headlight & Curved Shark-Nose Windscreen
   if (st === 'cafe_racer') {
     const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.1, 18), mats.chrome);
     bucket.rotation.x = Math.PI / 2 - 0.36;
@@ -244,18 +310,38 @@ export function buildSculptedMotorcycle(
     lens.rotation.y = Math.PI;
     steeringPivot.add(bucket, lens);
   } else {
-    const cowl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.24), mats.paint);
-    cowl.position.set(0, 0.06, -0.15);
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.065, 0.06), mats.headlight);
-    hl.position.set(0, 0.04, -0.27);
-    steeringPivot.add(cowl, hl);
+    const cowlShape = new THREE.Shape();
+    cowlShape.moveTo(-0.16, -0.06);
+    cowlShape.quadraticCurveTo(-0.08, 0.09, 0.1, 0.12);
+    cowlShape.lineTo(0.12, -0.05);
+    cowlShape.closePath();
+    const cowlGeo = new THREE.ExtrudeGeometry(cowlShape, {
+      depth: 0.24,
+      bevelEnabled: true,
+      bevelThickness: 0.045,
+      bevelSize: 0.03,
+      bevelSegments: 3,
+      curveSegments: 12,
+    });
+    cowlGeo.translate(0, 0, -0.12);
+    cowlGeo.rotateY(-Math.PI / 2);
+    const cowl = new THREE.Mesh(cowlGeo, mats.paint);
+    cowl.position.set(0, 0.04, -0.15);
+    steeringPivot.add(cowl);
+
+    for (const sx of [-1, 1]) {
+      const drl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.032, 0.05), mats.headlight);
+      drl.position.set(sx * 0.075, 0.035, -0.28);
+      drl.rotation.z = sx * -0.18;
+      drl.rotation.y = sx * -0.14;
+      steeringPivot.add(drl);
+    }
 
     const screenH = st === 'touring' || st === 'adventure' ? 0.38 : st === 'naked' ? 0.14 : 0.26;
-    const windscreen = new THREE.Mesh(
-      new THREE.BoxGeometry(0.3, screenH, 0.025),
-      mats.windscreenClear
-    );
-    windscreen.position.set(0, 0.22 + screenH * 0.25, -0.16);
+    const screenGeo = new THREE.CylinderGeometry(0.18, 0.2, screenH, 14, 1, true, -0.75, 1.5);
+    const windscreen = new THREE.Mesh(screenGeo, mats.windscreenClear);
+    windscreen.material.side = THREE.DoubleSide;
+    windscreen.position.set(0, 0.2 + screenH * 0.24, -0.08);
     windscreen.rotation.x = -0.62;
     steeringPivot.add(windscreen);
   }

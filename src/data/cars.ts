@@ -1,0 +1,15 @@
+export {
+  CARS,
+  MOTORCYCLES,
+  VEHICLES,
+  PAINT_SWATCHES,
+  RIM_STYLES,
+  UPGRADE_INFO,
+  DEFAULT_UPGRADES,
+  getCarById,
+  getVehicleById,
+  getVehiclesByFilter,
+  getUpgradeCost,
+  getEffectiveCarStats,
+  getEffectiveVehicleStats,
+} from './vehicles';

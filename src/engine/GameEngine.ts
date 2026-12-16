@@ -1,0 +1,1110 @@
+import * as THREE from 'three';
+import { analyticsClient } from '../analytics/AnalyticsClient';
+import { audioManager } from '../audio/AudioManager';
+import { getLevelById } from '../data/levels';
+import { EXPLORATION_MISSIONS, SCENIC_DISCOVERIES } from '../data/missions';
+import { getModeConfig } from '../data/modes';
+import { getEffectiveVehicleStats, getVehicleById } from '../data/vehicles';
+import { getRegionAt, REGIONS, WORLD_LANDMARKS } from '../data/worldMap';
+import { useGameStore } from '../state/useGameStore';
+import { CameraMode, GraphicsQuality, MedalTier, RimStyle } from '../types/game';
+import { EnvironmentManager } from './EnvironmentManager';
+import { OpenWorldBuilder } from './openworld/OpenWorldBuilder';
+import { OpenWorldPhysics } from './openworld/OpenWorldPhysics';
+import { OpenWorldTraffic } from './openworld/OpenWorldTraffic';
+import { roadGraph } from './openworld/RoadGraphRuntime';
+import { getStudioEnvMap, getTextureBundle } from './ProceduralTextures';
+import { RoadWorldManager } from './RoadWorldManager';
+import { TrafficManager } from './TrafficManager';
+import {
+  buildPlayerVehicle,
+  PlayerVehicleRig,
+  tryLoadSuppliedVehicleGLB,
+} from './VehicleBuilder';
+import { CAMERA_LABELS, ControlInput, VehiclePhysics } from './VehiclePhysics';
+
+export class GameEngine {
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private container: HTMLElement;
+
+  private envManager: EnvironmentManager;
+  private roadManager: RoadWorldManager;
+  private trafficManager: TrafficManager;
+  private physics = new VehiclePhysics();
+
+  private openWorldBuilder: OpenWorldBuilder;
+  private openWorldTraffic: OpenWorldTraffic;
+  private openPhysics = new OpenWorldPhysics();
+
+  private playerRig: PlayerVehicleRig | null = null;
+  private activeCarId = '';
+  private activeCarColor = '';
+  private activeRimStyle: RimStyle | '' = '';
+  private glbLoadToken = 0;
+
+  private cameraMode: CameraMode = 0; // First-Person Cockpit / Rider default
+  private rafId: number | null = null;
+  private lastTime = 0;
+  private hudSyncTimer = 0;
+  private fpsFrames = 0;
+  private fpsTimer = 0;
+  private currentFps = 60;
+
+  // Run telemetry
+  private distanceMeters = 0;
+  private score = 0;
+  private maxSpeedKmh = 0;
+  private nearMisses = 0;
+  private collisionsCount = 0;
+  private nearMissCombo = 0;
+  private nearMissComboTimer = 0;
+  private nearMissBannerId = 0;
+  private runDuration = 0;
+  private timeRemaining: number | null = null;
+  private nextCheckpointMeters = 500;
+  private highSpeedArmed = false;
+  private lowSpeedWarningTimer: number | null = null;
+  private sustainSpeedDist = 0;
+  private activeRunKey = -1;
+
+  // Missions & Discoveries
+  private missionIdx = 0;
+  private missionStartDist = 0;
+  private missionStartNearMiss = 0;
+  private missionToastId = 0;
+  private nextDiscoveryDist = 650;
+  private discoveryId = 0;
+  private discoveryStep = 0;
+  private lastRegionId = 'lumiere_city';
+  private lastRouteDestId: string | null = null;
+  private gpsRoutePoints: { x: number; z: number }[] = [];
+  private gpsRecalcTimer = 0;
+
+  // Inputs
+  private keys: Record<string, boolean> = {};
+  private touchInput: Partial<ControlInput> = {};
+  private tiltSteer = 0;
+  private gamepadBtnCamPrev = false;
+  private disposed = false;
+
+  constructor(container: HTMLElement) {
+    this.container = container;
+
+    const quality = useGameStore.getState().save.settings.graphicsQuality;
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: quality !== 'low',
+      powerPreference: 'high-performance',
+    });
+    this.applyQualitySettings(quality, useGameStore.getState().save.settings.shadowsEnabled);
+    this.renderer.setSize(container.clientWidth, container.clientHeight);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    container.appendChild(this.renderer.domElement);
+
+    this.scene = new THREE.Scene();
+    this.scene.environment = getStudioEnvMap(this.renderer);
+
+    this.camera = new THREE.PerspectiveCamera(
+      64,
+      Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
+      0.15,
+      1250
+    );
+
+    const shadows = useGameStore.getState().save.settings.shadowsEnabled && quality !== 'low';
+    this.envManager = new EnvironmentManager(this.scene, shadows);
+
+    this.roadManager = new RoadWorldManager(this.scene);
+    this.trafficManager = new TrafficManager(this.scene);
+    this.openWorldBuilder = new OpenWorldBuilder(this.scene);
+    this.openWorldTraffic = new OpenWorldTraffic(this.scene);
+
+    this.syncPlayerVehicleMesh();
+    this.resetRunState();
+
+    window.addEventListener('resize', this.onResize);
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('deviceorientation', this.onDeviceOrientation);
+
+    this.lastTime = performance.now();
+    this.loop(this.lastTime);
+  }
+
+  public applyQualitySettings(quality: GraphicsQuality, shadowsEnabled: boolean) {
+    const dpr = window.devicePixelRatio || 1;
+    const cap = quality === 'low' ? 1 : quality === 'medium' ? 1.25 : quality === 'high' ? 1.65 : 2;
+    this.renderer.setPixelRatio(Math.min(dpr, cap));
+    this.renderer.shadowMap.enabled = shadowsEnabled && quality !== 'low';
+    this.renderer.shadowMap.type =
+      quality === 'ultra' || quality === 'high' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+    if (this.envManager) {
+      this.envManager.setShadowsEnabled(this.renderer.shadowMap.enabled);
+    }
+  }
+
+  public setTouchInput(partial: Partial<ControlInput>) {
+    this.touchInput = { ...this.touchInput, ...partial };
+  }
+
+  public cycleCameraMode() {
+    this.cameraMode = ((this.cameraMode + 1) % 5) as CameraMode;
+    useGameStore.getState().updateHud({
+      cameraMode: this.cameraMode,
+      cameraLabel: CAMERA_LABELS[this.cameraMode],
+    });
+  }
+
+  private syncPlayerVehicleMesh() {
+    const { save } = useGameStore.getState();
+    const carId = save.selectedCarId;
+    const spec = getVehicleById(carId);
+    const color = save.carColors[carId] ?? spec.defaultColor;
+    const rim = save.vehicleRims[carId] ?? spec.defaultRim;
+
+    if (this.activeCarId !== carId || this.activeRimStyle !== rim || !this.playerRig) {
+      if (this.playerRig) {
+        this.scene.remove(this.playerRig.root);
+      }
+      this.playerRig = buildPlayerVehicle(spec, color, rim);
+      this.scene.add(this.playerRig.root);
+      this.activeCarId = carId;
+      this.activeCarColor = color;
+      this.activeRimStyle = rim;
+
+      // Optional supplied GLB asset override (preserves external PBR materials when present)
+      if (spec.modelAsset) {
+        const token = ++this.glbLoadToken;
+        tryLoadSuppliedVehicleGLB(spec).then((glbRig) => {
+          if (this.disposed || token !== this.glbLoadToken || !glbRig) return;
+          if (this.playerRig) this.scene.remove(this.playerRig.root);
+          this.playerRig = glbRig;
+          this.scene.add(glbRig.root);
+        });
+      }
+    } else if (this.activeCarColor !== color) {
+      this.playerRig.setColor(color);
+      this.activeCarColor = color;
+    }
+  }
+
+  private isOpenWorldActive(isPlaying: boolean): boolean {
+    const mode = useGameStore.getState().selectedMode;
+    return !isPlaying || mode === 'open_world';
+  }
+
+  private resetRunState() {
+    const state = useGameStore.getState();
+    const modeCfg = getModeConfig(state.selectedMode);
+    const isCareer = state.selectedMode === 'career';
+    const levelDef = isCareer ? getLevelById(state.activeLevelId) : null;
+
+    this.physics.reset();
+    this.openPhysics.reset(0, 48, 0);
+    this.distanceMeters = 0;
+    this.score = 0;
+    this.maxSpeedKmh = 0;
+    this.nearMisses = 0;
+    this.collisionsCount = 0;
+    this.nearMissCombo = 0;
+    this.nearMissComboTimer = 0;
+    this.runDuration = 0;
+    this.sustainSpeedDist = 0;
+    this.timeRemaining = levelDef?.objective.timeLimitSeconds ?? modeCfg.timeLimitSeconds ?? null;
+    this.nextCheckpointMeters = 500;
+    this.highSpeedArmed = false;
+    this.lowSpeedWarningTimer = null;
+    this.missionIdx = 0;
+    this.missionStartDist = 0;
+    this.missionStartNearMiss = 0;
+    this.nextDiscoveryDist = 650;
+    this.discoveryStep = 0;
+    this.lastRegionId = 'lumiere_city';
+    this.lastRouteDestId = null;
+    this.gpsRoutePoints = [];
+
+    const startEnv = levelDef ? levelDef.environment : state.save.settings.startingEnvironment;
+    this.envManager.reset(startEnv, state.selectedMode);
+    if (levelDef) {
+      this.roadManager.setRouteOptions(levelDef.roadProfile, levelDef.hasTunnels, levelDef.hasBridges);
+    } else {
+      this.roadManager.setRouteOptions('scurve', true, true);
+    }
+    this.roadManager.reset(startEnv === 'cycle' ? 'metropolitan' : startEnv);
+    this.trafficManager.reset();
+    this.openWorldTraffic.reset();
+  }
+
+  private onResize = () => {
+    if (!this.container || this.disposed) return;
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h);
+  };
+
+  private onKeyDown = (e: KeyboardEvent) => {
+    const code = e.code;
+    this.keys[code] = true;
+
+    const state = useGameStore.getState();
+    if (state.screen === 'playing' && state.runActive) {
+      if (code === 'Escape' || code === 'KeyP') {
+        if (state.worldMapOpen) {
+          state.setWorldMapOpen(false);
+        } else if (state.missionsOpen) {
+          state.setMissionsOpen(false);
+        } else {
+          const nextPaused = !state.paused;
+          state.setPaused(nextPaused);
+          analyticsClient.trackEvent(nextPaused ? 'game_paused' : 'game_resumed');
+        }
+        audioManager.playUiClick(520);
+      } else if (code === 'KeyM' && !e.repeat) {
+        if (state.selectedMode === 'open_world') {
+          state.setWorldMapOpen(!state.worldMapOpen);
+          audioManager.playUiClick(640);
+        }
+      } else if (code === 'KeyC' && !e.repeat) {
+        this.cycleCameraMode();
+        audioManager.playUiClick(740);
+      }
+    }
+  };
+
+  private onKeyUp = (e: KeyboardEvent) => {
+    this.keys[e.code] = false;
+  };
+
+  private onDeviceOrientation = (e: DeviceOrientationEvent) => {
+    if (!useGameStore.getState().save.settings.tiltSteering) {
+      this.tiltSteer = 0;
+      return;
+    }
+    const raw = typeof e.gamma === 'number' ? e.gamma : 0;
+    this.tiltSteer = THREE.MathUtils.clamp(raw / 28, -1, 1);
+  };
+
+  private gatherInput(): ControlInput {
+    const k = this.keys;
+    const t = this.touchInput;
+    let analogSteer =
+      typeof t.analogSteer === 'number' && Math.abs(t.analogSteer) > 0.05
+        ? t.analogSteer
+        : this.tiltSteer;
+
+    let gpAccel = false;
+    let gpBrake = false;
+    let gpNitro = false;
+    let gpHandbrake = false;
+
+    if (typeof navigator !== 'undefined' && navigator.getGamepads) {
+      const pads = navigator.getGamepads();
+      const gp = pads?.[0];
+      if (gp) {
+        const axisX = gp.axes[0] ?? 0;
+        if (Math.abs(axisX) > 0.14) {
+          analogSteer = THREE.MathUtils.clamp(axisX, -1, 1);
+        }
+        if ((gp.buttons[7]?.value ?? 0) > 0.15) gpAccel = true;
+        if ((gp.buttons[6]?.value ?? 0) > 0.15) gpBrake = true;
+        if (gp.buttons[0]?.pressed) gpNitro = true;
+        if (gp.buttons[1]?.pressed) gpHandbrake = true;
+        const camPressed = Boolean(gp.buttons[3]?.pressed);
+        if (camPressed && !this.gamepadBtnCamPrev) {
+          this.cycleCameraMode();
+        }
+        this.gamepadBtnCamPrev = camPressed;
+      }
+    }
+
+    return {
+      accelerate: Boolean(k['KeyW'] || k['ArrowUp'] || t.accelerate || gpAccel),
+      brake: Boolean(k['KeyS'] || k['ArrowDown'] || t.brake || gpBrake),
+      left: Boolean(k['KeyA'] || k['ArrowLeft'] || t.left),
+      right: Boolean(k['KeyD'] || k['ArrowRight'] || t.right),
+      handbrake: Boolean(k['Space'] || t.handbrake || gpHandbrake),
+      nitro: Boolean(k['ShiftLeft'] || k['ShiftRight'] || k['KeyN'] || t.nitro || gpNitro),
+      analogSteer,
+    };
+  }
+
+  private recomputeGpsRoute(destId: string | null) {
+    if (!destId) {
+      this.gpsRoutePoints = [];
+      return;
+    }
+    const lm = WORLD_LANDMARKS.find((l) => l.id === destId);
+    if (!lm) {
+      this.gpsRoutePoints = [];
+      return;
+    }
+    const startNode = roadGraph.findNearestNode(this.openPhysics.x, this.openPhysics.z);
+    const route = roadGraph.findAStarRoute(startNode.id, lm.nodeId);
+    this.gpsRoutePoints = route ? route.points : [{ x: lm.x, z: lm.z }];
+  }
+
+  private computeLevelMedal(levelId: number): MedalTier {
+    const lvl = getLevelById(levelId);
+    const val =
+      lvl.medals.metric === 'overtakes'
+        ? this.nearMisses
+        : lvl.medals.metric === 'distance'
+          ? this.distanceMeters
+          : this.score;
+    if (val >= lvl.medals.gold) return 'gold';
+    if (val >= lvl.medals.silver) return 'silver';
+    return 'bronze';
+  }
+
+  private finishRun(
+    reason: 'crash' | 'time_up' | 'too_slow' | 'level_complete' | 'level_failed'
+  ) {
+    const state = useGameStore.getState();
+    if (!state.runActive) return;
+
+    audioManager.setDrivingActive(false);
+    const modeCfg = getModeConfig(state.selectedMode);
+    const veh = getVehicleById(state.save.selectedCarId);
+    const isCareer = state.selectedMode === 'career';
+    const levelDef = isCareer ? getLevelById(state.activeLevelId) : null;
+    const levelPassed = reason === 'level_complete';
+    const medalEarned: MedalTier | undefined = isCareer
+      ? levelPassed
+        ? this.computeLevelMedal(state.activeLevelId)
+        : 'none'
+      : undefined;
+
+    const baseCredits = Math.max(
+      20,
+      Math.round(
+        (this.distanceMeters * 0.08 + this.score * 0.03 + this.nearMisses * 26) *
+          modeCfg.creditMultiplier
+      )
+    );
+    const levelBonus =
+      levelDef && levelPassed
+        ? Math.round(
+            levelDef.rewards.credits *
+              (medalEarned === 'gold' ? 1.35 : medalEarned === 'silver' ? 1.15 : 1.0)
+          )
+        : 0;
+    const creditsEarned = baseCredits + levelBonus;
+    const xpEarned =
+      Math.round(this.distanceMeters * 0.05 + this.nearMisses * 12) +
+      (levelDef && levelPassed ? levelDef.rewards.xp : 40);
+
+    const prevBestDist = state.save.modeBestDistance[state.selectedMode] ?? 0;
+    if (this.distanceMeters > prevBestDist && this.distanceMeters > 100) {
+      analyticsClient.trackEvent('new_record_achieved', {
+        distance_m: Math.round(this.distanceMeters),
+        mode: state.selectedMode,
+      });
+    }
+
+    analyticsClient.updateLiveRunStats(this.distanceMeters, this.score);
+    analyticsClient.trackEvent('gameplay_ended', {
+      reason,
+      distance_m: Math.round(this.distanceMeters),
+      score: Math.round(this.score),
+      vehicle: veh.id,
+      kind: veh.kind,
+    });
+
+    state.completeRun({
+      mode: state.selectedMode,
+      levelId: levelDef?.id,
+      vehicleId: veh.id,
+      vehicleKind: veh.kind,
+      distanceMeters: Math.round(this.distanceMeters),
+      score: Math.round(this.score),
+      maxSpeedKmh: Math.round(this.maxSpeedKmh),
+      nearMisses: this.nearMisses,
+      collisions: this.collisionsCount,
+      creditsEarned,
+      xpEarned,
+      durationSeconds: Math.round(this.runDuration),
+      levelPassed,
+      medalEarned,
+      reason,
+    });
+  }
+
+  private loop = (now: number) => {
+    if (this.disposed) return;
+    this.rafId = requestAnimationFrame(this.loop);
+
+    const rawDt = (now - this.lastTime) / 1000;
+    this.lastTime = now;
+    const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+    this.fpsFrames++;
+    this.fpsTimer += rawDt;
+    if (this.fpsTimer >= 0.5) {
+      this.currentFps = Math.round(this.fpsFrames / this.fpsTimer);
+      this.fpsFrames = 0;
+      this.fpsTimer = 0;
+    }
+
+    const state = useGameStore.getState();
+    const isPlaying = state.screen === 'playing' && state.runActive;
+    const isDemoMode = !isPlaying;
+    const openWorldMode = this.isOpenWorldActive(isPlaying);
+
+    if (isPlaying && state.runKey !== this.activeRunKey) {
+      this.activeRunKey = state.runKey;
+      this.syncPlayerVehicleMesh();
+      this.resetRunState();
+      audioManager.setDrivingActive(true);
+      analyticsClient.trackEvent('gameplay_started', {
+        mode: state.selectedMode,
+        level_id: state.selectedMode === 'career' ? state.activeLevelId : 0,
+      });
+    }
+
+    if (!isPlaying) {
+      audioManager.setDrivingActive(false);
+    }
+
+    this.syncPlayerVehicleMesh();
+
+    const settings = state.save.settings;
+    this.applyQualitySettings(settings.graphicsQuality, settings.shadowsEnabled);
+
+    if (isPlaying && (state.paused || state.worldMapOpen || state.missionsOpen)) {
+      audioManager.setDrivingActive(false);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+
+    if (isPlaying) {
+      audioManager.setDrivingActive(true);
+    }
+
+    this.openWorldBuilder.setVisible(openWorldMode);
+    this.openWorldTraffic.setVisible(openWorldMode);
+    this.roadManager.setVisible(!openWorldMode);
+    this.trafficManager.setVisible(!openWorldMode);
+
+    const vehSpec = getVehicleById(state.save.selectedCarId);
+    const upgrades = state.save.upgrades[vehSpec.id];
+    const effStats = getEffectiveVehicleStats(vehSpec, upgrades);
+    const modeCfg = getModeConfig(state.selectedMode);
+    const isCareer = isPlaying && state.selectedMode === 'career';
+    const levelDef = isCareer ? getLevelById(state.activeLevelId) : null;
+    const input = this.gatherInput();
+
+    let speedKmh = 0;
+    let telem = { speedRatio: 0, gear: 1, rpmRatio: 0.15 };
+    let collided = false;
+    let heavyCollision = false;
+    let nearMissTriggered = false;
+    let impactPushX = 0;
+
+    if (openWorldMode) {
+      const region = getRegionAt(this.openPhysics.x, this.openPhysics.z);
+      this.envManager.updateOpenWorld(
+        dt,
+        this.openPhysics.x,
+        this.openPhysics.y,
+        this.openPhysics.z,
+        this.openPhysics.speedMps,
+        settings.timeOfDay,
+        settings.weather,
+        region
+      );
+
+      telem = this.openPhysics.update(
+        dt,
+        input,
+        vehSpec,
+        upgrades,
+        settings.steeringSensitivity,
+        this.envManager.getRoadGripMultiplier(),
+        isDemoMode
+      );
+
+      speedKmh = Math.abs(this.openPhysics.speedMps) * 3.6;
+
+      const destLandmark = state.activeDestinationLandmarkId
+        ? WORLD_LANDMARKS.find((l) => l.id === state.activeDestinationLandmarkId) ?? null
+        : null;
+
+      if (state.activeDestinationLandmarkId !== this.lastRouteDestId) {
+        this.lastRouteDestId = state.activeDestinationLandmarkId;
+        this.recomputeGpsRoute(this.lastRouteDestId);
+      } else if (destLandmark) {
+        this.gpsRecalcTimer += dt;
+        if (this.gpsRecalcTimer >= 2.5) {
+          this.gpsRecalcTimer = 0;
+          this.recomputeGpsRoute(destLandmark.id);
+        }
+      }
+
+      this.openWorldBuilder.update(
+        this.openPhysics.x,
+        this.openPhysics.z,
+        this.envManager.nightFactor,
+        this.envManager.currentWeather === 'rain',
+        destLandmark ? { x: destLandmark.x, y: destLandmark.y, z: destLandmark.z } : null
+      );
+
+      const owTraffic = this.openWorldTraffic.update(
+        dt,
+        this.openPhysics.x,
+        this.openPhysics.z,
+        this.openPhysics.speedMps,
+        vehSpec.dimensions.width,
+        vehSpec.dimensions.length,
+        settings.trafficDensity,
+        this.envManager.nightFactor,
+        isDemoMode
+      );
+      collided = owTraffic.collided;
+      heavyCollision = owTraffic.heavyCollision;
+      nearMissTriggered = owTraffic.nearMissTriggered;
+
+      if (isPlaying) {
+        if (region.id !== this.lastRegionId) {
+          this.lastRegionId = region.id;
+          state.recordRegionVisit(region.id);
+          analyticsClient.trackEvent('region_entered', { region: region.id });
+          this.discoveryId++;
+          state.updateHud({
+            discoveryBanner: {
+              id: this.discoveryId,
+              name: region.name,
+              subtitle: region.subtitle,
+            },
+          });
+        }
+
+        for (const lm of WORLD_LANDMARKS) {
+          const dLm = Math.hypot(this.openPhysics.x - lm.x, this.openPhysics.z - lm.z);
+          if (dLm < 28) {
+            const newlyDiscovered = state.recordLandmarkDiscovery(lm.id, lm.rewardVc);
+            if (newlyDiscovered) {
+              this.discoveryId++;
+              this.score += lm.rewardVc * 2;
+              audioManager.playAchievement();
+              analyticsClient.trackEvent('scenic_location_discovered', { landmark: lm.name });
+              state.updateHud({
+                discoveryBanner: {
+                  id: this.discoveryId,
+                  name: `${lm.name} (+${lm.rewardVc} VC)`,
+                  subtitle: lm.description,
+                },
+              });
+            }
+
+            if (lm.category === 'service' && this.openPhysics.integrity < 100) {
+              this.openPhysics.integrity = 100;
+              this.openPhysics.nitro = 100;
+            }
+
+            if (state.activeDestinationLandmarkId === lm.id) {
+              state.setDestinationLandmark(null);
+              this.gpsRoutePoints = [];
+              state.awardMissionCredits(150);
+              this.missionToastId++;
+              analyticsClient.trackEvent('destination_reached', { destination: lm.name });
+              audioManager.playAchievement();
+              state.updateHud({
+                missionCompletedToast: {
+                  id: this.missionToastId,
+                  title: `Arrived: ${lm.name}`,
+                  rewardVc: 150,
+                },
+              });
+            }
+          }
+        }
+      }
+
+      if (this.playerRig) {
+        const rig = this.playerRig;
+        rig.root.position.set(this.openPhysics.x, this.openPhysics.y, this.openPhysics.z);
+        rig.root.rotation.order = 'YXZ';
+        rig.root.rotation.y = this.openPhysics.headingYaw;
+        rig.root.rotation.x = this.openPhysics.slopePitch;
+
+        rig.leanGroup.rotation.z = this.openPhysics.leanRad;
+        rig.bodyGroup.position.y = this.openPhysics.suspensionY;
+        rig.bodyGroup.rotation.z = this.openPhysics.roll;
+        rig.bodyGroup.rotation.x = this.openPhysics.pitch;
+
+        const hideInFp =
+          isPlaying &&
+          ((this.cameraMode === 0 && !vehSpec.hasCockpit) || this.cameraMode === 3);
+        rig.root.visible =
+          (this.openPhysics.invulnTimer <= 0 || Math.floor(this.openPhysics.invulnTimer * 14) % 2 === 0) &&
+          !hideInFp;
+
+        for (const w of rig.wheels) w.rotation.x = this.openPhysics.wheelSpinAngle;
+        rig.setSteeringVisual(this.openPhysics.frontSteerAngle);
+        rig.setLightsIntensity(this.envManager.nightFactor, this.openPhysics.isBraking);
+        for (const flame of rig.nitroFlames) {
+          flame.visible = this.openPhysics.nitroActive;
+          if (this.openPhysics.nitroActive) {
+            flame.scale.set(1, 1, 0.85 + Math.random() * 0.55);
+          }
+        }
+      }
+
+      this.openPhysics.updateCamera(
+        this.camera,
+        dt,
+        this.cameraMode,
+        vehSpec,
+        this.playerRig,
+        isDemoMode
+      );
+    } else {
+      // Curved & Elevated Highway Subsystem (Career / Endless / Time Attack / High Speed / Zen / Night)
+      const envSetting = levelDef ? levelDef.environment : settings.startingEnvironment;
+      const todSetting = levelDef ? levelDef.timeOfDay : settings.timeOfDay;
+      const weatherSetting = levelDef ? levelDef.weather : settings.weather;
+      const densitySetting = levelDef ? levelDef.trafficDensity : settings.trafficDensity;
+      const twoWay = levelDef ? levelDef.twoWayTraffic : false;
+
+      this.envManager.update(
+        dt,
+        this.distanceMeters,
+        this.physics.speedMps,
+        envSetting,
+        todSetting,
+        weatherSetting,
+        state.selectedMode
+      );
+
+      telem = this.physics.update(
+        dt,
+        input,
+        vehSpec,
+        upgrades,
+        settings.steeringSensitivity,
+        this.envManager.getRoadGripMultiplier(),
+        false
+      );
+
+      speedKmh = this.physics.speedMps * 3.6;
+
+      this.roadManager.update(
+        dt,
+        this.physics.speedMps,
+        this.envManager.currentEnv,
+        this.envManager.nightFactor,
+        this.envManager.getRoadWetness()
+      );
+
+      const trafficRes = this.trafficManager.update(
+        dt,
+        this.physics.speedMps,
+        this.physics.x,
+        vehSpec.dimensions.width,
+        vehSpec.dimensions.length,
+        densitySetting,
+        modeCfg.trafficMultiplier,
+        this.distanceMeters,
+        this.envManager.nightFactor,
+        false,
+        twoWay,
+        (z) => this.roadManager.getRoadAtLocalZ(z)
+      );
+      collided = trafficRes.collided;
+      heavyCollision = trafficRes.heavyCollision;
+      nearMissTriggered = trafficRes.nearMissTriggered;
+      impactPushX = trafficRes.impactPushX;
+
+      if (this.physics.isDrifting && Math.random() < 0.65) {
+        this.trafficManager.emitBurst(this.physics.x - 0.75, 0.12, 1.5, '#D8E0EB', 1, 2.2);
+        this.trafficManager.emitBurst(this.physics.x + 0.75, 0.12, 1.5, '#D8E0EB', 1, 2.2);
+      }
+
+      const roadSlope = this.roadManager.getCurrentRoadSlopeAndCurve();
+
+      if (this.playerRig) {
+        const rig = this.playerRig;
+        rig.root.position.set(this.physics.x, 0, 0);
+        rig.root.rotation.order = 'YXZ';
+        rig.root.rotation.x = roadSlope.pitch;
+        rig.root.rotation.y = roadSlope.yaw + this.physics.yaw;
+
+        rig.leanGroup.rotation.z = this.physics.leanRad;
+        rig.bodyGroup.position.y = this.physics.suspensionY;
+        rig.bodyGroup.rotation.z = this.physics.roll;
+        rig.bodyGroup.rotation.x = this.physics.pitch;
+
+        const hideInHood = isPlaying && this.cameraMode === 3;
+        rig.root.visible =
+          (this.physics.invulnTimer <= 0 || Math.floor(this.physics.invulnTimer * 14) % 2 === 0) &&
+          !hideInHood;
+
+        for (const w of rig.wheels) w.rotation.x = this.physics.wheelSpinAngle;
+        rig.setSteeringVisual(this.physics.frontSteerAngle);
+        rig.setLightsIntensity(this.envManager.nightFactor, this.physics.isBraking);
+        for (const flame of rig.nitroFlames) {
+          flame.visible = this.physics.nitroActive;
+          if (this.physics.nitroActive) {
+            flame.scale.set(1, 1, 0.85 + Math.random() * 0.55);
+          }
+        }
+      }
+
+      const aheadRoad = this.roadManager.getRoadAtLocalZ(-26);
+      this.physics.updateCamera(
+        this.camera,
+        dt,
+        this.cameraMode,
+        this.physics.speedMps,
+        vehSpec,
+        this.playerRig,
+        aheadRoad,
+        roadSlope.yaw,
+        false
+      );
+    }
+
+    // Gameplay Rules, Career Objectives, Collisions & Telemetry
+    if (isPlaying) {
+      this.runDuration += dt;
+      const activeSpeedMps = openWorldMode
+        ? Math.abs(this.openPhysics.speedMps)
+        : this.physics.speedMps;
+      const deltaDist = activeSpeedMps * dt;
+      this.distanceMeters += deltaDist;
+      if (speedKmh > this.maxSpeedKmh) this.maxSpeedKmh = speedKmh;
+
+      if (levelDef?.objective.type === 'speed_sustain' && levelDef.objective.minSpeedKmh) {
+        if (speedKmh >= levelDef.objective.minSpeedKmh) {
+          this.sustainSpeedDist += deltaDist;
+        }
+      }
+
+      const speedBonusMult = 1 + Math.max(0, (speedKmh - 100) / 135);
+      this.score += deltaDist * 1.5 * modeCfg.scoreMultiplier * speedBonusMult;
+      analyticsClient.updateLiveRunStats(this.distanceMeters, this.score);
+
+      if (this.nearMissComboTimer > 0) {
+        this.nearMissComboTimer -= dt;
+        if (this.nearMissComboTimer <= 0) this.nearMissCombo = 0;
+      }
+
+      if (nearMissTriggered) {
+        this.nearMisses++;
+        this.nearMissCombo++;
+        this.nearMissComboTimer = 4.2;
+        const pts = Math.round(160 * this.nearMissCombo * modeCfg.scoreMultiplier);
+        this.score += pts;
+        if (openWorldMode) {
+          this.openPhysics.nitro = Math.min(100, this.openPhysics.nitro + 16);
+        } else {
+          this.physics.nitro = Math.min(100, this.physics.nitro + 16);
+        }
+        audioManager.playNearMiss(this.nearMissCombo);
+
+        if (state.selectedMode === 'time_attack' && this.timeRemaining !== null) {
+          this.timeRemaining = Math.min(120, this.timeRemaining + 1.5);
+        }
+
+        this.nearMissBannerId++;
+        state.updateHud({
+          nearMissBanner: { id: this.nearMissBannerId, points: pts, combo: this.nearMissCombo },
+        });
+      }
+
+      const curInvuln = openWorldMode ? this.openPhysics.invulnTimer : this.physics.invulnTimer;
+      if (collided && curInvuln <= 0) {
+        this.nearMissCombo = 0;
+        this.collisionsCount++;
+
+        if (levelDef?.objective.type === 'clean_run') {
+          audioManager.playCollision(true);
+          this.finishRun('level_failed');
+          return;
+        }
+
+        const durability = effStats.collisionDurability;
+        if (openWorldMode) {
+          this.openPhysics.triggerShake(heavyCollision ? 0.55 : 0.3);
+          audioManager.playCollision(heavyCollision);
+          const dmg = Math.round((heavyCollision ? 44 : 22) / durability);
+          this.openPhysics.integrity = Math.max(0, this.openPhysics.integrity - dmg);
+          this.openPhysics.speedMps *= heavyCollision ? -0.25 : 0.55;
+          this.openPhysics.invulnTimer = 1.1;
+          if (this.openPhysics.integrity <= 0) {
+            this.finishRun('crash');
+          }
+        } else {
+          this.physics.triggerShake(heavyCollision ? 0.6 : 0.32);
+          this.physics.vx = impactPushX * 8;
+          if (!modeCfg.hasCollisions) {
+            this.physics.speedMps = Math.max(18, this.physics.speedMps * 0.72);
+            this.physics.invulnTimer = 1.0;
+            audioManager.playCollision(false);
+          } else {
+            audioManager.playCollision(heavyCollision);
+            const dmg = Math.round((heavyCollision ? 90 : 36) / durability);
+            this.physics.integrity = Math.max(0, this.physics.integrity - dmg);
+            this.physics.speedMps = Math.max(12, this.physics.speedMps * (heavyCollision ? 0.3 : 0.62));
+            this.physics.invulnTimer = 1.1;
+            if (this.physics.integrity <= 0) {
+              this.finishRun(isCareer ? 'level_failed' : 'crash');
+            }
+          }
+        }
+      }
+
+      // Career Level Progress & Completion Evaluation
+      let levelProg = 0;
+      if (levelDef) {
+        switch (levelDef.objective.type) {
+          case 'distance':
+          case 'clean_run':
+          case 'time_trial':
+            levelProg = Math.floor(this.distanceMeters);
+            break;
+          case 'overtakes':
+            levelProg = this.nearMisses;
+            break;
+          case 'score':
+            levelProg = Math.floor(this.score);
+            break;
+          case 'speed_sustain':
+            levelProg = Math.floor(this.sustainSpeedDist);
+            break;
+        }
+        if (levelProg >= levelDef.objective.target) {
+          audioManager.playAchievement();
+          this.finishRun('level_complete');
+          return;
+        }
+        if (this.timeRemaining !== null) {
+          this.timeRemaining -= dt;
+          if (this.timeRemaining <= 0) {
+            this.timeRemaining = 0;
+            this.finishRun('level_failed');
+            return;
+          }
+        }
+      }
+
+      if (state.selectedMode === 'time_attack' && this.timeRemaining !== null) {
+        this.timeRemaining -= dt;
+        if (this.distanceMeters >= this.nextCheckpointMeters) {
+          this.nextCheckpointMeters += 500;
+          this.timeRemaining = Math.min(120, this.timeRemaining + 8);
+        }
+        if (this.timeRemaining <= 0) {
+          this.timeRemaining = 0;
+          this.finishRun('time_up');
+        }
+      }
+
+      if (state.selectedMode === 'high_speed' && modeCfg.minSpeedKmh) {
+        if (speedKmh >= modeCfg.minSpeedKmh) {
+          this.highSpeedArmed = true;
+          this.lowSpeedWarningTimer = null;
+        } else if (this.highSpeedArmed) {
+          this.lowSpeedWarningTimer = (this.lowSpeedWarningTimer ?? 5.0) - dt;
+          if (this.lowSpeedWarningTimer <= 0) {
+            this.finishRun('too_slow');
+          }
+        }
+      }
+
+      // Free-roam / Endless Exploration Missions
+      const curMission = EXPLORATION_MISSIONS[this.missionIdx % EXPLORATION_MISSIONS.length];
+      let mProgress = 0;
+      if (curMission.type === 'distance') {
+        mProgress = Math.floor(this.distanceMeters - this.missionStartDist);
+      } else if (curMission.type === 'near_miss') {
+        mProgress = this.nearMisses - this.missionStartNearMiss;
+      } else if (curMission.type === 'speed') {
+        mProgress = Math.round(speedKmh);
+      }
+      if (!isCareer && mProgress >= curMission.target) {
+        state.awardMissionCredits(curMission.rewardVc);
+        this.score += curMission.rewardVc * 2;
+        this.missionToastId++;
+        analyticsClient.trackEvent('mission_completed', { mission: curMission.title });
+        state.updateHud({
+          missionCompletedToast: {
+            id: this.missionToastId,
+            title: curMission.title,
+            rewardVc: curMission.rewardVc,
+          },
+        });
+        audioManager.playAchievement();
+        this.missionIdx++;
+        this.missionStartDist = this.distanceMeters;
+        this.missionStartNearMiss = this.nearMisses;
+      }
+
+      if (!openWorldMode && this.distanceMeters >= this.nextDiscoveryDist) {
+        this.nextDiscoveryDist += 820;
+        const landmarks = SCENIC_DISCOVERIES[this.envManager.currentEnv] ?? SCENIC_DISCOVERIES.metropolitan;
+        const spot = landmarks[this.discoveryStep % landmarks.length];
+        this.discoveryStep++;
+        this.discoveryId++;
+        this.score += 120;
+        analyticsClient.trackEvent('scenic_location_discovered', { landmark: spot.name });
+        state.updateHud({
+          discoveryBanner: {
+            id: this.discoveryId,
+            name: spot.name,
+            subtitle: spot.subtitle,
+          },
+        });
+      }
+
+      const isBraking = openWorldMode ? this.openPhysics.isBraking : this.physics.isBraking;
+      const isDrifting = openWorldMode ? this.openPhysics.isDrifting : this.physics.isDrifting;
+      const nitroActive = openWorldMode ? this.openPhysics.nitroActive : this.physics.nitroActive;
+
+      audioManager.updateDrivingTelemetry({
+        speedRatio: telem.speedRatio,
+        rpmRatio: telem.rpmRatio,
+        throttle: input.accelerate ? 1 : 0,
+        braking: isBraking,
+        drifting: isDrifting,
+        nitroActive,
+        gear: telem.gear,
+        soundProfile: vehSpec.soundProfile,
+        isElectric: vehSpec.soundProfile === 'ev',
+      });
+    }
+
+    // HUD Sync (~20Hz)
+    this.hudSyncTimer += dt;
+    if (isPlaying && this.hudSyncTimer >= 0.05) {
+      this.hudSyncTimer = 0;
+      const envCfg = this.envManager.getEnvironmentConfig();
+      const activeM = EXPLORATION_MISSIONS[this.missionIdx % EXPLORATION_MISSIONS.length];
+      const activeMProgress =
+        activeM.type === 'distance'
+          ? Math.min(activeM.target, Math.floor(this.distanceMeters - this.missionStartDist))
+          : activeM.type === 'near_miss'
+            ? Math.min(activeM.target, this.nearMisses - this.missionStartNearMiss)
+            : Math.min(activeM.target, Math.round(speedKmh));
+
+      let activeLevelProgress = 0;
+      if (levelDef) {
+        switch (levelDef.objective.type) {
+          case 'distance':
+          case 'clean_run':
+          case 'time_trial':
+            activeLevelProgress = Math.floor(this.distanceMeters);
+            break;
+          case 'overtakes':
+            activeLevelProgress = this.nearMisses;
+            break;
+          case 'score':
+            activeLevelProgress = Math.floor(this.score);
+            break;
+          case 'speed_sustain':
+            activeLevelProgress = Math.floor(this.sustainSpeedDist);
+            break;
+        }
+      }
+
+      const owRegion = REGIONS[this.openPhysics.lastSurface.regionId] ?? REGIONS.lumiere_city;
+      const destLm = state.activeDestinationLandmarkId
+        ? WORLD_LANDMARKS.find((l) => l.id === state.activeDestinationLandmarkId) ?? null
+        : null;
+
+      state.updateHud({
+        speedKmh: Math.round(speedKmh),
+        distanceMeters: Math.floor(this.distanceMeters),
+        score: Math.floor(this.score),
+        nitro: Math.round(openWorldMode ? this.openPhysics.nitro : this.physics.nitro),
+        nitroActive: openWorldMode ? this.openPhysics.nitroActive : this.physics.nitroActive,
+        integrity: Math.round(openWorldMode ? this.openPhysics.integrity : this.physics.integrity),
+        vehicleKind: vehSpec.kind,
+        vehicleName: vehSpec.name,
+        environment: envCfg.id,
+        environmentName: openWorldMode ? owRegion.name.toUpperCase() : envCfg.name,
+        weatherLabel: this.envManager.getWeatherLabel(),
+        timeOfDayLabel: this.envManager.getTimeOfDayLabel(),
+        timeRemaining: this.timeRemaining !== null ? Math.max(0, Math.ceil(this.timeRemaining)) : null,
+        lowSpeedWarningTimer:
+          this.lowSpeedWarningTimer !== null ? Math.max(0, Number(this.lowSpeedWarningTimer.toFixed(1))) : null,
+        nearMissCombo: this.nearMissCombo,
+        nearMissCount: this.nearMisses,
+        collisionsCount: this.collisionsCount,
+        cameraMode: this.cameraMode,
+        cameraLabel: CAMERA_LABELS[this.cameraMode],
+        fps: this.currentFps,
+        isDrifting: openWorldMode ? this.openPhysics.isDrifting : this.physics.isDrifting,
+        isBraking: openWorldMode ? this.openPhysics.isBraking : this.physics.isBraking,
+        leanAngleDeg: Math.round(
+          THREE.MathUtils.radToDeg(openWorldMode ? this.openPhysics.leanRad : this.physics.leanRad)
+        ),
+        gear: telem.gear,
+        rpmRatio: telem.rpmRatio,
+        activeLevel: levelDef
+          ? {
+              id: levelDef.id,
+              chapter: levelDef.chapter,
+              title: levelDef.title,
+              objectiveLabel: levelDef.objective.label,
+              progress: Math.min(levelDef.objective.target, activeLevelProgress),
+              target: levelDef.objective.target,
+              unit: levelDef.objective.unit,
+            }
+          : null,
+        activeMission: isCareer
+          ? null
+          : {
+              title: activeM.title,
+              progress: Math.max(0, activeMProgress),
+              target: activeM.target,
+              unit: activeM.unit,
+              rewardVc: activeM.rewardVc,
+            },
+        isOpenWorld: openWorldMode,
+        playerX: this.openPhysics.x,
+        playerZ: this.openPhysics.z,
+        playerHeading: this.openPhysics.headingYaw,
+        roadName: openWorldMode ? this.openPhysics.lastSurface.roadName : 'ÉCLARIVE Highway',
+        speedLimitKmh: openWorldMode ? this.openPhysics.lastSurface.speedLimitKmh : 0,
+        regionId: owRegion.id,
+        regionName: owRegion.name,
+        onRoad: openWorldMode ? this.openPhysics.lastSurface.onRoad : true,
+        activeDestination: destLm
+          ? {
+              id: destLm.id,
+              name: destLm.name,
+              x: destLm.x,
+              z: destLm.z,
+              distanceMeters: Math.round(
+                Math.hypot(destLm.x - this.openPhysics.x, destLm.z - this.openPhysics.z)
+              ),
+            }
+          : null,
+        gpsRoutePoints: this.gpsRoutePoints,
+      });
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  public dispose() {
+    this.disposed = true;
+    if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('deviceorientation', this.onDeviceOrientation);
+    audioManager.setDrivingActive(false);
+    this.openWorldBuilder.dispose();
+    this.renderer.dispose();
+    getTextureBundle().dispose();
+    if (this.renderer.domElement.parentNode === this.container) {
+      this.container.removeChild(this.renderer.domElement);
+    }
+  }
+}

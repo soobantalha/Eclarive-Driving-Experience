@@ -1,0 +1,373 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Flame, Maximize2, RotateCw, ShieldAlert } from 'lucide-react';
+import { audioManager } from '../audio/AudioManager';
+import { ControlInput } from '../engine/VehiclePhysics';
+import { useGameStore } from '../state/useGameStore';
+import { enterLandscapeFullscreen } from '../utils/mobileOrientation';
+
+interface MobileControlsProps {
+  onTouchInput: (partial: Partial<ControlInput>) => void;
+}
+
+export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) => {
+  const { save, updateSettings } = useGameStore();
+  const touchMode = save.settings.touchControls;
+  const controlScheme = save.settings.mobileControlMode ?? (save.settings.tiltSteering ? 'tilt' : 'wheel');
+
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [wheelAngleDeg, setWheelAngleDeg] = useState(0);
+  const [gasPressed, setGasPressed] = useState(false);
+  const [brakePressed, setBrakePressed] = useState(false);
+  const [nitroPressed, setNitroPressed] = useState(false);
+  const [driftPressed, setDriftPressed] = useState(false);
+
+  const wheelOriginX = useRef<number | null>(null);
+
+  useEffect(() => {
+    const check = () => {
+      const coarse =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches;
+      const hasTouch =
+        coarse ||
+        (('ontouchstart' in window || navigator.maxTouchPoints > 0) &&
+          window.innerWidth <= 1024);
+      setIsTouchDevice(hasTouch);
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  const visible = touchMode === 'on' || (touchMode === 'auto' && isTouchDevice);
+  if (!visible) return null;
+
+  const vibe = (ms = 10) => {
+    try {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    } catch {}
+  };
+
+  const handleWheelStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const rect = e.currentTarget.getBoundingClientRect();
+    wheelOriginX.current = rect.left + rect.width / 2;
+    updateWheelFromClientX(e.clientX);
+    vibe(8);
+  };
+
+  const updateWheelFromClientX = (clientX: number) => {
+    if (wheelOriginX.current === null) return;
+    const dx = clientX - wheelOriginX.current;
+    const maxRange = 64;
+    const norm = Math.max(-1, Math.min(1, dx / maxRange));
+    setWheelAngleDeg(norm * 115);
+    onTouchInput({ analogSteer: norm, left: false, right: false });
+  };
+
+  const handleWheelEnd = () => {
+    wheelOriginX.current = null;
+    setWheelAngleDeg(0);
+    onTouchInput({ analogSteer: 0, left: false, right: false });
+  };
+
+  const cycleScheme = () => {
+    audioManager.playUiClick(700);
+    const order: ('wheel' | 'arrows' | 'tilt')[] = ['wheel', 'arrows', 'tilt'];
+    const next = order[(order.indexOf(controlScheme) + 1) % order.length];
+    updateSettings({
+      mobileControlMode: next,
+      tiltSteering: next === 'tilt',
+    });
+    onTouchInput({ analogSteer: 0, left: false, right: false });
+  };
+
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        left: 'max(12px, env(safe-area-inset-left, 12px))',
+        right: 'max(12px, env(safe-area-inset-right, 12px))',
+        bottom: 'max(10px, env(safe-area-inset-bottom, 10px))',
+        zIndex: 19,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        pointerEvents: 'none',
+      }}
+    >
+      {/* Top Micro Switcher Strip: Steering Mode + Landscape Fullscreen */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
+          <button
+            className="game-skew-btn"
+            onClick={cycleScheme}
+            style={{ padding: '4px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+          >
+            <RotateCw size={11} color="#D4BC91" />
+            STEER: {controlScheme.toUpperCase()}
+          </button>
+
+          <button
+            className="game-skew-btn"
+            onClick={() => enterLandscapeFullscreen()}
+            style={{ padding: '4px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+          >
+            <Maximize2 size={11} color="#8CE4EC" />
+            LANDSCAPE
+          </button>
+        </div>
+      </div>
+
+      {/* Main Left Steering + Right Pedals & Boost Row */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        {/* LEFT: Rotary Steering Wheel, Split Arrows, or Gyro Indicator */}
+        <div style={{ pointerEvents: 'auto' }}>
+          {controlScheme === 'wheel' && (
+            <div
+              onPointerDown={handleWheelStart}
+              onPointerMove={(e) => {
+                if (wheelOriginX.current !== null) updateWheelFromClientX(e.clientX);
+              }}
+              onPointerUp={handleWheelEnd}
+              onPointerCancel={handleWheelEnd}
+              aria-label="Analog Racing Steering Wheel"
+              style={{
+                width: 118,
+                height: 118,
+                borderRadius: '50%',
+                background: 'radial-gradient(circle, rgba(17,21,29,0.55) 40%, rgba(8,10,15,0.85) 100%)',
+                border: '2px solid rgba(212, 188, 145, 0.35)',
+                boxShadow: '0 10px 28px rgba(0,0,0,0.65)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                touchAction: 'none',
+                userSelect: 'none',
+              }}
+            >
+              {/* Rotating Racing Steering Wheel SVG */}
+              <svg
+                width="102"
+                height="102"
+                viewBox="0 0 100 100"
+                style={{
+                  transform: `rotate(${wheelAngleDeg}deg)`,
+                  transition: wheelOriginX.current !== null ? 'none' : 'transform 0.14s ease-out',
+                }}
+              >
+                <circle cx="50" cy="50" r="41" fill="none" stroke="#AEB7C5" strokeWidth="8.5" />
+                <circle cx="50" cy="50" r="41" fill="none" stroke="#181D27" strokeWidth="5.5" strokeDasharray="34 6" />
+                {/* Champagne 12-o'clock center stripe */}
+                <rect x="46.5" y="5" width="7" height="9" rx="2" fill="#D4BC91" />
+                {/* 3 Spokes */}
+                <rect x="12" y="46" width="76" height="8" rx="3" fill="#2A3242" />
+                <rect x="46" y="50" width="8" height="39" rx="3" fill="#2A3242" />
+                {/* Center Horn Hub */}
+                <circle cx="50" cy="50" r="14" fill="#11151D" stroke="#D4BC91" strokeWidth="2.5" />
+                <path d="M50 42 L55 54 L50 51.5 L45 54 Z" fill="#8CE4EC" />
+              </svg>
+            </div>
+          )}
+
+          {controlScheme === 'arrows' && (
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                className="game-skew-btn"
+                style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}
+                onPointerDown={() => {
+                  vibe(8);
+                  onTouchInput({ left: true });
+                }}
+                onPointerUp={() => onTouchInput({ left: false })}
+                onPointerLeave={() => onTouchInput({ left: false })}
+                onPointerCancel={() => onTouchInput({ left: false })}
+                aria-label="Steer Left"
+              >
+                <ArrowLeft size={28} />
+              </button>
+              <button
+                className="game-skew-btn"
+                style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}
+                onPointerDown={() => {
+                  vibe(8);
+                  onTouchInput({ right: true });
+                }}
+                onPointerUp={() => onTouchInput({ right: false })}
+                onPointerLeave={() => onTouchInput({ right: false })}
+                onPointerCancel={() => onTouchInput({ right: false })}
+                aria-label="Steer Right"
+              >
+                <ArrowRight size={28} />
+              </button>
+            </div>
+          )}
+
+          {controlScheme === 'tilt' && (
+            <div
+              className="game-hud-pod font-display"
+              style={{ padding: '10px 14px', fontSize: 11, color: '#D4BC91' }}
+            >
+              GYRO TILT STEERING ACTIVE
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT: Handbrake, Nitro Boost, Steel Brake Pedal, Tall Steel Accelerator Pedal */}
+        <div style={{ display: 'flex', gap: 9, alignItems: 'flex-end', pointerEvents: 'auto' }}>
+          {/* Nitro + Drift Stack */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <button
+              className="game-skew-btn-blue"
+              style={{
+                width: 56,
+                height: 48,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                touchAction: 'none',
+                transform: nitroPressed ? 'scale(0.93)' : undefined,
+              }}
+              onPointerDown={() => {
+                vibe(14);
+                setNitroPressed(true);
+                onTouchInput({ nitro: true, accelerate: true });
+              }}
+              onPointerUp={() => {
+                setNitroPressed(false);
+                onTouchInput({ nitro: false, accelerate: false });
+              }}
+              onPointerLeave={() => {
+                setNitroPressed(false);
+                onTouchInput({ nitro: false, accelerate: false });
+              }}
+              onPointerCancel={() => {
+                setNitroPressed(false);
+                onTouchInput({ nitro: false, accelerate: false });
+              }}
+              aria-label="Nitro Boost"
+            >
+              <Flame size={19} color="#080A0F" fill="#080A0F" />
+              <span style={{ fontSize: 8.5, fontWeight: 800 }}>NITRO</span>
+            </button>
+
+            <button
+              className="game-skew-btn"
+              style={{
+                width: 56,
+                height: 40,
+                fontSize: 9,
+                borderColor: driftPressed ? '#D4BC91' : 'rgba(174,183,197,0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 3,
+                touchAction: 'none',
+              }}
+              onPointerDown={() => {
+                vibe(10);
+                setDriftPressed(true);
+                onTouchInput({ handbrake: true });
+              }}
+              onPointerUp={() => {
+                setDriftPressed(false);
+                onTouchInput({ handbrake: false });
+              }}
+              onPointerLeave={() => {
+                setDriftPressed(false);
+                onTouchInput({ handbrake: false });
+              }}
+              onPointerCancel={() => {
+                setDriftPressed(false);
+                onTouchInput({ handbrake: false });
+              }}
+              aria-label="Handbrake Drift"
+            >
+              <ShieldAlert size={11} color="#D4BC91" />
+              DRIFT
+            </button>
+          </div>
+
+          {/* Perforated Steel Brake Pedal */}
+          <button
+            className={`pedal-metal font-display ${brakePressed ? 'is-pressed' : ''}`}
+            style={{
+              width: 66,
+              height: 62,
+              borderRadius: 10,
+              borderColor: brakePressed ? '#E54865' : 'rgba(229, 72, 101, 0.7)',
+              color: '#080A0F',
+              fontSize: 10.5,
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              paddingBottom: 6,
+              cursor: 'pointer',
+              touchAction: 'none',
+            }}
+            onPointerDown={() => {
+              vibe(12);
+              setBrakePressed(true);
+              onTouchInput({ brake: true });
+            }}
+            onPointerUp={() => {
+              setBrakePressed(false);
+              onTouchInput({ brake: false });
+            }}
+            onPointerLeave={() => {
+              setBrakePressed(false);
+              onTouchInput({ brake: false });
+            }}
+            onPointerCancel={() => {
+              setBrakePressed(false);
+              onTouchInput({ brake: false });
+            }}
+          >
+            BRAKE
+          </button>
+
+          {/* Tall Perforated Steel Accelerator Pedal */}
+          <button
+            className={`pedal-metal font-display ${gasPressed ? 'is-pressed' : ''}`}
+            style={{
+              width: 58,
+              height: 106,
+              borderRadius: 12,
+              borderColor: gasPressed ? '#D4BC91' : 'rgba(140, 228, 236, 0.75)',
+              color: '#080A0F',
+              fontSize: 11,
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              paddingBottom: 8,
+              cursor: 'pointer',
+              touchAction: 'none',
+            }}
+            onPointerDown={() => {
+              vibe(10);
+              setGasPressed(true);
+              onTouchInput({ accelerate: true });
+            }}
+            onPointerUp={() => {
+              setGasPressed(false);
+              onTouchInput({ accelerate: false });
+            }}
+            onPointerLeave={() => {
+              setGasPressed(false);
+              onTouchInput({ accelerate: false });
+            }}
+            onPointerCancel={() => {
+              setGasPressed(false);
+              onTouchInput({ accelerate: false });
+            }}
+          >
+            GAS
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

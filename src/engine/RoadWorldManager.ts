@@ -1,0 +1,619 @@
+import * as THREE from 'three';
+import { ENVIRONMENTS } from '../data/environments';
+import { EnvironmentId, RoadCurveProfile } from '../types/game';
+import { getTextureBundle } from './ProceduralTextures';
+
+export const CHUNK_LENGTH = 60;
+export const NUM_CHUNKS = 18;
+export const LANE_WIDTH = 3.6;
+export const LANE_CENTERS = [-5.4, -1.8, 1.8, 5.4];
+export const ROAD_HALF_DRIVE_WIDTH = 7.4;
+const ROAD_SLICES = 10; // 6m per ribbon slice for smooth curves & hills
+
+export interface RoadSample {
+  x: number;
+  y: number;
+  yaw: number;
+  pitch: number;
+}
+
+/**
+ * Deterministic C2-smooth parametric centerline curve & elevation profile
+ * along highway distance `s` (meters).
+ * Relative offset around the player keeps floating-point precision rock-solid forever.
+ */
+export function evaluateRoadSpline(
+  s: number,
+  profile: RoadCurveProfile
+): { x: number; y: number; dxds: number; dyds: number } {
+  let ampX1 = 14;
+  let ampX2 = 7;
+  let freqX1 = 0.0055;
+  let freqX2 = 0.011;
+  let ampY = 2.6;
+  let freqY = 0.0045;
+
+  if (profile === 'gentle') {
+    ampX1 = 9;
+    ampX2 = 4;
+    ampY = 1.6;
+  } else if (profile === 'scurve') {
+    ampX1 = 22;
+    ampX2 = 10;
+    freqX1 = 0.0085;
+    ampY = 3.4;
+  } else if (profile === 'alpine') {
+    ampX1 = 26;
+    ampX2 = 12;
+    freqX1 = 0.009;
+    ampY = 8.5;
+    freqY = 0.0052;
+  } else if (profile === 'coastal_bend') {
+    ampX1 = 24;
+    ampX2 = 8;
+    freqX1 = 0.0072;
+    ampY = 3.2;
+  } else if (profile === 'tunnel_run') {
+    ampX1 = 16;
+    ampX2 = 6;
+    ampY = 4.2;
+  } else if (profile === 'bridge_span') {
+    ampX1 = 15;
+    ampX2 = 5;
+    ampY = 5.4;
+  }
+
+  const x = Math.sin(s * freqX1) * ampX1 + Math.sin(s * freqX2 + 1.1) * ampX2;
+  const dxds =
+    Math.cos(s * freqX1) * ampX1 * freqX1 +
+    Math.cos(s * freqX2 + 1.1) * ampX2 * freqX2;
+
+  const y = Math.sin(s * freqY) * ampY + Math.cos(s * freqY * 0.55) * (ampY * 0.45);
+  const dyds =
+    Math.cos(s * freqY) * ampY * freqY -
+    Math.sin(s * freqY * 0.55) * (ampY * 0.45) * (freqY * 0.55);
+
+  return { x, y, dxds, dyds };
+}
+
+interface RoadChunk {
+  group: THREE.Group;
+  roadMesh: THREE.Mesh;
+  barL: THREE.Mesh;
+  barR: THREE.Mesh;
+  groundMesh: THREE.Mesh;
+  oceanMesh: THREE.Mesh;
+  lampPairs: { group: THREE.Group; zLocal: number; bulbMat: THREE.MeshStandardMaterial }[];
+  gantryGroup: THREE.Group;
+  bridgeGroup: THREE.Group;
+  tunnelGroup: THREE.Group;
+  overpassGroup: THREE.Group;
+  biomeGroups: Record<string, THREE.Group>;
+  activeBiomeKey: string;
+}
+
+function createRibbonGeometry(width: number, heightOffset: number): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(width, CHUNK_LENGTH, 1, ROAD_SLICES);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, heightOffset, 0);
+  return geo;
+}
+
+export class RoadWorldManager {
+  private container = new THREE.Group();
+  private chunks: RoadChunk[] = [];
+  private scrollDistance = 0;
+  private chunksSpawnedCount = 0;
+  private curveProfile: RoadCurveProfile = 'scurve';
+  private allowTunnels = true;
+  private allowBridges = true;
+
+  public setVisible(visible: boolean) {
+    this.container.visible = visible;
+  }
+
+  public setRouteOptions(profile: RoadCurveProfile, tunnels: boolean, bridges: boolean) {
+    this.curveProfile = profile;
+    this.allowTunnels = tunnels;
+    this.allowBridges = bridges;
+  }
+
+  private sharedGroundGeo = new THREE.PlaneGeometry(460, CHUNK_LENGTH);
+  private sharedOceanGeo = new THREE.PlaneGeometry(240, CHUNK_LENGTH);
+  private sharedPoleGeo = new THREE.CylinderGeometry(0.08, 0.11, 6.4, 6);
+  private sharedArmGeo = new THREE.BoxGeometry(1.8, 0.12, 0.12);
+  private sharedBulbGeo = new THREE.BoxGeometry(0.75, 0.14, 0.28);
+
+  private barrierMat = new THREE.MeshStandardMaterial({ color: '#6E7785', roughness: 0.65, metalness: 0.3 });
+  private poleMat = new THREE.MeshStandardMaterial({ color: '#272D38', roughness: 0.4, metalness: 0.78 });
+  private trunkMat = new THREE.MeshStandardMaterial({ color: '#453021', roughness: 0.9 });
+  private pineMat = new THREE.MeshStandardMaterial({ color: '#1B442A', roughness: 0.85 });
+  private palmLeafMat = new THREE.MeshStandardMaterial({ color: '#2C6B3A', roughness: 0.75 });
+  private mountainMat = new THREE.MeshStandardMaterial({ color: '#434E5B', roughness: 0.92, flatShading: true });
+  private snowCapMat = new THREE.MeshStandardMaterial({ color: '#EAEFF5', roughness: 0.6, flatShading: true });
+  private mesaMat = new THREE.MeshStandardMaterial({ color: '#A65938', roughness: 0.9, flatShading: true });
+  private cactusMat = new THREE.MeshStandardMaterial({ color: '#396B3A', roughness: 0.85 });
+  private steelMat = new THREE.MeshStandardMaterial({ color: '#3A4554', roughness: 0.38, metalness: 0.82 });
+  private tunnelMat = new THREE.MeshStandardMaterial({ color: '#222732', roughness: 0.78, metalness: 0.2, side: THREE.DoubleSide });
+  private tunnelLightMat = new THREE.MeshStandardMaterial({
+    color: '#F4F3EF',
+    emissive: '#D4BC91',
+    emissiveIntensity: 1.6,
+  });
+
+  private buildingMat: THREE.MeshStandardMaterial;
+  private roadMat: THREE.MeshStandardMaterial;
+  private oceanMat: THREE.MeshStandardMaterial;
+
+  constructor(scene: THREE.Scene) {
+    const tex = getTextureBundle();
+
+    this.sharedGroundGeo.rotateX(-Math.PI / 2);
+    this.sharedOceanGeo.rotateX(-Math.PI / 2);
+
+    this.roadMat = new THREE.MeshStandardMaterial({
+      map: tex.roadMap,
+      roughnessMap: tex.roadRoughnessMap,
+      roughness: 0.78,
+      metalness: 0.14,
+    });
+
+    this.buildingMat = new THREE.MeshStandardMaterial({
+      map: tex.buildingDayMap,
+      emissiveMap: tex.buildingEmissiveMap,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveIntensity: 0.28,
+      roughness: 0.32,
+      metalness: 0.5,
+    });
+
+    this.oceanMat = new THREE.MeshStandardMaterial({
+      color: '#0E5C86',
+      roughness: 0.16,
+      metalness: 0.58,
+    });
+
+    for (let i = 0; i < NUM_CHUNKS; i++) {
+      const chunk = this.createPooledChunk(i);
+      this.chunks.push(chunk);
+      this.container.add(chunk.group);
+    }
+
+    scene.add(this.container);
+    this.reset('metropolitan');
+  }
+
+  private createPooledChunk(seedIndex: number): RoadChunk {
+    const group = new THREE.Group();
+    const tex = getTextureBundle();
+
+    const roadMesh = new THREE.Mesh(createRibbonGeometry(17.6, 0), this.roadMat);
+    roadMesh.receiveShadow = true;
+    group.add(roadMesh);
+
+    const barL = new THREE.Mesh(createRibbonGeometry(0.45, 0.45), this.barrierMat);
+    const barR = new THREE.Mesh(createRibbonGeometry(0.45, 0.45), this.barrierMat);
+    group.add(barL, barR);
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: '#171C26', roughness: 0.94, metalness: 0.04 });
+    const groundMesh = new THREE.Mesh(this.sharedGroundGeo, groundMat);
+    groundMesh.position.y = -0.35;
+    groundMesh.receiveShadow = true;
+    group.add(groundMesh);
+
+    const oceanMesh = new THREE.Mesh(this.sharedOceanGeo, this.oceanMat);
+    oceanMesh.position.set(125, -0.25, 0);
+    oceanMesh.visible = false;
+    group.add(oceanMesh);
+
+    const lampPairs: RoadChunk['lampPairs'] = [];
+    for (const zOff of [-15, 15]) {
+      const pairGroup = new THREE.Group();
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: '#F4F3EF',
+        emissive: '#D4BC91',
+        emissiveIntensity: 0.45,
+      });
+      for (const side of [-1, 1]) {
+        const pole = new THREE.Mesh(this.sharedPoleGeo, this.poleMat);
+        pole.position.set(side * 9.5, 3.2, 0);
+        const arm = new THREE.Mesh(this.sharedArmGeo, this.poleMat);
+        arm.position.set(side * 8.65, 6.25, 0);
+        const bulb = new THREE.Mesh(this.sharedBulbGeo, bulbMat);
+        bulb.position.set(side * 7.9, 6.18, 0);
+        pairGroup.add(pole, arm, bulb);
+      }
+      group.add(pairGroup);
+      lampPairs.push({ group: pairGroup, zLocal: zOff, bulbMat });
+    }
+
+    // Highway Overhead Gantry
+    const gantryGroup = new THREE.Group();
+    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.6, 0.45), this.steelMat);
+    postL.position.set(-9.6, 3.8, 0);
+    const postR = postL.clone();
+    postR.position.x = 9.6;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(19.6, 0.55, 0.55), this.steelMat);
+    beam.position.set(0, 7.4, 0);
+    const signBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.5, 2.8),
+      new THREE.MeshBasicMaterial({ map: tex.gantrySignMap })
+    );
+    signBoard.position.set(0, 7.4, 0.3);
+    gantryGroup.add(postL, postR, beam, signBoard);
+    gantryGroup.visible = false;
+    group.add(gantryGroup);
+
+    // Overhead Highway Overpass
+    const overpassGroup = new THREE.Group();
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(62, 1.4, 8.5), this.barrierMat);
+    deck.position.set(0, 8.4, 0);
+    const pL = new THREE.Mesh(new THREE.BoxGeometry(1.5, 8.4, 2.1), this.barrierMat);
+    pL.position.set(-12.5, 4.2, 0);
+    const pR = pL.clone();
+    pR.position.x = 12.5;
+    overpassGroup.add(deck, pL, pR);
+    overpassGroup.visible = false;
+    group.add(overpassGroup);
+
+    // Cable-Stayed / Girder Suspension Bridge Pylons
+    const bridgeGroup = new THREE.Group();
+    for (const sx of [-10.2, 10.2]) {
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 22, 1.4), this.steelMat);
+      pylon.position.set(sx, 11, 0);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(20.6, 1.0, 1.2), this.steelMat);
+      brace.position.set(0, 18.5, 0);
+      bridgeGroup.add(pylon, brace);
+    }
+    bridgeGroup.visible = false;
+    group.add(bridgeGroup);
+
+    // Illuminated Architectural Highway Tunnel
+    const tunnelGroup = new THREE.Group();
+    const archGeo = new THREE.CylinderGeometry(10.6, 10.6, CHUNK_LENGTH + 0.5, 16, 1, true, 0, Math.PI);
+    archGeo.rotateZ(Math.PI / 2);
+    archGeo.rotateY(Math.PI / 2);
+    const arch = new THREE.Mesh(archGeo, this.tunnelMat);
+    arch.position.set(0, 0.5, 0);
+    const lightStripL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, CHUNK_LENGTH), this.tunnelLightMat);
+    lightStripL.position.set(-4.8, 8.8, 0);
+    const lightStripR = lightStripL.clone();
+    lightStripR.position.x = 4.8;
+    tunnelGroup.add(arch, lightStripL, lightStripR);
+    tunnelGroup.visible = false;
+    group.add(tunnelGroup);
+
+    // Pre-allocated biome scenery clusters mapped to the 10 environments
+    const biomeGroups: Record<string, THREE.Group> = {
+      urban: this.buildCityProps(seedIndex),
+      mountain: this.buildMountainProps(seedIndex),
+      desert: this.buildDesertProps(seedIndex),
+      coastal: this.buildCoastalProps(seedIndex),
+      forest: this.buildForestProps(seedIndex),
+      industrial: this.buildIndustrialProps(seedIndex),
+    };
+
+    for (const k of Object.keys(biomeGroups)) {
+      biomeGroups[k].visible = k === 'urban';
+      group.add(biomeGroups[k]);
+    }
+
+    return {
+      group,
+      roadMesh,
+      barL,
+      barR,
+      groundMesh,
+      oceanMesh,
+      lampPairs,
+      gantryGroup,
+      bridgeGroup,
+      tunnelGroup,
+      overpassGroup,
+      biomeGroups,
+      activeBiomeKey: 'urban',
+    };
+  }
+
+  private getPropKeyForEnv(env: EnvironmentId): string {
+    switch (env) {
+      case 'mountain':
+        return 'mountain';
+      case 'desert':
+        return 'desert';
+      case 'coastal':
+        return 'coastal';
+      case 'forest':
+        return 'forest';
+      case 'industrial':
+        return 'industrial';
+      default:
+        return 'urban';
+    }
+  }
+
+  private buildCityProps(seed: number): THREE.Group {
+    const g = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const z = -22 + i * 15;
+      for (const side of [-1, 1]) {
+        const w = 10 + ((seed * 7 + i * 3) % 9);
+        const d = 10 + ((seed * 5 + i * 4) % 6);
+        const h = 18 + ((seed * 13 + i * 11 + (side > 0 ? 7 : 0)) % 42);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.buildingMat);
+        b.position.set(side * (20 + w * 0.5 + (i % 2) * 5), h * 0.5 - 1.5, z);
+        g.add(b);
+      }
+    }
+    return g;
+  }
+
+  private buildMountainProps(seed: number): THREE.Group {
+    const g = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const h = 42 + ((seed * 17 + (side > 0 ? 11 : 3)) % 28);
+      const r = 24 + ((seed * 7) % 12);
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), this.mountainMat);
+      peak.position.set(side * (45 + (seed % 14)), h * 0.5 - 4, seed % 2 === 0 ? -8 : 8);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, h * 0.34, 6), this.snowCapMat);
+      cap.position.set(peak.position.x, h * 0.83 - 4, peak.position.z);
+      g.add(peak, cap);
+    }
+    for (let i = 0; i < 6; i++) {
+      const z = -25 + i * 10;
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side * (14 + ((seed + i * 3) % 8));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 2.2, 5), this.trunkMat);
+      trunk.position.set(x, 0.8, z);
+      const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.1, 6.2, 6), this.pineMat);
+      foliage.position.set(x, 4.4, z);
+      g.add(trunk, foliage);
+    }
+    return g;
+  }
+
+  private buildForestProps(seed: number): THREE.Group {
+    const g = new THREE.Group();
+    for (let i = 0; i < 10; i++) {
+      const z = -26 + i * 5.8;
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side * (13 + ((seed * 5 + i * 3) % 14));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.38, 3.2, 6), this.trunkMat);
+      trunk.position.set(x, 1.2, z);
+      const canopy1 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 6.8, 7), this.pineMat);
+      canopy1.position.set(x, 5.2, z);
+      const canopy2 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5.2, 7), this.pineMat);
+      canopy2.position.set(x, 7.6, z);
+      g.add(trunk, canopy1, canopy2);
+    }
+    return g;
+  }
+
+  private buildDesertProps(seed: number): THREE.Group {
+    const g = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const w = 18 + ((seed * 5) % 14);
+      const h = 16 + ((seed * 11 + (side > 0 ? 5 : 0)) % 22);
+      const mesa = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.65, w, h, 7), this.mesaMat);
+      mesa.position.set(side * (46 + (seed % 14)), h * 0.5 - 2, 0);
+      g.add(mesa);
+    }
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side * (14 + ((seed * 3 + i * 5) % 12));
+      const z = -20 + i * 14;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.6, 6), this.cactusMat);
+      stem.position.set(x, 1.6, z);
+      g.add(stem);
+    }
+    return g;
+  }
+
+  private buildCoastalProps(seed: number): THREE.Group {
+    const g = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const z = -22 + i * 15;
+      const x = -14 - ((seed + i * 4) % 9);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 6.2, 6), this.trunkMat);
+      trunk.position.set(x, 2.8, z);
+      trunk.rotation.z = -0.14;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 6), this.palmLeafMat);
+      crown.position.set(x + 0.5, 5.8, z);
+      g.add(trunk, crown);
+    }
+    return g;
+  }
+
+  private buildIndustrialProps(seed: number): THREE.Group {
+    const g = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const z = -20 + i * 20;
+      const w = 12 + ((seed + i * 4) % 8);
+      const h = 10 + ((seed * 3 + i * 5) % 12);
+      const warehouse = new THREE.Mesh(new THREE.BoxGeometry(w, h, 14), this.steelMat);
+      warehouse.position.set(side * (24 + w * 0.5), h * 0.5 - 1, z);
+      g.add(warehouse);
+    }
+    if (seed % 2 === 0) {
+      const craneTower = new THREE.Mesh(new THREE.BoxGeometry(1.4, 28, 1.4), this.steelMat);
+      craneTower.position.set(-22, 13, 0);
+      const boom = new THREE.Mesh(new THREE.BoxGeometry(16, 1.1, 1.1), this.steelMat);
+      boom.position.set(-15, 26, 0);
+      g.add(craneTower, boom);
+    }
+    return g;
+  }
+
+  public reset(env: EnvironmentId) {
+    this.scrollDistance = 0;
+    this.chunksSpawnedCount = 0;
+    for (let i = 0; i < NUM_CHUNKS; i++) {
+      const chunk = this.chunks[i];
+      const worldZ = (1 - i) * CHUNK_LENGTH;
+      chunk.group.position.set(0, 0, worldZ);
+      this.configureChunk(chunk, env, i);
+    }
+    this.updateChunkSplines(env);
+  }
+
+  private configureChunk(chunk: RoadChunk, env: EnvironmentId, seqIndex: number) {
+    const propKey = this.getPropKeyForEnv(env);
+    if (chunk.activeBiomeKey !== propKey) {
+      for (const k of Object.keys(chunk.biomeGroups)) {
+        chunk.biomeGroups[k].visible = k === propKey;
+      }
+      chunk.activeBiomeKey = propKey;
+    }
+
+    const cfg = ENVIRONMENTS[env] ?? ENVIRONMENTS.metropolitan;
+    (chunk.groundMesh.material as THREE.MeshStandardMaterial).color.set(cfg.groundColor);
+    chunk.oceanMesh.visible = env === 'coastal';
+    chunk.gantryGroup.visible = seqIndex > 1 && seqIndex % 5 === 0;
+    chunk.tunnelGroup.visible = this.allowTunnels && seqIndex > 2 && seqIndex % 9 === 4;
+    chunk.bridgeGroup.visible =
+      this.allowBridges && !chunk.tunnelGroup.visible && seqIndex > 2 && seqIndex % 8 === 3;
+    chunk.overpassGroup.visible =
+      !chunk.tunnelGroup.visible && !chunk.bridgeGroup.visible && seqIndex > 3 && seqIndex % 7 === 2;
+  }
+
+  /**
+   * Deforms the 10-slice ribbon geometry of each chunk so the road curves & climbs smoothly
+   * relative to the player's current distance `this.scrollDistance`.
+   */
+  private updateChunkSplines(env: EnvironmentId) {
+    const playerSample = evaluateRoadSpline(this.scrollDistance, this.curveProfile);
+    const halfRoadW = 8.8;
+    const barOffset = 9.05;
+
+    for (const chunk of this.chunks) {
+      const baseZ = chunk.group.position.z;
+      const roadPos = chunk.roadMesh.geometry.attributes.position as THREE.BufferAttribute;
+      const barLPos = chunk.barL.geometry.attributes.position as THREE.BufferAttribute;
+      const barRPos = chunk.barR.geometry.attributes.position as THREE.BufferAttribute;
+
+      // PlaneGeometry(width, CHUNK_LENGTH, 1, ROAD_SLICES) rotated -PI/2 around X:
+      // 2 vertices per row * (ROAD_SLICES + 1) rows
+      for (let row = 0; row <= ROAD_SLICES; row++) {
+        const t = row / ROAD_SLICES;
+        const zLocal = -CHUNK_LENGTH * 0.5 + t * CHUNK_LENGTH;
+        const sSample = this.scrollDistance - (baseZ + zLocal);
+        const sp = evaluateRoadSpline(sSample, this.curveProfile);
+        const relX = sp.x - playerSample.x;
+        const relY = sp.y - playerSample.y;
+
+        const leftIdx = row * 2;
+        const rightIdx = row * 2 + 1;
+
+        roadPos.setXYZ(leftIdx, relX - halfRoadW, relY, zLocal);
+        roadPos.setXYZ(rightIdx, relX + halfRoadW, relY, zLocal);
+
+        barLPos.setXYZ(leftIdx, relX - barOffset - 0.22, relY + 0.45, zLocal);
+        barLPos.setXYZ(rightIdx, relX - barOffset + 0.22, relY + 0.45, zLocal);
+
+        barRPos.setXYZ(leftIdx, relX + barOffset - 0.22, relY + 0.45, zLocal);
+        barRPos.setXYZ(rightIdx, relX + barOffset + 0.22, relY + 0.45, zLocal);
+      }
+
+      roadPos.needsUpdate = true;
+      barLPos.needsUpdate = true;
+      barRPos.needsUpdate = true;
+      chunk.roadMesh.geometry.computeVertexNormals();
+
+      // Align center landmarks & streetlamp pairs onto the curved centerline
+      const midS = this.scrollDistance - baseZ;
+      const midSp = evaluateRoadSpline(midS, this.curveProfile);
+      const midRelX = midSp.x - playerSample.x;
+      const midRelY = midSp.y - playerSample.y;
+      const midYaw = -Math.atan(midSp.dxds);
+
+      chunk.groundMesh.position.set(midRelX, midRelY - 0.4, 0);
+      if (chunk.oceanMesh.visible) {
+        chunk.oceanMesh.position.set(midRelX + 125, midRelY - 0.28, 0);
+      }
+      for (const lp of chunk.lampPairs) {
+        const lSp = evaluateRoadSpline(this.scrollDistance - (baseZ + lp.zLocal), this.curveProfile);
+        lp.group.position.set(lSp.x - playerSample.x, lSp.y - playerSample.y, lp.zLocal);
+        lp.group.rotation.y = -Math.atan(lSp.dxds);
+      }
+
+      for (const feat of [chunk.gantryGroup, chunk.bridgeGroup, chunk.tunnelGroup, chunk.overpassGroup]) {
+        if (feat.visible) {
+          feat.position.set(midRelX, midRelY, 0);
+          feat.rotation.y = midYaw;
+        }
+      }
+
+      const bGroup = chunk.biomeGroups[this.getPropKeyForEnv(env)];
+      if (bGroup) {
+        bGroup.position.set(midRelX, midRelY, 0);
+        bGroup.rotation.y = midYaw;
+      }
+    }
+  }
+
+  public getRoadAtLocalZ(zLocal: number): RoadSample {
+    const playerSample = evaluateRoadSpline(this.scrollDistance, this.curveProfile);
+    const sp = evaluateRoadSpline(this.scrollDistance - zLocal, this.curveProfile);
+    return {
+      x: sp.x - playerSample.x,
+      y: sp.y - playerSample.y,
+      yaw: -Math.atan(sp.dxds),
+      pitch: Math.atan(sp.dyds),
+    };
+  }
+
+  public getCurrentRoadSlopeAndCurve(): { yaw: number; pitch: number; dxds: number } {
+    const sp = evaluateRoadSpline(this.scrollDistance, this.curveProfile);
+    return {
+      yaw: -Math.atan(sp.dxds),
+      pitch: Math.atan(sp.dyds),
+      dxds: sp.dxds,
+    };
+  }
+
+  public update(
+    dt: number,
+    playerSpeedMps: number,
+    env: EnvironmentId,
+    nightFactor: number,
+    wetness: number
+  ) {
+    const dz = playerSpeedMps * dt;
+    this.scrollDistance += dz;
+
+    const tex = getTextureBundle();
+    tex.roadMap.offset.y -= (dz / CHUNK_LENGTH) * 3;
+    tex.roadRoughnessMap.offset.y = tex.roadMap.offset.y;
+    tex.wetRoadRoughnessMap.offset.y = tex.roadMap.offset.y;
+
+    const cfg = ENVIRONMENTS[env] ?? ENVIRONMENTS.metropolitan;
+    this.roadMat.color.set(cfg.roadTint);
+    this.roadMat.roughnessMap = wetness > 0.45 ? tex.wetRoadRoughnessMap : tex.roadRoughnessMap;
+    this.roadMat.roughness = THREE.MathUtils.lerp(0.8, 0.24, wetness);
+    this.roadMat.metalness = THREE.MathUtils.lerp(0.12, 0.48, wetness);
+    this.buildingMat.emissiveIntensity = 0.22 + nightFactor * 1.15;
+
+    const lampIntensity = 0.25 + nightFactor * 2.1;
+    const minBehindZ = 120;
+
+    for (const chunk of this.chunks) {
+      chunk.group.position.z += dz;
+      for (const lp of chunk.lampPairs) {
+        lp.bulbMat.emissiveIntensity = lampIntensity;
+      }
+
+      if (chunk.group.position.z > minBehindZ) {
+        let furthestZ = chunk.group.position.z;
+        for (const other of this.chunks) {
+          if (other.group.position.z < furthestZ) furthestZ = other.group.position.z;
+        }
+        chunk.group.position.z = furthestZ - CHUNK_LENGTH;
+        this.chunksSpawnedCount++;
+        this.configureChunk(chunk, env, this.chunksSpawnedCount);
+      }
+    }
+
+    this.updateChunkSplines(env);
+  }
+}

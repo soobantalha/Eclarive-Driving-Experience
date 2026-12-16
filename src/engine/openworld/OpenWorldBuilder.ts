@@ -1,0 +1,659 @@
+import * as THREE from 'three';
+import {
+  getRegionAt,
+  RegionId,
+  WORLD_LANDMARKS,
+  WORLD_NODES,
+} from '../../data/worldMap';
+import { getTextureBundle } from '../ProceduralTextures';
+import { CompiledEdge, roadGraph } from './RoadGraphRuntime';
+
+const SECTOR_SIZE = 240;
+const ACTIVE_RADIUS_SECTORS = 2; // 5x5 grid around player = 1200m x 1200m active window
+
+interface SectorSlot {
+  key: string;
+  sx: number;
+  sz: number;
+  group: THREE.Group;
+  built: boolean;
+}
+
+function seededRandom(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+export class OpenWorldBuilder {
+  private root = new THREE.Group();
+  private roadGroup = new THREE.Group();
+
+  public setVisible(visible: boolean) {
+    this.root.visible = visible;
+  }
+  private sectorsGroup = new THREE.Group();
+  private beaconsGroup = new THREE.Group();
+
+  private sectors = new Map<string, SectorSlot>();
+  private activeSectorKeys = new Set<string>();
+  private lastPlayerSectorKey = '';
+
+  // Shared materials for low draw-call footprint
+  private roadMat: THREE.MeshStandardMaterial;
+  private intersectionMat: THREE.MeshStandardMaterial;
+  private terrainMat: THREE.MeshStandardMaterial;
+  private buildingMat: THREE.MeshStandardMaterial;
+  private glassTowerMat: THREE.MeshPhysicalMaterial;
+  private concreteMat: THREE.MeshStandardMaterial;
+  private roofMat: THREE.MeshStandardMaterial;
+  private houseWallMat: THREE.MeshStandardMaterial;
+  private woodMat: THREE.MeshStandardMaterial;
+  private pineMat: THREE.MeshStandardMaterial;
+  private leafMat: THREE.MeshStandardMaterial;
+  private rockMat: THREE.MeshStandardMaterial;
+  private steelMat: THREE.MeshStandardMaterial;
+  private lampBulbMat: THREE.MeshStandardMaterial;
+  private oceanMat: THREE.MeshStandardMaterial;
+  private destBeaconMesh: THREE.Mesh;
+
+  // Shared prop geometries
+  private boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  private cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+  private coneGeo = new THREE.ConeGeometry(0.5, 1, 6);
+  private dodGeo = new THREE.DodecahedronGeometry(0.6, 0);
+
+  constructor(scene: THREE.Scene) {
+    const tex = getTextureBundle();
+
+    this.roadMat = new THREE.MeshStandardMaterial({
+      map: tex.roadMap,
+      roughnessMap: tex.roadRoughnessMap,
+      color: '#2d3340',
+      roughness: 0.72,
+      metalness: 0.14,
+      side: THREE.DoubleSide,
+    });
+
+    this.intersectionMat = new THREE.MeshStandardMaterial({
+      color: '#272c38',
+      roughness: 0.78,
+      metalness: 0.1,
+    });
+
+    this.terrainMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0.04,
+      flatShading: true,
+    });
+
+    this.buildingMat = new THREE.MeshStandardMaterial({
+      map: tex.buildingDayMap,
+      emissiveMap: tex.buildingEmissiveMap,
+      emissive: new THREE.Color('#ffffff'),
+      emissiveIntensity: 0.25,
+      roughness: 0.35,
+      metalness: 0.45,
+    });
+
+    this.glassTowerMat = new THREE.MeshPhysicalMaterial({
+      color: '#1b3152',
+      emissive: '#0e2444',
+      emissiveIntensity: 0.3,
+      roughness: 0.14,
+      metalness: 0.72,
+      clearcoat: 0.9,
+    });
+
+    this.concreteMat = new THREE.MeshStandardMaterial({
+      color: '#647082',
+      roughness: 0.8,
+      metalness: 0.15,
+    });
+
+    this.roofMat = new THREE.MeshStandardMaterial({
+      color: '#7c3f2c',
+      roughness: 0.85,
+    });
+
+    this.houseWallMat = new THREE.MeshStandardMaterial({
+      color: '#dcd6cb',
+      roughness: 0.82,
+    });
+
+    this.woodMat = new THREE.MeshStandardMaterial({ color: '#4d3524', roughness: 0.9 });
+    this.pineMat = new THREE.MeshStandardMaterial({ color: '#1b472b', roughness: 0.86 });
+    this.leafMat = new THREE.MeshStandardMaterial({ color: '#2b6b3a', roughness: 0.8 });
+    this.rockMat = new THREE.MeshStandardMaterial({ color: '#58626e', roughness: 0.92, flatShading: true });
+    this.steelMat = new THREE.MeshStandardMaterial({ color: '#3b495e', roughness: 0.4, metalness: 0.78 });
+    this.lampBulbMat = new THREE.MeshStandardMaterial({
+      color: '#fff6e0',
+      emissive: '#ffd894',
+      emissiveIntensity: 0.4,
+    });
+    this.oceanMat = new THREE.MeshStandardMaterial({
+      color: '#0d6e9e',
+      roughness: 0.18,
+      metalness: 0.58,
+      transparent: true,
+      opacity: 0.9,
+    });
+
+    // Build all persistent curved road splines & node intersections once
+    this.buildRoadNetworkMeshes();
+    this.buildWaterPlanes();
+    this.buildLandmarkBeacons();
+
+    // Active GPS Destination Pillar
+    this.destBeaconMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.4, 2.2, 65, 16, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: '#22d3ee',
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    this.destBeaconMesh.visible = false;
+    this.beaconsGroup.add(this.destBeaconMesh);
+
+    this.root.add(this.roadGroup, this.sectorsGroup, this.beaconsGroup);
+    scene.add(this.root);
+  }
+
+  private buildRoadNetworkMeshes() {
+    // 1. Intersection & Roundabout decks
+    for (const node of WORLD_NODES) {
+      const deckGeo = new THREE.CylinderGeometry(node.deckRadius, node.deckRadius + 0.6, 0.55, 24);
+      const deck = new THREE.Mesh(deckGeo, this.intersectionMat);
+      deck.position.set(node.x, node.y - 0.24, node.z);
+      deck.receiveShadow = true;
+      this.roadGroup.add(deck);
+
+      if (node.kind === 'roundabout') {
+        const island = new THREE.Mesh(
+          new THREE.CylinderGeometry(node.deckRadius * 0.42, node.deckRadius * 0.46, 0.75, 20),
+          this.pineMat
+        );
+        island.position.set(node.x, node.y + 0.2, node.z);
+        const curb = new THREE.Mesh(
+          new THREE.TorusGeometry(node.deckRadius * 0.44, 0.35, 8, 24),
+          this.concreteMat
+        );
+        curb.rotation.x = Math.PI / 2;
+        curb.position.set(node.x, node.y + 0.25, node.z);
+        this.roadGroup.add(island, curb);
+      }
+
+      if (node.hasTrafficLights) {
+        for (const [ox, oz] of [
+          [-node.deckRadius * 0.75, -node.deckRadius * 0.75],
+          [node.deckRadius * 0.75, node.deckRadius * 0.75],
+        ]) {
+          const pole = new THREE.Mesh(this.cylGeo, this.steelMat);
+          pole.scale.set(0.35, 6.2, 0.35);
+          pole.position.set(node.x + ox, node.y + 3.1, node.z + oz);
+          const head = new THREE.Mesh(this.boxGeo, this.lampBulbMat);
+          head.scale.set(0.7, 1.3, 0.5);
+          head.position.set(node.x + ox, node.y + 5.6, node.z + oz);
+          this.roadGroup.add(pole, head);
+        }
+      }
+    }
+
+    // 2. Curved Spline Road Ribbons + Bridges + Mountain Tunnels
+    for (const compiled of roadGraph.compiledEdges) {
+      this.buildSplineEdgeMesh(compiled);
+    }
+  }
+
+  private buildSplineEdgeMesh(compiled: CompiledEdge) {
+    const { samples, edge } = compiled;
+    const count = samples.length;
+    const positions = new Float32Array(count * 2 * 3);
+    const uvs = new Float32Array(count * 2 * 2);
+    const indices: number[] = [];
+
+    const halfW = edge.width * 0.5;
+    let accumDist = 0;
+
+    for (let i = 0; i < count; i++) {
+      const s = samples[i];
+      if (i > 0) {
+        const prev = samples[i - 1];
+        accumDist += Math.hypot(s.x - prev.x, s.y - prev.y, s.z - prev.z);
+      }
+
+      const lx = s.x - s.rx * halfW;
+      const lz = s.z - s.rz * halfW;
+      const rx = s.x + s.rx * halfW;
+      const rz = s.z + s.rz * halfW;
+      const y = s.y + 0.04;
+
+      const vIdx = i * 2;
+      positions[vIdx * 3] = lx;
+      positions[vIdx * 3 + 1] = y;
+      positions[vIdx * 3 + 2] = lz;
+
+      positions[(vIdx + 1) * 3] = rx;
+      positions[(vIdx + 1) * 3 + 1] = y;
+      positions[(vIdx + 1) * 3 + 2] = rz;
+
+      const vCoord = accumDist / 18;
+      uvs[vIdx * 2] = 0.05;
+      uvs[vIdx * 2 + 1] = vCoord;
+      uvs[(vIdx + 1) * 2] = 0.95;
+      uvs[(vIdx + 1) * 2 + 1] = vCoord;
+
+      if (i < count - 1) {
+        const a = vIdx;
+        const b = vIdx + 1;
+        const c = vIdx + 2;
+        const d = vIdx + 3;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+
+    const roadMesh = new THREE.Mesh(geo, this.roadMat);
+    roadMesh.receiveShadow = true;
+    this.roadGroup.add(roadMesh);
+
+    // Roadside guardrails / curbs & streetlights at intervals
+    for (let i = 3; i < count - 3; i += 6) {
+      const s = samples[i];
+      const yaw = Math.atan2(-s.tx, -s.tz);
+
+      // Streetlights on urban, suburban, coastal, harbor roads
+      if (
+        edge.category === 'city_avenue' ||
+        edge.category === 'highway' ||
+        edge.category === 'coastal_route' ||
+        edge.category === 'harbor_freight'
+      ) {
+        if (i % 12 === 3) {
+          const side = 1;
+          const px = s.x + s.rx * (halfW + 0.9) * side;
+          const pz = s.z + s.rz * (halfW + 0.9) * side;
+          const pole = new THREE.Mesh(this.cylGeo, this.steelMat);
+          pole.scale.set(0.18, 6.0, 0.18);
+          pole.position.set(px, s.y + 3.0, pz);
+          const bulb = new THREE.Mesh(this.boxGeo, this.lampBulbMat);
+          bulb.scale.set(0.8, 0.16, 0.35);
+          bulb.position.set(s.x + s.rx * (halfW - 0.1), s.y + 5.95, s.z + s.rz * (halfW - 0.1));
+          bulb.rotation.y = yaw;
+          this.roadGroup.add(pole, bulb);
+        }
+      }
+
+      // Bridge pillars
+      if (edge.isBridge && i % 12 === 3 && i > count * 0.2 && i < count * 0.8) {
+        const pillar = new THREE.Mesh(this.boxGeo, this.concreteMat);
+        pillar.scale.set(edge.width * 0.72, 16, 2.2);
+        pillar.position.set(s.x, s.y - 8, s.z);
+        pillar.rotation.y = yaw;
+        this.roadGroup.add(pillar);
+      }
+
+      // Carved Mountain Tunnel Arches in mid-section
+      if (edge.isTunnel && i > count * 0.36 && i < count * 0.62 && i % 6 === 3) {
+        const archW = edge.width + 2.4;
+        const wallL = new THREE.Mesh(this.boxGeo, this.rockMat);
+        wallL.scale.set(2.4, 7.6, 22);
+        wallL.position.set(s.x - s.rx * (archW * 0.5), s.y + 3.8, s.z - s.rz * (archW * 0.5));
+        wallL.rotation.y = yaw;
+
+        const wallR = new THREE.Mesh(this.boxGeo, this.rockMat);
+        wallR.scale.set(2.4, 7.6, 22);
+        wallR.position.set(s.x + s.rx * (archW * 0.5), s.y + 3.8, s.z + s.rz * (archW * 0.5));
+        wallR.rotation.y = yaw;
+
+        const roof = new THREE.Mesh(this.boxGeo, this.rockMat);
+        roof.scale.set(archW + 2.6, 2.4, 22);
+        roof.position.set(s.x, s.y + 8.1, s.z);
+        roof.rotation.y = yaw;
+
+        this.roadGroup.add(wallL, wallR, roof);
+      }
+    }
+  }
+
+  private buildWaterPlanes() {
+    // Azure Coast Ocean to the east
+    const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2600), this.oceanMat);
+    ocean.rotation.x = -Math.PI / 2;
+    ocean.position.set(1620, -1.35, -100);
+    this.roadGroup.add(ocean);
+
+    // Greenwild Forest scenic lake
+    const lake = new THREE.Mesh(new THREE.CircleGeometry(140, 28), this.oceanMat);
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.set(-1060, 2.2, -390);
+    this.roadGroup.add(lake);
+  }
+
+  private buildLandmarkBeacons() {
+    const beaconGeo = new THREE.CylinderGeometry(0.8, 1.3, 14, 12, 1, true);
+    const beaconMat = new THREE.MeshBasicMaterial({
+      color: '#e8d5b7',
+      transparent: true,
+      opacity: 0.25,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
+    for (const lm of WORLD_LANDMARKS) {
+      const mesh = new THREE.Mesh(beaconGeo, beaconMat);
+      mesh.position.set(lm.x, lm.y + 7, lm.z);
+      this.beaconsGroup.add(mesh);
+    }
+  }
+
+  private createSector(sx: number, sz: number): SectorSlot {
+    const key = `${sx},${sz}`;
+    const group = new THREE.Group();
+    const worldX0 = sx * SECTOR_SIZE;
+    const worldZ0 = sz * SECTOR_SIZE;
+
+    // 1. 3D Heightfield Terrain Mesh integrated cleanly with road splines
+    const segs = 16;
+    const terrainGeo = new THREE.PlaneGeometry(SECTOR_SIZE, SECTOR_SIZE, segs, segs);
+    terrainGeo.rotateX(-Math.PI / 2);
+
+    const posAttr = terrainGeo.attributes.position as THREE.BufferAttribute;
+    const colors = new Float32Array(posAttr.count * 3);
+    const tmpCol = new THREE.Color();
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const lx = posAttr.getX(i);
+      const lz = posAttr.getZ(i);
+      const wx = worldX0 + lx;
+      const wz = worldZ0 + lz;
+      const h = roadGraph.getIntegratedTerrainHeight(wx, wz);
+      posAttr.setY(i, h);
+
+      const region = getRegionAt(wx, wz);
+      if (region.id === 'alpine_frontier' && h > 27) {
+        tmpCol.set('#dbeafe'); // Snow-capped high mountain elevations
+      } else if (region.id === 'azure_coast' && wx > 870) {
+        tmpCol.set('#d4be94'); // Coastal beach sand
+      } else {
+        tmpCol.set(region.groundColor);
+      }
+      colors[i * 3] = tmpCol.r;
+      colors[i * 3 + 1] = tmpCol.g;
+      colors[i * 3 + 2] = tmpCol.b;
+    }
+
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+
+    const terrainMesh = new THREE.Mesh(terrainGeo, this.terrainMat);
+    terrainMesh.position.set(worldX0, 0, worldZ0);
+    terrainMesh.receiveShadow = true;
+    group.add(terrainMesh);
+
+    // 2. Seeded Regional Architecture, Trees, Containers, & Props
+    const rand = seededRandom((sx + 50) * 73856093 ^ (sz + 50) * 19349663);
+    const region = getRegionAt(worldX0, worldZ0);
+    const propCount =
+      region.id === 'lumiere_city'
+        ? 20
+        : region.id === 'greenwild_forests'
+          ? 28
+          : region.id === 'silverstone_suburbs'
+            ? 20
+            : 16;
+
+    for (let i = 0; i < propCount; i++) {
+      const px = worldX0 + (rand() - 0.5) * (SECTOR_SIZE - 16);
+      const pz = worldZ0 + (rand() - 0.5) * (SECTOR_SIZE - 16);
+
+      // Keep clear of all road surfaces & intersections
+      const near = roadGraph.findNearestSample(px, pz);
+      if (near && near.dist < near.sample.width * 0.5 + 11) continue;
+      let tooCloseNode = false;
+      for (const n of WORLD_NODES) {
+        if (Math.hypot(px - n.x, pz - n.z) < n.deckRadius + 10) {
+          tooCloseNode = true;
+          break;
+        }
+      }
+      if (tooCloseNode) continue;
+
+      const py = roadGraph.getIntegratedTerrainHeight(px, pz);
+      if (py < -1.2) continue; // Don't place buildings underwater
+
+      this.placeRegionProp(group, region.id, px, py, pz, rand);
+    }
+
+    this.sectorsGroup.add(group);
+    const slot: SectorSlot = { key, sx, sz, group, built: true };
+    this.sectors.set(key, slot);
+    return slot;
+  }
+
+  private placeRegionProp(
+    group: THREE.Group,
+    region: RegionId,
+    x: number,
+    y: number,
+    z: number,
+    rand: () => number
+  ) {
+    if (region === 'lumiere_city') {
+      const w = 12 + rand() * 14;
+      const d = 12 + rand() * 14;
+      const h = 22 + rand() * 58;
+      const isGlass = rand() > 0.45;
+      const bldg = new THREE.Mesh(this.boxGeo, isGlass ? this.glassTowerMat : this.buildingMat);
+      bldg.scale.set(w, h, d);
+      bldg.position.set(x, y + h * 0.5, z);
+      bldg.castShadow = true;
+      group.add(bldg);
+
+      // Rooftop crown or podium detail for skyline variety
+      if (h > 48) {
+        const spire = new THREE.Mesh(this.cylGeo, this.steelMat);
+        spire.scale.set(0.35, 10, 0.35);
+        spire.position.set(x, y + h + 5, z);
+        group.add(spire);
+      }
+    } else if (region === 'silverstone_suburbs') {
+      if (rand() > 0.32) {
+        // Detached house with pitched roof
+        const w = 8 + rand() * 5;
+        const d = 7 + rand() * 5;
+        const h = 4.5 + rand() * 3.5;
+        const walls = new THREE.Mesh(this.boxGeo, this.houseWallMat);
+        walls.scale.set(w, h, d);
+        walls.position.set(x, y + h * 0.5, z);
+        walls.castShadow = true;
+        const roof = new THREE.Mesh(this.coneGeo, this.roofMat);
+        roof.scale.set(Math.max(w, d) * 1.15, 3.2, Math.max(w, d) * 1.15);
+        roof.rotation.y = Math.PI / 4;
+        roof.position.set(x, y + h + 1.5, z);
+        group.add(walls, roof);
+      } else {
+        this.addTree(group, x, y, z, 0.9 + rand() * 0.6, false);
+      }
+    } else if (region === 'alpine_frontier') {
+      if (rand() > 0.42) {
+        this.addTree(group, x, y, z, 1.0 + rand() * 0.7, true);
+      } else {
+        const rock = new THREE.Mesh(this.dodGeo, this.rockMat);
+        const s = 4 + rand() * 9;
+        rock.scale.set(s, s * 0.8, s);
+        rock.position.set(x, y + s * 0.3, z);
+        group.add(rock);
+      }
+    } else if (region === 'greenwild_forests') {
+      this.addTree(group, x, y, z, 1.1 + rand() * 0.85, rand() > 0.35);
+    } else if (region === 'azure_coast') {
+      if (rand() > 0.48) {
+        // Coastal villa
+        const w = 11 + rand() * 6;
+        const d = 9 + rand() * 5;
+        const h = 6 + rand() * 5;
+        const villa = new THREE.Mesh(this.boxGeo, this.houseWallMat);
+        villa.scale.set(w, h, d);
+        villa.position.set(x, y + h * 0.5, z);
+        group.add(villa);
+      } else {
+        // Palm tree
+        const trunk = new THREE.Mesh(this.cylGeo, this.woodMat);
+        trunk.scale.set(0.45, 7.5, 0.45);
+        trunk.position.set(x, y + 3.7, z);
+        const crown = new THREE.Mesh(this.dodGeo, this.leafMat);
+        crown.scale.set(3.8, 1.3, 3.8);
+        crown.position.set(x, y + 7.6, z);
+        group.add(trunk, crown);
+      }
+    } else if (region === 'desert_expanse') {
+      if (rand() > 0.52) {
+        // Red rock mesa
+        const r = 8 + rand() * 14;
+        const h = 10 + rand() * 20;
+        const mesa = new THREE.Mesh(this.cylGeo, this.roofMat);
+        mesa.scale.set(r, h, r);
+        mesa.position.set(x, y + h * 0.48, z);
+        group.add(mesa);
+      } else {
+        // Cactus
+        const c = new THREE.Mesh(this.cylGeo, this.pineMat);
+        c.scale.set(0.55, 3.8 + rand() * 2.2, 0.55);
+        c.position.set(x, y + 2, z);
+        group.add(c);
+      }
+    } else {
+      // Industrial Harbor: warehouses, cranes, shipping containers
+      if (rand() > 0.35) {
+        const w = 14 + rand() * 16;
+        const d = 10 + rand() * 12;
+        const h = 7 + rand() * 9;
+        const wh = new THREE.Mesh(this.boxGeo, rand() > 0.5 ? this.concreteMat : this.steelMat);
+        wh.scale.set(w, h, d);
+        wh.position.set(x, y + h * 0.5, z);
+        group.add(wh);
+      } else {
+        // Port crane tower
+        const mast = new THREE.Mesh(this.boxGeo, this.roofMat);
+        mast.scale.set(2.2, 26, 2.2);
+        mast.position.set(x, y + 13, z);
+        const boom = new THREE.Mesh(this.boxGeo, this.roofMat);
+        boom.scale.set(22, 1.8, 2.0);
+        boom.position.set(x + 7, y + 25, z);
+        group.add(mast, boom);
+      }
+    }
+  }
+
+  private addTree(
+    group: THREE.Group,
+    x: number,
+    y: number,
+    z: number,
+    scale: number,
+    pine: boolean
+  ) {
+    const trunk = new THREE.Mesh(this.cylGeo, this.woodMat);
+    trunk.scale.set(0.45 * scale, 2.8 * scale, 0.45 * scale);
+    trunk.position.set(x, y + 1.4 * scale, z);
+
+    const canopy = new THREE.Mesh(
+      pine ? this.coneGeo : this.dodGeo,
+      pine ? this.pineMat : this.leafMat
+    );
+    canopy.scale.set(3.2 * scale, (pine ? 6.4 : 4.2) * scale, 3.2 * scale);
+    canopy.position.set(x, y + (pine ? 5.2 : 4.1) * scale, z);
+    group.add(trunk, canopy);
+  }
+
+  public update(
+    playerX: number,
+    playerZ: number,
+    nightFactor: number,
+    isRaining: boolean,
+    destinationCoords: { x: number; y: number; z: number } | null
+  ) {
+    // 1. Update dynamic lighting/wetness across world materials
+    this.roadMat.roughness = isRaining ? 0.24 : 0.72;
+    this.roadMat.metalness = isRaining ? 0.45 : 0.14;
+    this.buildingMat.emissiveIntensity = 0.18 + nightFactor * 1.15;
+    this.glassTowerMat.emissiveIntensity = 0.2 + nightFactor * 0.85;
+    this.lampBulbMat.emissiveIntensity = 0.2 + nightFactor * 2.1;
+
+    // 2. Destination beacon pillar
+    if (destinationCoords) {
+      this.destBeaconMesh.visible = true;
+      this.destBeaconMesh.position.set(destinationCoords.x, destinationCoords.y + 32, destinationCoords.z);
+    } else {
+      this.destBeaconMesh.visible = false;
+    }
+
+    // 3. Sector-based world streaming around player
+    const psx = Math.round(playerX / SECTOR_SIZE);
+    const psz = Math.round(playerZ / SECTOR_SIZE);
+    const curKey = `${psx},${psz}`;
+    if (curKey === this.lastPlayerSectorKey) return;
+    this.lastPlayerSectorKey = curKey;
+
+    const neededKeys = new Set<string>();
+    for (let dx = -ACTIVE_RADIUS_SECTORS; dx <= ACTIVE_RADIUS_SECTORS; dx++) {
+      for (let dz = -ACTIVE_RADIUS_SECTORS; dz <= ACTIVE_RADIUS_SECTORS; dz++) {
+        const sx = psx + dx;
+        const sz = psz + dz;
+        const key = `${sx},${sz}`;
+        neededKeys.add(key);
+
+        let slot = this.sectors.get(key);
+        if (!slot) {
+          slot = this.createSector(sx, sz);
+        }
+        slot.group.visible = true;
+      }
+    }
+
+    for (const oldKey of this.activeSectorKeys) {
+      if (!neededKeys.has(oldKey)) {
+        const slot = this.sectors.get(oldKey);
+        if (slot) slot.group.visible = false;
+      }
+    }
+
+    this.activeSectorKeys = neededKeys;
+  }
+
+  public dispose() {
+    this.roadMat.dispose();
+    this.intersectionMat.dispose();
+    this.terrainMat.dispose();
+    this.buildingMat.dispose();
+    this.glassTowerMat.dispose();
+    this.concreteMat.dispose();
+    this.roofMat.dispose();
+    this.houseWallMat.dispose();
+    this.woodMat.dispose();
+    this.pineMat.dispose();
+    this.leafMat.dispose();
+    this.rockMat.dispose();
+    this.steelMat.dispose();
+    this.lampBulbMat.dispose();
+    this.oceanMat.dispose();
+    this.boxGeo.dispose();
+    this.cylGeo.dispose();
+    this.coneGeo.dispose();
+    this.dodGeo.dispose();
+  }
+}

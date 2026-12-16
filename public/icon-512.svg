@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="38%" r="55%">
+      <stop offset="0%" stop-color="#1e295e"/>
+      <stop offset="55%" stop-color="#080d1d"/>
+      <stop offset="100%" stop-color="#03050a"/>
+    </radialGradient>
+    <linearGradient id="crest" x1="80" y1="390" x2="432" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="55%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#e8d5b7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="8" y="8" width="496" height="496" rx="104" stroke="url(#crest)" stroke-opacity="0.32" stroke-width="4"/>
+  <path d="M92 332C168 214 344 214 420 332" stroke="url(#crest)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M150 374C204 298 308 298 362 374" stroke="#22d3ee" stroke-opacity="0.72" stroke-width="14" stroke-linecap="round"/>
+  <path d="M256 106L324 216L256 186L188 216L256 106Z" fill="url(#crest)"/>
+  <text x="256" y="446" text-anchor="middle" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="40" font-weight="700" letter-spacing="14">ÉCLARIVE</text>
+</svg>

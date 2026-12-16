@@ -1,0 +1,286 @@
+import React, { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { getVehicleById } from '../data/vehicles';
+import { getStudioEnvMap } from '../engine/ProceduralTextures';
+import {
+  buildPlayerVehicle,
+  PlayerVehicleRig,
+  tryLoadSuppliedVehicleGLB,
+} from '../engine/VehicleBuilder';
+import { RimStyle } from '../types/game';
+
+export type ShowroomCameraPreset = 'hero' | 'front' | 'side' | 'rear' | 'interior';
+
+interface GaragePreview3DProps {
+  carId: string;
+  colorHex: string;
+  rimStyle?: RimStyle;
+  cameraPreset?: ShowroomCameraPreset;
+  autoRotate?: boolean;
+}
+
+const PRESET_SPHERICAL: Record<
+  ShowroomCameraPreset,
+  { yaw: number; pitch: number; distMult: number; lookY: number }
+> = {
+  hero: { yaw: 0.65, pitch: 0.24, distMult: 1.0, lookY: 0.62 },
+  front: { yaw: 0.0, pitch: 0.16, distMult: 0.96, lookY: 0.58 },
+  side: { yaw: Math.PI / 2, pitch: 0.12, distMult: 1.04, lookY: 0.62 },
+  rear: { yaw: Math.PI, pitch: 0.18, distMult: 0.98, lookY: 0.64 },
+  interior: { yaw: 0.15, pitch: 0.08, distMult: 0.55, lookY: 0.92 },
+};
+
+export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
+  carId,
+  colorHex,
+  rimStyle,
+  cameraPreset = 'hero',
+  autoRotate = true,
+}) => {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const rigRef = useRef<PlayerVehicleRig | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const specRef = useRef(getVehicleById(carId));
+  const presetRef = useRef(cameraPreset);
+  const autoRotateRef = useRef(autoRotate);
+  const glbTokenRef = useRef(0);
+
+  const camCtrl = useRef({
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    yaw: PRESET_SPHERICAL.hero.yaw,
+    pitch: PRESET_SPHERICAL.hero.pitch,
+    zoom: 1.0,
+    targetYaw: PRESET_SPHERICAL.hero.yaw,
+    targetPitch: PRESET_SPHERICAL.hero.pitch,
+    targetZoom: 1.0,
+  });
+
+  useEffect(() => {
+    presetRef.current = cameraPreset;
+    const p = PRESET_SPHERICAL[cameraPreset];
+    camCtrl.current.targetYaw = p.yaw;
+    camCtrl.current.targetPitch = p.pitch;
+    camCtrl.current.targetZoom = p.distMult;
+  }, [cameraPreset]);
+
+  useEffect(() => {
+    autoRotateRef.current = autoRotate;
+  }, [autoRotate]);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(el.clientWidth, el.clientHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    el.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2('#080A0F', 0.022);
+    scene.environment = getStudioEnvMap(renderer);
+    sceneRef.current = scene;
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight),
+      0.1,
+      90
+    );
+
+    // Dramatic Luxury Architectural Showroom Lighting
+    scene.add(new THREE.HemisphereLight('#D4E0F5', '#0B0D14', 0.65));
+
+    const overheadKey = new THREE.SpotLight('#F4F3EF', 65, 36, Math.PI * 0.3, 0.5, 1.4);
+    overheadKey.position.set(2.5, 10.5, 4.2);
+    overheadKey.castShadow = true;
+    overheadKey.shadow.mapSize.set(1024, 1024);
+    scene.add(overheadKey);
+
+    const champagneRim = new THREE.DirectionalLight('#D4BC91', 1.65);
+    champagneRim.position.set(7, 4.5, -6);
+    scene.add(champagneRim);
+
+    const electricRim = new THREE.DirectionalLight('#6387FF', 1.45);
+    electricRim.position.set(-7, 3.8, -5);
+    scene.add(electricRim);
+
+    // Obsidian Architectural Gallery Floor + Titanium Columns + Glass Portal
+    const hallFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(34, 64),
+      new THREE.MeshStandardMaterial({ color: '#0A0D14', roughness: 0.22, metalness: 0.72 })
+    );
+    hallFloor.rotation.x = -Math.PI / 2;
+    hallFloor.position.y = -0.18;
+    hallFloor.receiveShadow = true;
+    scene.add(hallFloor);
+
+    const colMat = new THREE.MeshStandardMaterial({ color: '#1B202B', roughness: 0.35, metalness: 0.75 });
+    const lightPanelMat = new THREE.MeshBasicMaterial({ color: '#E8DFCF' });
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2 + 0.35;
+      const dist = 12.5;
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.75, 11, 0.75), colMat);
+      col.position.set(Math.cos(ang) * dist, 5.3, Math.sin(ang) * dist);
+      col.rotation.y = -ang;
+      scene.add(col);
+    }
+
+    // Overhead Architectural Diffuser Strips
+    for (const zOff of [-2.4, 2.4]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 0.55), lightPanelMat);
+      strip.position.set(0, 5.8, zOff);
+      scene.add(strip);
+    }
+
+    // Reflective Turntable Platform + Champagne Ring
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.25, 3.5, 0.18, 64),
+      new THREE.MeshStandardMaterial({ color: '#11151D', roughness: 0.18, metalness: 0.85 })
+    );
+    platform.position.y = -0.09;
+    platform.receiveShadow = true;
+    scene.add(platform);
+
+    const champagneRing = new THREE.Mesh(
+      new THREE.RingGeometry(3.16, 3.24, 64),
+      new THREE.MeshBasicMaterial({ color: '#D4BC91', side: THREE.DoubleSide })
+    );
+    champagneRing.rotation.x = -Math.PI / 2;
+    champagneRing.position.y = 0.008;
+    scene.add(champagneRing);
+
+    const innerRing = new THREE.Mesh(
+      new THREE.RingGeometry(2.84, 2.88, 64),
+      new THREE.MeshBasicMaterial({ color: '#6387FF', transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+    );
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.008;
+    scene.add(innerRing);
+
+    const onResize = () => {
+      if (!el) return;
+      camera.aspect = Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight);
+      camera.updateProjectionMatrix();
+      renderer.setSize(el.clientWidth, el.clientHeight);
+    };
+    window.addEventListener('resize', onResize);
+
+    let raf = 0;
+    let last = performance.now();
+    const animate = (now: number) => {
+      raf = requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+
+      const c = camCtrl.current;
+      if (autoRotateRef.current && !c.dragging && presetRef.current === 'hero') {
+        c.targetYaw += dt * 0.28;
+      }
+
+      c.yaw = THREE.MathUtils.lerp(c.yaw, c.targetYaw, Math.min(1, dt * 8));
+      c.pitch = THREE.MathUtils.lerp(c.pitch, c.targetPitch, Math.min(1, dt * 8));
+      c.zoom = THREE.MathUtils.lerp(c.zoom, c.targetZoom, Math.min(1, dt * 8));
+
+      const spec = specRef.current;
+      const baseDist = spec.kind === 'motorcycle' ? 3.55 : 6.1;
+      const r = baseDist * c.zoom;
+      const pCfg = PRESET_SPHERICAL[presetRef.current];
+
+      if (presetRef.current === 'interior' && rigRef.current) {
+        const anchor = rigRef.current.cockpitCameraAnchor;
+        camera.position.set(anchor.x, anchor.y + 0.08, anchor.z + 0.28);
+        camera.lookAt(anchor.x * 0.3, anchor.y - 0.12, -2.5);
+      } else {
+        camera.position.set(
+          Math.sin(c.yaw) * Math.cos(c.pitch) * r,
+          Math.max(0.45, Math.sin(c.pitch) * r + 0.55),
+          Math.cos(c.yaw) * Math.cos(c.pitch) * r
+        );
+        camera.lookAt(0, spec.kind === 'motorcycle' ? 0.65 : pCfg.lookY, 0);
+      }
+
+      if (rigRef.current) {
+        rigRef.current.setLightsIntensity(0.85, false);
+      }
+      renderer.render(scene, camera);
+    };
+    raf = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+      renderer.dispose();
+      if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
+    };
+  }, []);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const spec = getVehicleById(carId);
+    specRef.current = spec;
+
+    if (rigRef.current) {
+      scene.remove(rigRef.current.root);
+    }
+    const rig = buildPlayerVehicle(spec, colorHex, rimStyle ?? spec.defaultRim);
+    scene.add(rig.root);
+    rigRef.current = rig;
+
+    if (spec.modelAsset) {
+      const token = ++glbTokenRef.current;
+      tryLoadSuppliedVehicleGLB(spec).then((glbRig) => {
+        if (token !== glbTokenRef.current || !glbRig || !sceneRef.current) return;
+        if (rigRef.current) sceneRef.current.remove(rigRef.current.root);
+        sceneRef.current.add(glbRig.root);
+        rigRef.current = glbRig;
+      });
+    }
+  }, [carId, colorHex, rimStyle]);
+
+  return (
+    <div
+      ref={hostRef}
+      onPointerDown={(e) => {
+        camCtrl.current.dragging = true;
+        camCtrl.current.lastX = e.clientX;
+        camCtrl.current.lastY = e.clientY;
+      }}
+      onPointerMove={(e) => {
+        if (!camCtrl.current.dragging) return;
+        const dx = e.clientX - camCtrl.current.lastX;
+        const dy = e.clientY - camCtrl.current.lastY;
+        camCtrl.current.lastX = e.clientX;
+        camCtrl.current.lastY = e.clientY;
+        camCtrl.current.targetYaw -= dx * 0.008;
+        camCtrl.current.targetPitch = THREE.MathUtils.clamp(
+          camCtrl.current.targetPitch + dy * 0.005,
+          0.04,
+          0.85
+        );
+      }}
+      onPointerUp={() => {
+        camCtrl.current.dragging = false;
+      }}
+      onPointerLeave={() => {
+        camCtrl.current.dragging = false;
+      }}
+      onWheel={(e) => {
+        camCtrl.current.targetZoom = THREE.MathUtils.clamp(
+          camCtrl.current.targetZoom + e.deltaY * 0.0008,
+          0.62,
+          1.65
+        );
+      }}
+      title="Drag to orbit 360° • Scroll to zoom"
+      style={{ width: '100%', height: '100%', cursor: 'grab', touchAction: 'none' }}
+    />
+  );
+};

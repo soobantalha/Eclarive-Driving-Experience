@@ -1,0 +1,501 @@
+:root {
+  --ec-obsidian: #080A0F;
+  --ec-carbon: #11151D;
+  --ec-graphite: #1B202B;
+  --ec-titanium: #AEB7C5;
+  --ec-pearl: #F4F3EF;
+  --ec-blue: #6387FF;
+  --ec-violet: #9271E8;
+  --ec-cyan: #8CE4EC;
+  --ec-champagne: #D4BC91;
+  --ec-emerald: #2DD4A8;
+  --ec-crimson: #E54865;
+
+  --surface-glass: rgba(17, 21, 29, 0.78);
+  --surface-glass-deep: rgba(8, 10, 15, 0.9);
+  --border-hairline: rgba(174, 183, 197, 0.14);
+  --border-champagne: rgba(212, 188, 145, 0.34);
+  --border-electric: rgba(99, 135, 255, 0.34);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--ec-obsidian);
+  color: var(--ec-pearl);
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+.font-ui {
+  font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.font-editorial {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural Obsidian + Midnight Indigo Mesh */
+.ec-mesh-bg {
+  background:
+    radial-gradient(ellipse 68% 48% at 14% 8%, rgba(99, 135, 255, 0.14), transparent 62%),
+    radial-gradient(ellipse 58% 44% at 86% 18%, rgba(146, 113, 232, 0.11), transparent 60%),
+    radial-gradient(ellipse 50% 42% at 52% 90%, rgba(212, 188, 145, 0.06), transparent 65%),
+    linear-gradient(180deg, #080A0F 0%, #0D1119 48%, #080A0F 100%);
+}
+
+.ec-gradient-text {
+  background: linear-gradient(120deg, #F4F3EF 18%, #D4BC91 58%, #8CE4EC 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ec-champagne-text {
+  background: linear-gradient(120deg, #F4F3EF 10%, #D4BC91 65%, #AEB7C5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ec-electric-text {
+  background: linear-gradient(125deg, #F4F3EF 15%, #8CE4EC 55%, #6387FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Luxury Architectural Glass Surfaces */
+.glass-panel {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-hairline);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(244, 243, 239, 0.06);
+}
+
+.glass-panel-aurora {
+  background: linear-gradient(155deg, rgba(27, 32, 43, 0.86), rgba(10, 13, 20, 0.92));
+  border: 1px solid var(--border-champagne);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.65),
+    0 0 42px rgba(99, 135, 255, 0.07),
+    inset 0 1px 0 rgba(212, 188, 145, 0.14);
+}
+
+/* Primary Luxury CTA (Champagne Metallic) */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #D4BC91 0%, #EFE2C8 52%, #B99B6B 100%);
+  color: #080A0F;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 1px solid rgba(244, 243, 239, 0.32);
+  cursor: pointer;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, filter 0.2s ease;
+  box-shadow: 0 12px 32px rgba(212, 188, 145, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.65s ease;
+  pointer-events: none;
+}
+
+.btn-primary:hover:not(:disabled)::after {
+  left: 140%;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 44px rgba(212, 188, 145, 0.34);
+  filter: brightness(1.04);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.99);
+}
+
+.btn-primary:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-electric {
+  background: linear-gradient(135deg, #6387FF 0%, #9271E8 55%, #8CE4EC 100%);
+  color: #080A0F;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+  box-shadow: 0 10px 28px rgba(99, 135, 255, 0.28);
+}
+
+.btn-electric:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 38px rgba(99, 135, 255, 0.42);
+}
+
+.btn-electric:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: rgba(27, 32, 43, 0.72);
+  color: var(--ec-pearl);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  border: 1px solid rgba(174, 183, 197, 0.2);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background 0.2s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: rgba(212, 188, 145, 0.55);
+  background: rgba(27, 32, 43, 0.94);
+  transform: translateY(-1.5px);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.btn-champagne {
+  background: linear-gradient(135deg, #D4BC91 0%, #E7D5B3 55%, #B89A67 100%);
+  color: #080A0F;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(212, 188, 145, 0.24);
+  transition: transform 0.22s ease, filter 0.2s ease;
+}
+
+.btn-champagne:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.btn-champagne:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+/* 4D Dimensional Depth & Animated Light Sweep */
+.perspective-card {
+  transform-style: preserve-3d;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.38s ease;
+}
+
+.perspective-card:hover {
+  transform: perspective(1100px) rotateX(2deg) rotateY(-2deg) translateY(-4px);
+  border-color: rgba(212, 188, 145, 0.36);
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.66), 0 0 38px rgba(99, 135, 255, 0.14);
+}
+
+@keyframes lightSweep {
+  0% {
+    transform: translateX(-110%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.ec-light-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.ec-light-sweep::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(212, 188, 145, 0.08), transparent);
+  animation: lightSweep 9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Scroll Reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Custom Scrollbar */
+.custom-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 188, 145, 0.35) rgba(255, 255, 255, 0.03);
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 188, 145, 0.35);
+  border-radius: 999px;
+}
+
+/* Speed lines radial burst */
+@keyframes speedPulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.025);
+  }
+}
+
+.speed-lines-overlay {
+  pointer-events: none;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(140, 228, 236, 0) 0deg 8deg,
+    rgba(140, 228, 236, 0.11) 8.3deg 8.7deg,
+    rgba(140, 228, 236, 0) 9deg 16deg
+  );
+  mask-image: radial-gradient(circle at center, transparent 44%, black 84%);
+  -webkit-mask-image: radial-gradient(circle at center, transparent 44%, black 84%);
+  animation: speedPulse 0.48s ease-in-out infinite;
+}
+
+@keyframes popFade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+}
+
+.near-miss-pop {
+  animation: popFade 1.5s ease-out forwards;
+}
+
+/* Range Slider */
+input[type='range'].vx-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  background: rgba(174, 183, 197, 0.18);
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type='range'].vx-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--ec-champagne);
+  box-shadow: 0 0 12px rgba(212, 188, 145, 0.6);
+  cursor: pointer;
+}
+
+/* Safe area mobile helpers */
+.safe-pad {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* ===================================================================
+   AAA RACING GAME GUI PRIMITIVES (Chamfered, Skewed, Carbon, Pedals)
+   =================================================================== */
+.game-carbon-pattern {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+}
+
+.game-chamfer {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+.game-hud-pod {
+  background: linear-gradient(145deg, rgba(17, 21, 29, 0.88), rgba(8, 10, 15, 0.94));
+  border: 1px solid rgba(174, 183, 197, 0.2);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+.game-skew-btn {
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  background: linear-gradient(160deg, rgba(27, 32, 43, 0.9), rgba(12, 15, 22, 0.95));
+  border: 1px solid rgba(174, 183, 197, 0.25);
+  color: #F4F3EF;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.16s ease, border-color 0.16s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+.game-skew-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px) scale(1.015);
+  border-color: #D4BC91;
+  filter: brightness(1.1);
+}
+
+.game-skew-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.game-skew-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.game-skew-btn-gold {
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  background: linear-gradient(135deg, #D4BC91 0%, #F1E4CA 48%, #B89352 100%);
+  border: none;
+  color: #080A0F;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.18s ease;
+  box-shadow: 0 12px 32px rgba(212, 188, 145, 0.34), inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.game-skew-btn-gold:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 40px rgba(212, 188, 145, 0.5);
+  filter: brightness(1.06);
+}
+
+.game-skew-btn-gold:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.game-skew-btn-blue {
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  background: linear-gradient(135deg, #6387FF 0%, #8CE4EC 100%);
+  border: none;
+  color: #080A0F;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
+  box-shadow: 0 10px 26px rgba(99, 135, 255, 0.32);
+}
+
+.game-skew-btn-blue:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.08);
+}
+
+.pedal-metal {
+  background:
+    radial-gradient(rgba(8, 10, 15, 0.72) 2.5px, transparent 3px) 0 0 / 11px 11px,
+    linear-gradient(180deg, #CFD6E0 0%, #7C8798 48%, #47505E 100%);
+  border: 2px solid rgba(244, 243, 239, 0.45);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    0 8px 22px rgba(0, 0, 0, 0.65);
+  transition: transform 0.08s ease, filter 0.08s ease;
+}
+
+.pedal-metal:active,
+.pedal-metal.is-pressed {
+  transform: scale(0.94) translateY(2px);
+  filter: brightness(1.12);
+}
+
+/* Accessibility: Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .speed-lines-overlay,
+  .ec-light-sweep::before,
+  .near-miss-pop {
+    animation: none !important;
+  }
+  .perspective-card:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover {
+    transform: none;
+  }
+}

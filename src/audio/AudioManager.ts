@@ -32,10 +32,15 @@ class EclariveAudioManager {
   private initialized = false;
   private lastGear = 1;
 
-  private settings: Pick<GameSettings, 'masterVolume' | 'musicVolume' | 'sfxVolume' | 'muted'> = {
+  private settings: Pick<
+    GameSettings,
+    'masterVolume' | 'musicVolume' | 'sfxVolume' | 'engineVolume' | 'ambientVolume' | 'muted'
+  > = {
     masterVolume: 0.75,
     musicVolume: 0.42,
     sfxVolume: 0.85,
+    engineVolume: 0.85,
+    ambientVolume: 0.7,
     muted: false,
   };
 
@@ -67,7 +72,10 @@ class EclariveAudioManager {
   }
 
   public syncSettings(
-    settings: Pick<GameSettings, 'masterVolume' | 'musicVolume' | 'sfxVolume' | 'muted'>
+    settings: Pick<
+      GameSettings,
+      'masterVolume' | 'musicVolume' | 'sfxVolume' | 'engineVolume' | 'ambientVolume' | 'muted'
+    >
   ) {
     this.settings = { ...settings };
     this.applyVolumes();
@@ -319,7 +327,9 @@ class EclariveAudioManager {
       this.engineSubOsc.frequency.setTargetAtTime(baseHz * 0.5, now, 0.04);
       const cutoff = cutoffBase + rpmRatio * 980 + throttle * 460;
       this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
-      const gain = (isElectric || soundProfile === 'ev' ? 0.05 : 0.1) + throttle * 0.075 + (nitroActive ? 0.04 : 0);
+      const gain =
+        ((isElectric || soundProfile === 'ev' ? 0.05 : 0.1) + throttle * 0.075 + (nitroActive ? 0.04 : 0)) *
+        (this.settings.engineVolume ?? 0.85);
       this.engineGain.gain.setTargetAtTime(gain, now, 0.05);
     }
 
@@ -342,7 +352,7 @@ class EclariveAudioManager {
     }
 
     if (this.windGain && this.windFilter) {
-      const wGain = Math.min(0.14, speedRatio * 0.11);
+      const wGain = Math.min(0.14, speedRatio * 0.11) * (this.settings.ambientVolume ?? 0.7);
       this.windGain.gain.setTargetAtTime(wGain, now, 0.08);
       this.windFilter.frequency.setTargetAtTime(240 + speedRatio * 900, now, 0.08);
     }

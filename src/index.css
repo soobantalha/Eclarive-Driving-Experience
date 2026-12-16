@@ -489,6 +489,50 @@ input[type='range'].vx-slider::-webkit-slider-thumb {
   }
 }
 
+/* Dedicated Short-Height Mobile Landscape System (iPhone Safari ~310px-450px tall) */
+.ec-modal-scroll {
+  max-height: 92vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .ec-landscape-compact-pad {
+    padding: 8px 14px !important;
+  }
+  .ec-landscape-hide {
+    display: none !important;
+  }
+  .ec-landscape-top-row {
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+  }
+  .ec-landscape-rail {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(150px, 1fr)) !important;
+    gap: 5px !important;
+    width: auto !important;
+    max-width: 390px !important;
+  }
+  .ec-landscape-rail-btn {
+    padding: 5px 10px !important;
+  }
+  .ec-landscape-rail-sub {
+    display: none !important;
+  }
+  .ec-hud-short-tacho {
+    transform: scale(0.76);
+    transform-origin: bottom right;
+  }
+  .ec-hud-short-vitals {
+    transform: scale(0.84);
+    transform-origin: bottom left;
+  }
+  .ec-results-short-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+}
+
 /* ===================================================================
    AAA CONSOLE-RACING UI SYSTEM & 8D DIMENSIONAL LANDING PRIMITIVES
    =================================================================== */

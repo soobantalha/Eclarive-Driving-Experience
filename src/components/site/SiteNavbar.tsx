@@ -128,29 +128,30 @@ export const SiteNavbar: React.FC = () => {
           </div>
 
           <button
-            className="btn-primary ec-nav-cta"
+            className="aaa-btn-crimson ec-nav-cta"
             onClick={() => go('/play')}
             style={{
               padding: '9px 18px',
-              borderRadius: 9,
-              fontSize: 12,
+              minHeight: 38,
+              fontSize: 11.5,
               display: 'inline-flex',
               alignItems: 'center',
               gap: 7,
               whiteSpace: 'nowrap',
             }}
           >
-            <Play size={13} fill="#080A0F" />
+            <Play size={13} fill="#ffffff" />
             PLAY NOW
           </button>
 
           <button
-            className="btn-secondary ec-mobile-toggle"
+            className="aaa-btn-slate ec-mobile-toggle"
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle Menu"
             style={{
-              padding: 8,
-              borderRadius: 9,
+              width: 40,
+              height: 38,
+              padding: 0,
               display: 'none',
               alignItems: 'center',
               justifyContent: 'center',
@@ -192,13 +193,36 @@ export const SiteNavbar: React.FC = () => {
               {item.label}
             </a>
           ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 4 }}>
+            {(
+              [
+                { label: 'CAREER', screen: 'career' as const },
+                { label: 'GARAGE', screen: 'garage' as const },
+                { label: 'MODES', screen: 'modes' as const },
+                { label: 'SETTINGS', screen: 'settings' as const },
+              ]
+            ).map((btn) => (
+              <button
+                key={btn.screen}
+                type="button"
+                className="aaa-btn-slate font-display"
+                onClick={() => {
+                  useGameStore.getState().setScreen(btn.screen);
+                  go('/play');
+                }}
+                style={{ minHeight: 38, fontSize: 11, letterSpacing: '0.12em' }}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
           <button
-            className="btn-primary"
+            className="aaa-btn-crimson"
             onClick={() => go('/play')}
             style={{
-              marginTop: 6,
+              marginTop: 4,
               padding: '12px 18px',
-              borderRadius: 10,
+              minHeight: 46,
               fontSize: 13.5,
               display: 'flex',
               alignItems: 'center',
@@ -206,7 +230,7 @@ export const SiteNavbar: React.FC = () => {
               gap: 8,
             }}
           >
-            <Play size={15} fill="#080A0F" />
+            <Play size={15} fill="#ffffff" />
             ENTER THE EXPERIENCE
           </button>
         </div>

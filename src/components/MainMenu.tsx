@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   BarChart3,
@@ -23,7 +23,11 @@ import { audioManager } from '../audio/AudioManager';
 import { getModeConfig } from '../data/modes';
 import { getVehicleById } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
-import { enterLandscapeFullscreen, exitLandscapeFullscreen } from '../utils/mobileOrientation';
+import {
+  enterLandscapeFullscreen,
+  exitLandscapeFullscreen,
+  isDeviceLandscape,
+} from '../utils/mobileOrientation';
 
 export const MainMenu: React.FC = () => {
   const {
@@ -36,12 +40,29 @@ export const MainMenu: React.FC = () => {
     startCareerLevel,
     updateSettings,
     setCreditsOpen,
+    setOrientationModal,
     navigate,
   } = useGameStore();
 
   const [isFullscreen, setIsFullscreen] = useState(
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
+  const [isLandscape, setIsLandscape] = useState(isDeviceLandscape());
+
+  useEffect(() => {
+    const sync = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsLandscape(isDeviceLandscape());
+    };
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+    document.addEventListener('fullscreenchange', sync);
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+      document.removeEventListener('fullscreenchange', sync);
+    };
+  }, []);
 
   const vehicle = getVehicleById(save.selectedCarId);
   const modeCfg = getModeConfig(selectedMode);
@@ -72,10 +93,19 @@ export const MainMenu: React.FC = () => {
   };
 
   const toggleFullscreenLandscape = async () => {
+    audioManager.unlock();
     audioManager.playUiClick(700);
     if (!document.fullscreenElement) {
       const res = await enterLandscapeFullscreen();
       setIsFullscreen(res.fullscreen);
+      if (!res.locked && !res.fullscreen) {
+        setOrientationModal(
+          true,
+          res.isLandscapeNow
+            ? 'Landscape view is active via your device orientation. This browser does not allow forced fullscreen locking from JavaScript.'
+            : 'This browser restricts JavaScript orientation locking (e.g., iOS Safari). Rotate your phone sideways with Portrait Lock off to enter full-width landscape view.'
+        );
+      }
     } else {
       await exitLandscapeFullscreen();
       setIsFullscreen(false);
@@ -85,8 +115,8 @@ export const MainMenu: React.FC = () => {
   const railItems = [
     {
       label: save.totalRuns > 0 ? 'CONTINUE' : 'PLAY NOW',
-      sub: selectedMode === 'career' ? `CHAPTER STAGE ${String(activeLevelId).padStart(2, '0')}` : modeCfg.name,
-      icon: <Play size={15} fill="#ffffff" />,
+      sub: selectedMode === 'career' ? `STAGE ${String(activeLevelId).padStart(2, '0')}` : modeCfg.name,
+      icon: <Play size={14} fill="#ffffff" />,
       active: true,
       accent: '#FF2A6D',
       onClick: handlePrimaryStart,
@@ -94,7 +124,7 @@ export const MainMenu: React.FC = () => {
     {
       label: 'CAREER',
       sub: `${save.completedLevels.length}/25 STAGES`,
-      icon: <Flag size={15} color="#D4BC91" />,
+      icon: <Flag size={14} color="#D4BC91" />,
       active: false,
       accent: '#D4BC91',
       onClick: () => setScreen('career'),
@@ -102,15 +132,15 @@ export const MainMenu: React.FC = () => {
     {
       label: 'QUICK DRIVE',
       sub: 'MODES & ROUTES',
-      icon: <Compass size={15} color="#00E5FF" />,
+      icon: <Compass size={14} color="#00E5FF" />,
       active: false,
       accent: '#00E5FF',
       onClick: () => setScreen('modes'),
     },
     {
-      label: '3D GARAGE',
-      sub: 'SHOWROOM & TUNING',
-      icon: <Sparkles size={15} color="#8CE4EC" />,
+      label: 'GARAGE',
+      sub: '3D SHOWROOM',
+      icon: <Sparkles size={14} color="#8CE4EC" />,
       active: false,
       accent: '#8CE4EC',
       onClick: () => {
@@ -121,7 +151,7 @@ export const MainMenu: React.FC = () => {
     {
       label: 'COLLECTION',
       sub: '12 CARS • 7 BIKES',
-      icon: <Layers size={15} color="#9271E8" />,
+      icon: <Layers size={14} color="#9271E8" />,
       active: false,
       accent: '#9271E8',
       onClick: () => {
@@ -132,7 +162,7 @@ export const MainMenu: React.FC = () => {
     {
       label: 'CHALLENGES',
       sub: `${save.unlockedAchievements.length} ACHIEVEMENTS`,
-      icon: <Award size={15} color="#F59E0B" />,
+      icon: <Award size={14} color="#F59E0B" />,
       active: false,
       accent: '#F59E0B',
       onClick: () => setScreen('challenges'),
@@ -140,24 +170,24 @@ export const MainMenu: React.FC = () => {
     {
       label: 'STATISTICS',
       sub: `${save.bestDistance.toLocaleString()}M BEST`,
-      icon: <BarChart3 size={15} color="#10B981" />,
+      icon: <BarChart3 size={14} color="#10B981" />,
       active: false,
       accent: '#10B981',
       onClick: () => setScreen('statistics'),
     },
     {
-      label: 'CONTROLS',
-      sub: 'KEYS • TOUCH • PAD',
-      icon: <Gamepad2 size={15} color="#AEB7C5" />,
+      label: 'SETTINGS',
+      sub: 'GRAPHICS • AUDIO • PAD',
+      icon: <Gamepad2 size={14} color="#AEB7C5" />,
       active: false,
       accent: '#AEB7C5',
-      onClick: () => setScreen('howtoplay'),
+      onClick: () => setScreen('settings'),
     },
   ];
 
   return (
     <div
-      className="safe-pad"
+      className="safe-pad ec-landscape-compact-pad"
       style={{
         position: 'fixed',
         inset: 0,
@@ -171,55 +201,56 @@ export const MainMenu: React.FC = () => {
         overflow: 'hidden',
       }}
     >
-      {/* TOP AAA CONSOLE HEADER BAR */}
+      {/* TOP CONSOLE BAR */}
       <div
+        className="ec-landscape-top-row"
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 10,
+          gap: 8,
           flexWrap: 'wrap',
         }}
       >
-        {/* Driver Profile Badge + XP Bar + Credits */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <div
             className="aaa-frame game-carbon-pattern"
             style={{
-              padding: '7px 16px 7px 9px',
+              padding: '5px 12px 5px 7px',
               display: 'flex',
               alignItems: 'center',
-              gap: 11,
-              minWidth: 204,
+              gap: 9,
+              minWidth: 165,
             }}
           >
             <div
               style={{
-                width: 38,
-                height: 38,
+                width: 32,
+                height: 32,
                 background: 'linear-gradient(135deg, #FF2A6D, #00E5FF)',
-                clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)',
+                clipPath: 'polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#ffffff',
                 fontWeight: 800,
-                fontSize: 16,
+                fontSize: 14,
+                flexShrink: 0,
               }}
               className="font-display"
             >
               {driverName.slice(0, 1).toUpperCase()}
             </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
-                <span className="font-display" style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: '0.06em' }}>
+            <div style={{ flex: 1, minWidth: 90 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                <span className="font-display" style={{ fontSize: 12, fontWeight: 700, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {driverName.toUpperCase()}
                 </span>
-                <span className="font-display" style={{ fontSize: 10.5, color: '#F59E0B', fontWeight: 700 }}>
+                <span className="font-display" style={{ fontSize: 10, color: '#F59E0B', fontWeight: 700 }}>
                   LV.{save.playerLevel}
                 </span>
               </div>
-              <div style={{ height: 5, background: 'rgba(255,255,255,0.12)', marginTop: 4, overflow: 'hidden' }}>
+              <div style={{ height: 4, background: 'rgba(255,255,255,0.12)', marginTop: 3 }}>
                 <div style={{ width: `${xpProgress}%`, height: '100%', background: 'linear-gradient(90deg, #FF2A6D, #00E5FF)' }} />
               </div>
             </div>
@@ -227,45 +258,46 @@ export const MainMenu: React.FC = () => {
 
           <div
             className="aaa-frame"
-            style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8 }}
+            style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
           >
-            <Coins size={16} color="#F59E0B" />
-            <span className="font-display tabular-nums" style={{ fontSize: 15, fontWeight: 800 }}>
-              {save.credits.toLocaleString()} <span style={{ color: '#D4BC91', fontSize: 11 }}>VC</span>
+            <Coins size={14} color="#F59E0B" />
+            <span className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800 }}>
+              {save.credits.toLocaleString()} <span style={{ color: '#D4BC91', fontSize: 10 }}>VC</span>
             </span>
           </div>
         </div>
 
-        {/* Center Crest */}
+        {/* Center Crest (hidden in tight phone landscape to prevent wrapping) */}
         <div
-          className="aaa-frame ec-hide-narrow"
-          style={{ padding: '7px 18px', display: 'flex', alignItems: 'center', gap: 10 }}
+          className="aaa-frame ec-hide-narrow ec-landscape-hide"
+          style={{ padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 8 }}
         >
-          <span className="font-display ec-champagne-text" style={{ fontSize: 15, fontWeight: 800, letterSpacing: '0.22em' }}>
+          <span className="font-display ec-champagne-text" style={{ fontSize: 14, fontWeight: 800, letterSpacing: '0.2em' }}>
             ÉCLARIVE
           </span>
           <span style={{ fontSize: 10, color: '#FF2A6D', fontWeight: 800 }}>V1.0</span>
         </div>
 
-        {/* Right Utility Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+        {/* Right Action Strip */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <button
             className="aaa-btn-cyan"
             onClick={toggleFullscreenLandscape}
-            title="Fullscreen / Landscape Mode"
-            style={{ padding: '8px 13px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            title={isLandscape ? 'Fullscreen / Display Mode' : 'Enter Landscape Mode'}
+            aria-label="Landscape"
+            style={{ padding: '7px 11px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
-            {isFullscreen ? <Minimize2 size={14} color="#00E5FF" /> : <Maximize2 size={14} color="#D4BC91" />}
-            LANDSCAPE
+            {isFullscreen ? <Minimize2 size={13} color="#00E5FF" /> : <Maximize2 size={13} color="#D4BC91" />}
+            <span>LANDSCAPE</span>
           </button>
 
           <button
             className="aaa-btn-cyan"
             onClick={() => act(() => navigate('/'))}
-            style={{ padding: '8px 13px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: '7px 11px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
-            <Globe size={14} color="#00E5FF" />
-            BRAND SITE
+            <Globe size={13} color="#00E5FF" />
+            <span className="ec-landscape-hide">BRAND SITE</span>
           </button>
 
           <button
@@ -275,9 +307,10 @@ export const MainMenu: React.FC = () => {
               updateSettings({ muted: !save.settings.muted });
             }}
             aria-label="Toggle Sound"
-            style={{ padding: '8px 11px', display: 'inline-flex', alignItems: 'center' }}
+            title="Toggle Sound"
+            style={{ padding: '7px 10px', display: 'inline-flex', alignItems: 'center' }}
           >
-            {save.settings.muted ? <VolumeX size={15} color="#FF2A6D" /> : <Volume2 size={15} color="#D4BC91" />}
+            {save.settings.muted ? <VolumeX size={14} color="#FF2A6D" /> : <Volume2 size={14} color="#D4BC91" />}
           </button>
 
           <button
@@ -285,24 +318,24 @@ export const MainMenu: React.FC = () => {
             onClick={() => act(() => setScreen('settings'))}
             aria-label="Settings"
             title="Settings"
-            style={{ padding: '8px 11px', display: 'inline-flex', alignItems: 'center' }}
+            style={{ padding: '7px 10px', display: 'inline-flex', alignItems: 'center' }}
           >
-            <Settings size={15} color="#00E5FF" />
+            <Settings size={14} color="#00E5FF" />
           </button>
 
           <button
             className="aaa-btn-cyan"
             onClick={() => act(() => setCreditsOpen(true))}
-            aria-label="Credits"
-            title="About & Credits"
-            style={{ padding: '8px 11px', display: 'inline-flex', alignItems: 'center' }}
+            aria-label="Information"
+            title="Developer Information & Credits"
+            style={{ padding: '7px 10px', display: 'inline-flex', alignItems: 'center' }}
           >
-            <Info size={15} color="#D4BC91" />
+            <Info size={14} color="#D4BC91" />
           </button>
         </div>
       </div>
 
-      {/* MIDDLE: LEFT ILLUMINATED RAIL + RIGHT ACTIVE VEHICLE CALLOUT */}
+      {/* MIDDLE: LEFT NAVIGATION RAIL (2-column grid in short phone landscape!) + RIGHT ACTIVE MACHINE */}
       <div
         style={{
           flex: 1,
@@ -310,17 +343,17 @@ export const MainMenu: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 16,
-          padding: '8px 0',
+          gap: 14,
+          padding: '6px 0',
         }}
       >
         <div
-          className="custom-scroll"
+          className="custom-scroll ec-landscape-rail"
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 6,
-            width: 'clamp(198px, 24vw, 248px)',
+            gap: 5,
+            width: 'clamp(195px, 24vw, 245px)',
             maxHeight: '100%',
             paddingRight: 4,
           }}
@@ -328,27 +361,28 @@ export const MainMenu: React.FC = () => {
           {railItems.map((item) => (
             <button
               key={item.label}
-              className={`aaa-nav-rail-btn ${item.active ? 'is-active' : ''}`}
+              className={`aaa-nav-rail-btn ec-landscape-rail-btn ${item.active ? 'is-active' : ''}`}
               onClick={item.active ? item.onClick : () => act(item.onClick)}
               style={{
-                padding: '9px 14px',
+                padding: '8px 14px',
                 textAlign: 'left',
                 borderLeft: item.active ? undefined : `3px solid ${item.accent}`,
                 display: 'flex',
                 alignItems: 'center',
-                gap: 11,
+                gap: 10,
               }}
             >
               {item.icon}
               <div>
-                <div className="font-display" style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.15 }}>
+                <div className="font-display" style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.15 }}>
                   {item.label}
                 </div>
                 <div
+                  className="ec-landscape-rail-sub"
                   style={{
                     fontSize: 9.5,
                     color: item.active ? 'rgba(255,255,255,0.85)' : item.accent,
-                    letterSpacing: '0.12em',
+                    letterSpacing: '0.1em',
                     marginTop: 2,
                   }}
                 >
@@ -359,26 +393,26 @@ export const MainMenu: React.FC = () => {
           ))}
         </div>
 
-        {/* Right Floating Machine Badge */}
+        {/* Right Machine Badge (Visible Desktop + Landscape!) */}
         <div
           className="aaa-frame ec-hide-narrow"
           style={{
-            padding: '15px 18px',
-            maxWidth: 286,
+            padding: '12px 16px',
+            maxWidth: 265,
             textAlign: 'right',
             borderRight: '3px solid #FF2A6D',
           }}
         >
-          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#00E5FF' }}>
+          <div className="font-display" style={{ fontSize: 9.5, letterSpacing: '0.18em', color: '#00E5FF' }}>
             ACTIVE MACHINE • CLASS {vehicle.performanceClass}
           </div>
-          <div className="font-display" style={{ fontSize: 21, fontWeight: 800, marginTop: 2 }}>
+          <div className="font-display" style={{ fontSize: 19, fontWeight: 800, marginTop: 2 }}>
             {vehicle.name.toUpperCase()}
           </div>
-          <div style={{ fontSize: 11.5, color: '#AEB7C5', marginBottom: 12 }}>
+          <div className="ec-landscape-hide" style={{ fontSize: 11, color: '#AEB7C5', marginBottom: 10 }}>
             {vehicle.categoryLabel} • {vehicle.stats.massKg} KG
           </div>
-          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 6 }}>
             <button
               className="aaa-btn-cyan"
               onClick={() =>
@@ -387,7 +421,7 @@ export const MainMenu: React.FC = () => {
                   setScreen('garage');
                 })
               }
-              style={{ padding: '7px 12px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              style={{ padding: '6px 10px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
               <Car size={12} color="#00E5FF" /> CARS (12)
             </button>
@@ -399,7 +433,7 @@ export const MainMenu: React.FC = () => {
                   setScreen('garage');
                 })
               }
-              style={{ padding: '7px 12px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              style={{ padding: '6px 10px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
               <Bike size={12} color="#FF2A6D" /> BIKES (7)
             </button>
@@ -411,9 +445,9 @@ export const MainMenu: React.FC = () => {
       <div
         style={{
           display: 'flex',
-          alignItems: 'flex-end',
+          alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 12,
+          gap: 10,
           flexWrap: 'wrap',
         }}
       >
@@ -421,7 +455,7 @@ export const MainMenu: React.FC = () => {
           <button
             className="aaa-btn-cyan"
             onClick={() => act(() => setScreen('modes'))}
-            style={{ padding: '10px 18px', fontSize: 11.5, borderBottom: '2px solid #00E5FF' }}
+            style={{ padding: '9px 15px', fontSize: 11, borderBottom: '2px solid #00E5FF' }}
           >
             MODE: <span style={{ color: '#00E5FF' }}>{selectedMode === 'career' ? `CAREER LV.${activeLevelId}` : modeCfg.name}</span>
           </button>
@@ -434,31 +468,30 @@ export const MainMenu: React.FC = () => {
                 setScreen('garage');
               })
             }
-            style={{ padding: '10px 18px', fontSize: 11.5 }}
+            style={{ padding: '9px 15px', fontSize: 11 }}
           >
             GARAGE & UPGRADES
           </button>
         </div>
 
-        {/* Primary Crimson Console CTA */}
         <button
           className="aaa-btn-crimson"
           onClick={handlePrimaryStart}
           style={{
-            padding: '14px clamp(24px, 4vw, 46px)',
-            fontSize: 'clamp(14px, 2vw, 18px)',
+            padding: '11px clamp(20px, 3.5vw, 42px)',
+            fontSize: 'clamp(13px, 1.8vw, 17px)',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 11,
+            gap: 9,
           }}
         >
-          <Flag size={18} />
+          <Flag size={16} />
           <span>{save.totalRuns > 0 ? 'RACE NOW »' : 'START YOUR ENGINE »'}</span>
         </button>
       </div>
 
       <style>{`
-        @media (max-width: 680px) {
+        @media (max-width: 660px) {
           .ec-hide-narrow { display: none !important; }
         }
       `}</style>

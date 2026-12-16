@@ -7,7 +7,7 @@ import {
   PlayerVehicleRig,
   tryLoadSuppliedVehicleGLB,
 } from '../engine/VehicleBuilder';
-import { RimStyle } from '../types/game';
+import { DecalStyle, RimStyle } from '../types/game';
 
 export type ShowroomCameraPreset = 'hero' | 'front' | 'side' | 'rear' | 'interior';
 
@@ -15,6 +15,7 @@ interface GaragePreview3DProps {
   carId: string;
   colorHex: string;
   rimStyle?: RimStyle;
+  decalStyle?: DecalStyle;
   cameraPreset?: ShowroomCameraPreset;
   autoRotate?: boolean;
 }
@@ -34,6 +35,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
   carId,
   colorHex,
   rimStyle,
+  decalStyle = 'none',
   cameraPreset = 'hero',
   autoRotate = true,
 }) => {
@@ -168,9 +170,11 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
       if (!el) return;
       camera.aspect = Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight);
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(el.clientWidth, el.clientHeight);
     };
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
 
     let raf = 0;
     let last = performance.now();
@@ -216,6 +220,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
       renderer.dispose();
       if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
     };
@@ -230,7 +235,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     if (rigRef.current) {
       scene.remove(rigRef.current.root);
     }
-    const rig = buildPlayerVehicle(spec, colorHex, rimStyle ?? spec.defaultRim);
+    const rig = buildPlayerVehicle(spec, colorHex, rimStyle ?? spec.defaultRim, decalStyle);
     scene.add(rig.root);
     rigRef.current = rig;
 
@@ -243,7 +248,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
         rigRef.current = glbRig;
       });
     }
-  }, [carId, colorHex, rimStyle]);
+  }, [carId, colorHex, rimStyle, decalStyle]);
 
   return (
     <div

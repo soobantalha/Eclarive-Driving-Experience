@@ -224,13 +224,18 @@ export class VehiclePhysics {
     rig: PlayerVehicleRig | null,
     aheadRoad: RoadSample,
     currentRoadYaw: number,
-    isDemoMode: boolean
+    isDemoMode: boolean,
+    camOptions?: { baseFov?: number; shakeEnabled?: boolean }
   ) {
     const isMoto = vehicle.kind === 'motorcycle';
     const speedNorm = THREE.MathUtils.clamp(speedMps / 95, 0, 1.2);
-    const subtleShake = this.shakeIntensity + (speedNorm > 0.72 ? (speedNorm - 0.72) * 0.028 : 0);
+    const shakeOn = camOptions?.shakeEnabled ?? true;
+    const subtleShake = shakeOn
+      ? this.shakeIntensity + (speedNorm > 0.72 ? (speedNorm - 0.72) * 0.028 : 0)
+      : 0;
     const sx = (Math.random() - 0.5) * subtleShake;
     const sy = (Math.random() - 0.5) * subtleShake * 0.65;
+    const fovBias = (camOptions?.baseFov ?? 64) - 64;
 
     let targetCamX = this.x * 0.88;
     let targetCamY = isMoto ? 2.15 : 2.95;
@@ -295,7 +300,11 @@ export class VehiclePhysics {
     this.camTarget.y = THREE.MathUtils.lerp(this.camTarget.y, lookY, Math.min(1, dt * 10));
     this.camTarget.z = lookZ;
 
-    this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, Math.min(1, dt * 6));
+    this.currentFov = THREE.MathUtils.lerp(
+      this.currentFov,
+      THREE.MathUtils.clamp(targetFov + fovBias, 48, 100),
+      Math.min(1, dt * 6)
+    );
     camera.fov = this.currentFov;
     camera.updateProjectionMatrix();
 

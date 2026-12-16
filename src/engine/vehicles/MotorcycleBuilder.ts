@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RimStyle, VehicleSpec } from '../../types/game';
+import { DecalStyle, RimStyle, VehicleSpec } from '../../types/game';
 import { getTextureBundle } from '../ProceduralTextures';
 import { PlayerVehicleRig } from './CarBuilder';
 import { createVehicleMaterials } from './VehicleMaterials';
@@ -15,7 +15,8 @@ import { createMotorcycleWheel } from './WheelBuilder';
 export function buildSculptedMotorcycle(
   spec: VehicleSpec,
   colorHex: string,
-  rimStyle: RimStyle
+  rimStyle: RimStyle,
+  decalStyle: DecalStyle = 'none'
 ): PlayerVehicleRig {
   const root = new THREE.Group();
   const leanGroup = new THREE.Group();
@@ -105,10 +106,22 @@ export function buildSculptedMotorcycle(
   });
   tankGeo.translate(0, 0, -0.17);
   tankGeo.rotateY(-Math.PI / 2);
-  const tank = new THREE.Mesh(tankGeo, mats.paint);
+  const tank = new THREE.Mesh(tankGeo, decalStyle === 'carbon_hood' ? mats.carbon : mats.paint);
   tank.position.set(0, wheelRadius + 0.44, -0.14);
   tank.castShadow = true;
   bodyGroup.add(tank);
+
+  if (decalStyle === 'stripes' || decalStyle === 'number_01') {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.42), mats.accent);
+    stripe.position.set(0, wheelRadius + 0.65, -0.14);
+    bodyGroup.add(stripe);
+  } else if (decalStyle === 'apex') {
+    for (const sx of [-1, 1]) {
+      const fAccent = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.08, 0.42), mats.accent);
+      fAccent.position.set(sx * 0.215, wheelRadius + 0.36, -0.24);
+      bodyGroup.add(fAccent);
+    }
+  }
 
   // 4. Contoured Saddle, Swept Tail Cowl & Belly Pan
   const seatH = st === 'adventure' ? wheelRadius + 0.56 : wheelRadius + 0.48;

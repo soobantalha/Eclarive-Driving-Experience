@@ -28,11 +28,11 @@ export const HowToPlayScreen: React.FC = () => {
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
         <button
-          className="btn-secondary"
+          className="aaa-btn-cyan"
           onClick={back}
-          style={{ padding: '10px 16px', borderRadius: 10, display: 'flex', alignItems: 'center', gap: 8 }}
+          style={{ padding: '9px 16px', display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}
         >
-          <ArrowLeft size={18} />
+          <ArrowLeft size={16} />
           {t.game.back}
         </button>
         <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)' }}>
@@ -47,11 +47,11 @@ export const HowToPlayScreen: React.FC = () => {
           flex: 1,
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: 16,
+          gap: 14,
           alignContent: 'start',
         }}
       >
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14 }}>
+        <div className="aaa-frame" style={{ padding: 18 }}>
           <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#00e5ff', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Gamepad2 size={18} />
             DESKTOP CONTROLS
@@ -74,7 +74,7 @@ export const HowToPlayScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14 }}>
+        <div className="aaa-frame" style={{ padding: 18 }}>
           <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#8CE4EC', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Smartphone size={18} />
             MOBILE & GAMEPAD CONTROLS
@@ -84,7 +84,7 @@ export const HowToPlayScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14 }}>
+        <div className="aaa-frame" style={{ padding: 18 }}>
           <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#D4BC91', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Zap size={18} />
             OVERTAKES & CAREER MEDALS
@@ -94,7 +94,7 @@ export const HowToPlayScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-panel" style={{ padding: 18, borderRadius: 14 }}>
+        <div className="aaa-frame" style={{ padding: 18 }}>
           <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#6387FF', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Flame size={18} />
             19 CARS & MOTORCYCLES

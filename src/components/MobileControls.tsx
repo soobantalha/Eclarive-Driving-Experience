@@ -10,9 +10,12 @@ interface MobileControlsProps {
 }
 
 export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) => {
-  const { save, updateSettings } = useGameStore();
+  const { save, updateSettings, setOrientationModal } = useGameStore();
   const touchMode = save.settings.touchControls;
   const controlScheme = save.settings.mobileControlMode ?? (save.settings.tiltSteering ? 'tilt' : 'wheel');
+  const controlScale = save.settings.controlScale ?? 1.0;
+  const controlOpacity = save.settings.controlOpacity ?? 0.92;
+  const vibrationOn = save.settings.vibrationEnabled ?? true;
 
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const [wheelAngleDeg, setWheelAngleDeg] = useState(0);
@@ -43,9 +46,23 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
   if (!visible) return null;
 
   const vibe = (ms = 10) => {
+    if (!vibrationOn) return;
     try {
       if (navigator.vibrate) navigator.vibrate(ms);
     } catch {}
+  };
+
+  const handleLandscapeTap = async () => {
+    audioManager.playUiClick(700);
+    const res = await enterLandscapeFullscreen();
+    if (!res.locked && !res.fullscreen) {
+      setOrientationModal(
+        true,
+        res.isLandscapeNow
+          ? 'Browser-enforced fullscreen lock is unavailable here, so landscape mode is driven by your device orientation.'
+          : 'This browser does not allow JavaScript forced screen rotation. Rotate your device horizontally for full-width gameplay.'
+      );
+    }
   };
 
   const handleWheelStart = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -86,13 +103,14 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
     <div
       style={{
         position: 'fixed',
-        left: 'max(12px, env(safe-area-inset-left, 12px))',
-        right: 'max(12px, env(safe-area-inset-right, 12px))',
-        bottom: 'max(10px, env(safe-area-inset-bottom, 10px))',
+        left: 'max(10px, env(safe-area-inset-left, 10px))',
+        right: 'max(10px, env(safe-area-inset-right, 10px))',
+        bottom: 'max(8px, env(safe-area-inset-bottom, 8px))',
         zIndex: 19,
         display: 'flex',
         flexDirection: 'column',
         gap: 6,
+        opacity: controlOpacity,
         pointerEvents: 'none',
       }}
     >
@@ -110,7 +128,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
 
           <button
             className="aaa-btn-cyan"
-            onClick={() => enterLandscapeFullscreen()}
+            onClick={handleLandscapeTap}
             style={{ padding: '5px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
             <Maximize2 size={11} color="#FF2A6D" />
@@ -120,7 +138,15 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
       </div>
 
       {/* Main Left Steering + Right Pedals & Boost Row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          transform: controlScale !== 1 ? `scale(${controlScale})` : undefined,
+          transformOrigin: 'bottom center',
+        }}
+      >
         {/* LEFT: Rotary Steering Wheel, Split Arrows, or Gyro Indicator */}
         <div style={{ pointerEvents: 'auto' }}>
           {controlScheme === 'wheel' && (

@@ -7,9 +7,10 @@ import { getVehicleById } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
 
 export const GameOverScreen: React.FC = () => {
-  const { lastRunSummary, restartGame, startCareerLevel, setScreen } = useGameStore();
+  const { save, lastRunSummary, restartGame, startCareerLevel, setScreen } = useGameStore();
   if (!lastRunSummary) return null;
 
+  const isMph = save.settings.units === 'mph';
   const modeCfg = getModeConfig(lastRunSummary.mode);
   const levelDef = lastRunSummary.levelId ? getLevelById(lastRunSummary.levelId) : null;
   const hasNextLevel = levelDef && lastRunSummary.levelPassed && levelDef.id < 25;
@@ -41,6 +42,10 @@ export const GameOverScreen: React.FC = () => {
       ? 1
       : 0;
 
+  const topSpeedVal = isMph
+    ? Math.round(lastRunSummary.maxSpeedKmh * 0.621371)
+    : lastRunSummary.maxSpeedKmh;
+
   return (
     <div
       className="safe-pad"
@@ -53,54 +58,63 @@ export const GameOverScreen: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 20,
+        padding: 'clamp(8px, 2vw, 20px)',
       }}
     >
       <div
-        className="aaa-frame-crimson game-carbon-pattern"
-        style={{ width: '100%', maxWidth: 540, padding: 'clamp(22px, 4vw, 32px)' }}
+        className="aaa-frame-crimson game-carbon-pattern ec-modal-scroll"
+        style={{
+          width: '100%',
+          maxWidth: 620,
+          maxHeight: '94vh',
+          overflowY: 'auto',
+          padding: 'clamp(14px, 3vw, 26px)',
+        }}
       >
-        <div style={{ textAlign: 'center', marginBottom: 18 }}>
-          <div className="font-display" style={{ fontSize: 10.5, letterSpacing: '0.22em', color: '#00E5FF' }}>
+        {/* Top Compact Title + Stars */}
+        <div style={{ textAlign: 'center', marginBottom: 12 }}>
+          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#00E5FF' }}>
             {levelDef
               ? `CHAPTER 0${levelDef.chapter} • STAGE ${String(levelDef.id).padStart(2, '0')} — ${levelDef.title.toUpperCase()}`
               : modeCfg.name}
           </div>
-          <h2 className="font-display" style={{ margin: '6px 0 10px', fontSize: 'clamp(24px, 4vw, 32px)', letterSpacing: '0.06em' }}>
-            {titleMap[lastRunSummary.reason]}
-          </h2>
 
-          {/* Star / Medal Showcase */}
-          {medalStars > 0 && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-              {[1, 2, 3].map((s) => (
-                <Star
-                  key={s}
-                  size={22}
-                  color={s <= medalStars ? '#F59E0B' : 'rgba(174,183,197,0.28)'}
-                  fill={s <= medalStars ? '#F59E0B' : 'none'}
-                />
-              ))}
-            </div>
-          )}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap', margin: '4px 0 6px' }}>
+            <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(20px, 3.6vw, 28px)', letterSpacing: '0.06em' }}>
+              {titleMap[lastRunSummary.reason]}
+            </h2>
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {medalStars > 0 && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                {[1, 2, 3].map((s) => (
+                  <Star
+                    key={s}
+                    size={19}
+                    color={s <= medalStars ? '#F59E0B' : 'rgba(174,183,197,0.28)'}
+                    fill={s <= medalStars ? '#F59E0B' : 'none'}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 7, flexWrap: 'wrap' }}>
             {lastRunSummary.levelPassed && lastRunSummary.medalEarned && lastRunSummary.medalEarned !== 'none' && (
               <div
                 className="font-display"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '5px 12px',
+                  gap: 5,
+                  padding: '4px 10px',
                   background: 'rgba(245, 158, 11, 0.16)',
                   border: '1px solid #F59E0B',
                   color: '#F59E0B',
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: 800,
                 }}
               >
-                <Award size={14} />
+                <Award size={12} />
                 {lastRunSummary.medalEarned.toUpperCase()} MEDAL
               </div>
             )}
@@ -111,47 +125,51 @@ export const GameOverScreen: React.FC = () => {
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
-                  padding: '5px 12px',
+                  gap: 5,
+                  padding: '4px 10px',
                   background: 'rgba(0, 229, 255, 0.14)',
                   border: '1px solid #00E5FF',
                   color: '#00E5FF',
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: 800,
                 }}
               >
-                <Trophy size={13} />
+                <Trophy size={12} />
                 NEW PERSONAL BEST
               </div>
             )}
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 9, marginBottom: 14 }}>
-          <div className="aaa-frame" style={{ padding: 13 }}>
-            <div style={{ fontSize: 10, color: '#AEB7C5', letterSpacing: '0.12em' }}>DISTANCE</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 800 }}>
+        {/* 4-Column in Landscape / 2-Column on Portrait */}
+        <div
+          className="ec-results-short-grid"
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8, marginBottom: 10 }}
+        >
+          <div className="aaa-frame" style={{ padding: '9px 11px' }}>
+            <div style={{ fontSize: 9.5, color: '#AEB7C5', letterSpacing: '0.1em' }}>DISTANCE</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 18, fontWeight: 800 }}>
               {lastRunSummary.distanceMeters.toLocaleString()} m
             </div>
           </div>
 
-          <div className="aaa-frame" style={{ padding: 13 }}>
-            <div style={{ fontSize: 10, color: '#AEB7C5', letterSpacing: '0.12em' }}>SCORE</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 22, fontWeight: 800, color: '#00E5FF' }}>
+          <div className="aaa-frame" style={{ padding: '9px 11px' }}>
+            <div style={{ fontSize: 9.5, color: '#AEB7C5', letterSpacing: '0.1em' }}>SCORE</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 18, fontWeight: 800, color: '#00E5FF' }}>
               {lastRunSummary.score.toLocaleString()}
             </div>
           </div>
 
-          <div className="aaa-frame" style={{ padding: 13 }}>
-            <div style={{ fontSize: 10, color: '#AEB7C5', letterSpacing: '0.12em' }}>PEAK VELOCITY</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 800 }}>
-              {lastRunSummary.maxSpeedKmh} <span style={{ fontSize: 11, color: '#AEB7C5' }}>KM/H</span>
+          <div className="aaa-frame" style={{ padding: '9px 11px' }}>
+            <div style={{ fontSize: 9.5, color: '#AEB7C5', letterSpacing: '0.1em' }}>PEAK SPEED</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 17, fontWeight: 800 }}>
+              {topSpeedVal} <span style={{ fontSize: 10, color: '#AEB7C5' }}>{isMph ? 'MPH' : 'KM/H'}</span>
             </div>
           </div>
 
-          <div className="aaa-frame" style={{ padding: 13 }}>
-            <div style={{ fontSize: 10, color: '#AEB7C5', letterSpacing: '0.12em' }}>OVERTAKES</div>
-            <div className="font-display tabular-nums" style={{ fontSize: 20, fontWeight: 800, color: '#F59E0B' }}>
+          <div className="aaa-frame" style={{ padding: '9px 11px' }}>
+            <div style={{ fontSize: 9.5, color: '#AEB7C5', letterSpacing: '0.1em' }}>OVERTAKES</div>
+            <div className="font-display tabular-nums" style={{ fontSize: 17, fontWeight: 800, color: '#F59E0B' }}>
               {lastRunSummary.nearMisses}
             </div>
           </div>
@@ -161,16 +179,16 @@ export const GameOverScreen: React.FC = () => {
           <div
             className="aaa-frame"
             style={{
-              padding: '10px 14px',
+              padding: '8px 12px',
               borderColor: '#F59E0B',
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              marginBottom: 12,
-              fontSize: 12.5,
+              marginBottom: 9,
+              fontSize: 12,
             }}
           >
-            <Sparkles size={16} color="#F59E0B" />
+            <Sparkles size={15} color="#F59E0B" />
             <span>Unlocked New Machine: <strong>{unlockedRewardVeh.name}</strong></span>
           </div>
         )}
@@ -178,74 +196,63 @@ export const GameOverScreen: React.FC = () => {
         <div
           className="aaa-frame"
           style={{
-            padding: '11px 16px',
+            padding: '8px 14px',
             borderColor: 'rgba(0, 229, 255, 0.36)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: 18,
+            marginBottom: 12,
           }}
         >
-          <span className="font-display" style={{ fontSize: 12.5, letterSpacing: '0.08em', color: '#00E5FF', fontWeight: 700 }}>
+          <span className="font-display" style={{ fontSize: 12, letterSpacing: '0.08em', color: '#00E5FF', fontWeight: 700 }}>
             +{lastRunSummary.xpEarned} XP EARNED
           </span>
-          <span className="font-display tabular-nums" style={{ fontSize: 18, fontWeight: 800, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Coins size={16} />
+          <span className="font-display tabular-nums" style={{ fontSize: 16, fontWeight: 800, color: '#F59E0B', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <Coins size={15} />
             +{lastRunSummary.creditsEarned.toLocaleString()} VC
           </span>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-          {hasNextLevel && (
+        {/* Action Row (Compact grid so Continue & Retry NEVER clip off bottom!) */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: hasNextLevel ? '1fr 1fr' : '1fr', gap: 8 }}>
+            {hasNextLevel && (
+              <button
+                className="aaa-btn-crimson"
+                onClick={() => act(() => startCareerLevel(levelDef.id + 1))}
+                style={{ padding: '11px 14px', fontSize: 12.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              >
+                <Play size={14} fill="#ffffff" />
+                CONTINUE TO STAGE {String(levelDef.id + 1).padStart(2, '0')} »
+              </button>
+            )}
+
             <button
-              className="aaa-btn-crimson"
-              onClick={() => act(() => startCareerLevel(levelDef.id + 1))}
-              style={{
-                padding: '13px 18px',
-                fontSize: 14,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-              }}
+              className={hasNextLevel ? 'aaa-btn-gold' : 'aaa-btn-crimson'}
+              onClick={() => act(() => restartGame())}
+              style={{ padding: '11px 14px', fontSize: 12.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
-              <Play size={16} fill="#ffffff" />
-              CONTINUE TO STAGE {String(levelDef.id + 1).padStart(2, '0')} »
+              <RotateCcw size={14} />
+              {levelDef ? 'RETRY STAGE' : 'DRIVE AGAIN »'}
             </button>
-          )}
+          </div>
 
-          <button
-            className={hasNextLevel ? 'aaa-btn-gold' : 'aaa-btn-crimson'}
-            onClick={() => act(() => restartGame())}
-            style={{
-              padding: '13px 18px',
-              fontSize: 14,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-            }}
-          >
-            <RotateCcw size={16} />
-            {levelDef ? 'RETRY STAGE' : 'DRIVE AGAIN »'}
-          </button>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 9 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <button
               className="aaa-btn-cyan"
               onClick={() => act(() => setScreen('garage'))}
-              style={{ padding: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12 }}
+              style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 11.5 }}
             >
-              <Car size={15} color="#F59E0B" />
+              <Car size={14} color="#F59E0B" />
               GARAGE
             </button>
 
             <button
               className="aaa-btn-cyan"
               onClick={() => act(() => setScreen('menu'))}
-              style={{ padding: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 12 }}
+              style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 11.5 }}
             >
-              <Home size={15} />
+              <Home size={14} />
               MAIN MENU
             </button>
           </div>

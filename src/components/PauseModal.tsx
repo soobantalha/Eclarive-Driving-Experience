@@ -41,8 +41,8 @@ export const PauseModal: React.FC = () => {
       }}
     >
       <div
-        className="aaa-frame-crimson game-carbon-pattern"
-        style={{ width: '100%', maxWidth: 420, padding: 'clamp(22px, 4vw, 30px)', textAlign: 'center' }}
+        className="aaa-frame-crimson game-carbon-pattern ec-modal-scroll"
+        style={{ width: '100%', maxWidth: 420, maxHeight: '92vh', overflowY: 'auto', padding: 'clamp(16px, 3vw, 28px)', textAlign: 'center' }}
       >
         <div className="font-display" style={{ fontSize: 10.5, letterSpacing: '0.26em', color: '#00E5FF' }}>
           {t.brand.name} • {t.brand.version}

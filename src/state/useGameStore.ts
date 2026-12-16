@@ -6,6 +6,7 @@ import { DEFAULT_UPGRADES, getUpgradeCost, getVehicleById, VEHICLES } from '../d
 import {
   AchievementDef,
   AnalyticsConsentState,
+  DecalStyle,
   GameModeId,
   GameSettings,
   LiveHudState,
@@ -58,17 +59,32 @@ const DEFAULT_SETTINGS: GameSettings = {
   steeringSensitivity: 1.0,
   trafficDensity: 'medium',
   graphicsQuality: 'high',
+  resolutionScale: 1,
   shadowsEnabled: true,
+  reflectionsEnabled: true,
+  fpsLimit: 60,
   weather: 'auto',
   timeOfDay: 'cycle',
   startingEnvironment: 'cycle',
   masterVolume: 0.75,
+  engineVolume: 0.85,
+  ambientVolume: 0.7,
   musicVolume: 0.42,
   sfxVolume: 0.85,
   muted: false,
   touchControls: 'auto',
   mobileControlMode: 'wheel',
+  controlScale: 1.0,
+  controlOpacity: 0.92,
+  vibrationEnabled: true,
   hudTheme: 'neon',
+  defaultCameraMode: 0,
+  cameraFov: 64,
+  cameraShake: true,
+  units: 'kmh',
+  hudVisible: true,
+  minimapVisible: true,
+  drivingAssist: true,
   tiltSteering: false,
   showFps: false,
   speedLines: true,
@@ -97,6 +113,11 @@ const DEFAULT_SAVE: SaveData = {
     audi_r8: 'y_spoke',
     solaris_coupe: 'track_5',
     strada_750: 'track_5',
+  },
+  vehicleDecals: {
+    audi_r8: 'none',
+    solaris_coupe: 'stripes',
+    strada_750: 'apex',
   },
   vehicleSelections: { audi_r8: 1 },
   upgrades: {
@@ -195,6 +216,7 @@ function loadSaveData(): SaveData {
       levelMedals: parsed.levelMedals ?? {},
       levelBestScores: parsed.levelBestScores ?? {},
       vehicleRims: { ...DEFAULT_SAVE.vehicleRims, ...(parsed.vehicleRims ?? {}) },
+      vehicleDecals: { ...DEFAULT_SAVE.vehicleDecals, ...(parsed.vehicleDecals ?? {}) },
       vehicleSelections: { ...DEFAULT_SAVE.vehicleSelections, ...(parsed.vehicleSelections ?? {}) },
       profile: {
         ...DEFAULT_PROFILE,
@@ -278,6 +300,8 @@ interface GameStoreState {
   runKey: number;
   lastRunSummary: RunSummary | null;
   creditsOpen: boolean;
+  orientationModalOpen: boolean;
+  orientationModalMessage: string | null;
   achievementToast: AchievementDef | null;
   save: SaveData;
   hud: LiveHudState;
@@ -301,6 +325,7 @@ interface GameStoreState {
   recordLandmarkDiscovery: (landmarkId: string, rewardVc: number) => boolean;
   recordRegionVisit: (regionId: string) => boolean;
   setCreditsOpen: (open: boolean) => void;
+  setOrientationModal: (open: boolean, message?: string | null) => void;
   clearAchievementToast: () => void;
   updateHud: (partial: Partial<LiveHudState>) => void;
   awardMissionCredits: (amount: number) => void;
@@ -309,8 +334,10 @@ interface GameStoreState {
   purchaseCar: (carId: string) => boolean;
   setCarColor: (carId: string, hex: string) => void;
   setVehicleRim: (carId: string, rim: RimStyle) => void;
+  setVehicleDecal: (carId: string, decal: DecalStyle) => void;
   upgradeCar: (carId: string, key: UpgradeKey) => boolean;
   updateSettings: (partial: Partial<GameSettings>) => void;
+  resetSettings: () => void;
   resetProgress: () => void;
 
   unlockAchievement: (id: string) => void;
@@ -331,6 +358,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   runKey: 0,
   lastRunSummary: null,
   creditsOpen: false,
+  orientationModalOpen: false,
+  orientationModalMessage: null,
   achievementToast: null,
   save: loadSaveData(),
   hud: { ...INITIAL_HUD },
@@ -542,6 +571,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   setCreditsOpen: (creditsOpen) => set({ creditsOpen }),
+  setOrientationModal: (orientationModalOpen, message = null) =>
+    set({ orientationModalOpen, orientationModalMessage: message }),
   clearAchievementToast: () => set({ achievementToast: null }),
 
   updateHud: (partial) =>
@@ -622,6 +653,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ save: next });
   },
 
+  setVehicleDecal: (carId, decal) => {
+    const { save } = get();
+    const next: SaveData = {
+      ...save,
+      vehicleDecals: { ...save.vehicleDecals, [carId]: decal },
+    };
+    persistSaveData(next);
+    set({ save: next });
+  },
+
   upgradeCar: (carId, key) => {
     const { save } = get();
     if (!save.unlockedCars.includes(carId)) return false;
@@ -653,6 +694,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const next: SaveData = {
       ...save,
       settings: { ...save.settings, ...partial },
+    };
+    persistSaveData(next);
+    set({ save: next });
+  },
+
+  resetSettings: () => {
+    const { save } = get();
+    const next: SaveData = {
+      ...save,
+      settings: { ...DEFAULT_SETTINGS },
     };
     persistSaveData(next);
     set({ save: next });

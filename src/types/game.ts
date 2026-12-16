@@ -108,6 +108,13 @@ export type RimStyle =
   | 'classic_mesh'
   | 'adventure_spoke';
 
+export type DecalStyle =
+  | 'none'
+  | 'stripes'
+  | 'apex'
+  | 'carbon_hood'
+  | 'number_01';
+
 export type SoundProfile =
   | 'v10'
   | 'v8'
@@ -252,17 +259,32 @@ export interface GameSettings {
   steeringSensitivity: number;
   trafficDensity: TrafficDensity;
   graphicsQuality: GraphicsQuality;
+  resolutionScale: 0.75 | 1 | 1.25;
   shadowsEnabled: boolean;
+  reflectionsEnabled: boolean;
+  fpsLimit: 30 | 60 | 120;
   weather: WeatherType;
   timeOfDay: TimeOfDaySetting;
   startingEnvironment: EnvironmentId | 'cycle';
   masterVolume: number;
+  engineVolume: number;
+  ambientVolume: number;
   musicVolume: number;
   sfxVolume: number;
   muted: boolean;
   touchControls: 'auto' | 'on' | 'off';
   mobileControlMode: 'wheel' | 'arrows' | 'tilt';
+  controlScale: number;
+  controlOpacity: number;
+  vibrationEnabled: boolean;
   hudTheme: 'neon' | 'sim' | 'sport';
+  defaultCameraMode: CameraMode;
+  cameraFov: 55 | 64 | 75 | 85;
+  cameraShake: boolean;
+  units: 'kmh' | 'mph';
+  hudVisible: boolean;
+  minimapVisible: boolean;
+  drivingAssist: boolean;
   tiltSteering: boolean;
   showFps: boolean;
   speedLines: boolean;
@@ -315,6 +337,7 @@ export interface SaveData {
   unlockedCars: string[];
   carColors: Record<string, string>;
   vehicleRims: Record<string, RimStyle>;
+  vehicleDecals: Record<string, DecalStyle>;
   vehicleSelections: Record<string, number>;
   upgrades: Record<string, UpgradeLevels>;
   bestDistance: number;

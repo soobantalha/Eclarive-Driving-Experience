@@ -72,7 +72,7 @@ export const LandingPage: React.FC = () => {
   const showcaseStats = getEffectiveVehicleStats(showcaseMachine);
   const envCfg = ENVIRONMENTS[activeEnvId];
 
-  const handleEnterExperience = (targetScreen?: 'menu' | 'garage' | 'career') => {
+  const handleEnterExperience = (targetScreen?: 'menu' | 'garage' | 'career' | 'modes' | 'settings') => {
     audioManager.unlock();
     audioManager.playUiClick(740);
     if (targetScreen) setScreen(targetScreen);
@@ -187,13 +187,14 @@ export const LandingPage: React.FC = () => {
               An extraordinary driving experience. Discover the machine. Master the road. Define your journey.
             </p>
 
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 26 }}>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
               <button
                 className="aaa-btn-crimson"
                 onClick={() => handleEnterExperience('menu')}
                 style={{
                   padding: '15px 30px',
                   fontSize: 13.5,
+                  minHeight: 48,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 9,
@@ -213,6 +214,7 @@ export const LandingPage: React.FC = () => {
                 style={{
                   padding: '15px 24px',
                   fontSize: 13,
+                  minHeight: 48,
                   textDecoration: 'none',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -222,6 +224,35 @@ export const LandingPage: React.FC = () => {
                 EXPLORE THE COLLECTION
                 <ArrowRight size={15} />
               </a>
+            </div>
+
+            {/* Direct Game Launch Paths (Play, Career, Garage, Modes, Settings) */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 22 }}>
+              {(
+                [
+                  { label: 'CAREER', target: 'career' as const },
+                  { label: 'GARAGE', target: 'garage' as const },
+                  { label: 'GAME MODES', target: 'modes' as const },
+                  { label: 'SETTINGS', target: 'settings' as const },
+                ]
+              ).map((item) => (
+                <button
+                  key={item.target}
+                  type="button"
+                  onClick={() => handleEnterExperience(item.target)}
+                  className="aaa-btn-slate font-display"
+                  style={{
+                    minHeight: 36,
+                    padding: '6px 13px',
+                    fontSize: 10.5,
+                    letterSpacing: '0.12em',
+                    color: '#E5EBF5',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
 
             {/* Live Hero 3D Vehicle Switcher */}

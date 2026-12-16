@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RimStyle, VehicleSpec } from '../types/game';
+import { DecalStyle, RimStyle, VehicleSpec } from '../types/game';
 import { buildSculptedCar, PlayerVehicleRig } from './vehicles/CarBuilder';
 import { buildSculptedMotorcycle } from './vehicles/MotorcycleBuilder';
 import { tryLoadSuppliedVehicleGLB } from './vehicles/VehicleAssetLoader';
@@ -63,13 +63,14 @@ function createSimpleWheel(scale = 1, narrow = false): { pivot: THREE.Group; spi
 export function buildPlayerVehicle(
   spec: VehicleSpec,
   colorHex: string,
-  rimStyle?: RimStyle
+  rimStyle?: RimStyle,
+  decalStyle: DecalStyle = 'none'
 ): PlayerVehicleRig {
   const rim = rimStyle ?? spec.defaultRim;
   if (spec.kind === 'motorcycle') {
-    return buildSculptedMotorcycle(spec, colorHex, rim);
+    return buildSculptedMotorcycle(spec, colorHex, rim, decalStyle);
   }
-  return buildSculptedCar(spec, colorHex, rim);
+  return buildSculptedCar(spec, colorHex, rim, decalStyle);
 }
 
 export const buildPlayerCar = buildPlayerVehicle;

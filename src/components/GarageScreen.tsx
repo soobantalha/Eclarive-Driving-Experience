@@ -4,18 +4,23 @@ import {
   Bike,
   Car,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Coins,
   Eye,
+  Layers,
   Lock,
   Palette,
   Play,
   RotateCw,
   Sliders,
+  Sparkles,
   Wrench,
 } from 'lucide-react';
 import { analyticsClient } from '../analytics/AnalyticsClient';
 import { audioManager } from '../audio/AudioManager';
 import {
+  DECAL_STYLES,
   DEFAULT_UPGRADES,
   getEffectiveVehicleStats,
   getUpgradeCost,
@@ -26,27 +31,27 @@ import {
   UPGRADE_INFO,
 } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
-import { UpgradeKey, VehicleCategory, VehicleKind } from '../types/game';
+import { DecalStyle, UpgradeKey, VehicleCategory, VehicleKind } from '../types/game';
 import { GaragePreview3D, ShowroomCameraPreset } from './GaragePreview3D';
 
 const UPGRADE_KEYS: UpgradeKey[] = ['engine', 'tires', 'brakes', 'handling', 'nitro'];
 
 const FILTER_OPTIONS: { id: 'all' | VehicleKind | VehicleCategory; label: string }[] = [
-  { id: 'all', label: 'All Machines' },
-  { id: 'car', label: 'All Cars' },
-  { id: 'motorcycle', label: 'All Motorcycles' },
-  { id: 'supercar', label: 'Supercars' },
-  { id: 'hypercar', label: 'Hypercars' },
-  { id: 'sports', label: 'Sports Cars' },
-  { id: 'luxury', label: 'Luxury' },
-  { id: 'offroad', label: 'Off-Road / SUV' },
-  { id: 'superbike', label: 'Superbikes' },
-  { id: 'sportbike', label: 'Sportbikes' },
-  { id: 'naked', label: 'Naked Street' },
-  { id: 'touring', label: 'Touring Bikes' },
-  { id: 'adventure', label: 'Adventure' },
-  { id: 'cafe_racer', label: 'Café Racers' },
-  { id: 'sport_touring', label: 'Sport-Touring' },
+  { id: 'all', label: 'ALL' },
+  { id: 'car', label: 'CARS' },
+  { id: 'motorcycle', label: 'BIKES' },
+  { id: 'supercar', label: 'SUPERCARS' },
+  { id: 'hypercar', label: 'HYPERCARS' },
+  { id: 'sports', label: 'SPORTS' },
+  { id: 'luxury', label: 'LUXURY' },
+  { id: 'offroad', label: 'SUV / 4X4' },
+  { id: 'superbike', label: 'SUPERBIKES' },
+  { id: 'sportbike', label: 'SPORTBIKES' },
+  { id: 'naked', label: 'NAKED' },
+  { id: 'touring', label: 'TOURING' },
+  { id: 'adventure', label: 'ADVENTURE' },
+  { id: 'cafe_racer', label: 'CAFÉ RACER' },
+  { id: 'sport_touring', label: 'SPORT-TOURING' },
 ];
 
 const CAMERA_PRESETS: { id: ShowroomCameraPreset; label: string }[] = [
@@ -60,24 +65,30 @@ const CAMERA_PRESETS: { id: ShowroomCameraPreset; label: string }[] = [
 export const GarageScreen: React.FC = () => {
   const {
     save,
+    screen,
     garageFilter,
     setScreen,
     selectCar,
     purchaseCar,
     setCarColor,
     setVehicleRim,
+    setVehicleDecal,
     upgradeCar,
     startGame,
   } = useGameStore();
 
   const [filter, setFilter] = useState<'all' | VehicleKind | VehicleCategory>(garageFilter);
   const [inspectedId, setInspectedId] = useState(save.selectedCarId);
-  const [tab, setTab] = useState<'specs' | 'finish' | 'upgrades'>('specs');
+  const [tab, setTab] = useState<'specs' | 'customize' | 'upgrades' | 'collection'>(
+    screen === 'showroom' ? 'collection' : 'specs'
+  );
+  const [customSubTab, setCustomSubTab] = useState<'paint' | 'rims' | 'decals'>('paint');
   const [cameraPreset, setCameraPreset] = useState<ShowroomCameraPreset>('hero');
   const [autoRotate, setAutoRotate] = useState(true);
-  const [isCompact, setIsCompact] = useState(
-    typeof window !== 'undefined' ? window.innerWidth < 900 : false
-  );
+  const [vp, setVp] = useState({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 800,
+  });
 
   useEffect(() => {
     setFilter(garageFilter);
@@ -88,105 +99,135 @@ export const GarageScreen: React.FC = () => {
   }, [garageFilter]);
 
   useEffect(() => {
-    const onResize = () => setIsCompact(window.innerWidth < 900);
+    if (screen === 'showroom') setTab('collection');
+  }, [screen]);
+
+  useEffect(() => {
+    const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
   }, []);
 
+  const isShortLandscape = vp.h <= 500 && vp.w > vp.h;
+  const isPortraitCompact = vp.w < 860 && !isShortLandscape;
+
   const filteredList = getVehiclesByFilter(filter);
+  const curIdx = Math.max(
+    0,
+    filteredList.findIndex((v) => v.id === inspectedId)
+  );
   const vehicle = getVehicleById(inspectedId);
   const isUnlocked = save.unlockedCars.includes(vehicle.id);
   const isSelected = save.selectedCarId === vehicle.id;
   const currentColor = save.carColors[vehicle.id] ?? vehicle.defaultColor;
   const currentRim = save.vehicleRims[vehicle.id] ?? vehicle.defaultRim;
+  const currentDecal: DecalStyle = save.vehicleDecals?.[vehicle.id] ?? 'none';
   const upgrades = save.upgrades[vehicle.id] ?? DEFAULT_UPGRADES;
   const effective = getEffectiveVehicleStats(vehicle, upgrades);
+  const isMph = save.settings.units === 'mph';
+  const displayTopSpeed = isMph
+    ? `${Math.round(effective.maxSpeedKmh * 0.621371)} MPH`
+    : `${effective.maxSpeedKmh} KM/H`;
+  const simPowerPs = Math.round(
+    vehicle.stats.topSpeed * (vehicle.kind === 'motorcycle' ? 2.4 : 7.8) +
+      (upgrades.engine - 1) * (vehicle.kind === 'motorcycle' ? 12 : 45)
+  );
 
   const click = (fn: () => void, pitch = 650) => {
     audioManager.playUiClick(pitch);
     fn();
   };
 
+  const stepVehicle = (dir: -1 | 1) => {
+    if (filteredList.length === 0) return;
+    const next = filteredList[(curIdx + dir + filteredList.length) % filteredList.length];
+    if (next) click(() => setInspectedId(next.id), 700);
+  };
+
   return (
     <div
-      className="safe-pad"
+      className="safe-pad ec-landscape-compact-pad"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 25,
-        background: 'radial-gradient(circle at 52% 38%, #151B27 0%, #080A0F 85%)',
+        background:
+          'radial-gradient(circle at 46% 36%, rgba(22,30,48,0.96) 0%, #060911 86%)',
         display: 'flex',
         flexDirection: 'column',
-        padding: 'clamp(10px, 2vw, 24px)',
-        gap: 12,
+        padding: isShortLandscape ? '8px 14px' : 'clamp(10px, 2vw, 22px)',
+        gap: isShortLandscape ? 6 : 10,
       }}
     >
-      {/* Top Architectural Bar */}
+      {/* TOP BAR */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 10,
-          flexWrap: 'wrap',
+          gap: 8,
+          flexWrap: isShortLandscape ? 'nowrap' : 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             className="aaa-btn-cyan"
             onClick={() => click(() => setScreen('menu'))}
-            style={{ padding: '9px 16px', display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}
+            style={{ padding: isShortLandscape ? '7px 12px' : '9px 16px', display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5 }}
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={15} />
             MENU
           </button>
           <div>
-            <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#00E5FF' }}>
-              ÉCLARIVE ARCHITECTURAL SHOWROOM
+            <div className="font-display ec-landscape-hide" style={{ fontSize: 9.5, letterSpacing: '0.2em', color: '#00E5FF' }}>
+              ÉCLARIVE SHOWROOM & COLLECTION
             </div>
-            <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(16px, 2.2vw, 22px)', letterSpacing: '0.06em' }}>
-              {filteredList.length} MACHINES • {save.unlockedCars.length}/19 OWNED
+            <h2 className="font-display" style={{ margin: 0, fontSize: isShortLandscape ? 15 : 'clamp(16px, 2.2vw, 21px)', letterSpacing: '0.06em' }}>
+              GARAGE ({filteredList.length}) • {save.unlockedCars.length}/19 OWNED
             </h2>
           </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div
-            className="aaa-frame"
-            style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 7 }}
-          >
-            <Coins size={16} color="#F59E0B" />
-            <span className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 700 }}>
-              {save.credits.toLocaleString()} <span style={{ color: '#00E5FF', fontSize: 11 }}>VC</span>
+          <div className="aaa-frame" style={{ padding: isShortLandscape ? '5px 10px' : '8px 13px', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Coins size={15} color="#F59E0B" />
+            <span className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 12.5 : 14, fontWeight: 700 }}>
+              {save.credits.toLocaleString()} <span style={{ color: '#00E5FF', fontSize: 10.5 }}>VC</span>
             </span>
           </div>
 
           <button
-            className="aaa-btn-crimson"
-            disabled={!isUnlocked}
+            className={isUnlocked ? 'aaa-btn-crimson' : 'aaa-btn-gold'}
+            disabled={!isUnlocked && (save.credits < vehicle.price || vehicle.price === 0)}
             onClick={() =>
               click(() => {
                 if (isUnlocked) {
                   selectCar(vehicle.id);
                   startGame();
+                } else {
+                  purchaseCar(vehicle.id);
                 }
               }, 760)
             }
             style={{
-              padding: '10px 20px',
+              padding: isShortLandscape ? '7px 14px' : '9px 18px',
               display: 'flex',
               alignItems: 'center',
-              gap: 7,
-              fontSize: 12.5,
+              gap: 6,
+              fontSize: isShortLandscape ? 11.5 : 12.5,
             }}
           >
-            <Play size={14} fill="#ffffff" />
-            {isUnlocked ? 'DRIVE NOW »' : 'LOCKED'}
+            {isUnlocked ? <Play size={13} fill="#ffffff" /> : <Lock size={13} />}
+            {isUnlocked ? 'DRIVE NOW »' : vehicle.price > 0 ? `UNLOCK ${vehicle.price.toLocaleString()}` : 'LOCKED'}
           </button>
         </div>
       </div>
 
-      {/* Category Filter Strip */}
+      {/* CATEGORY FILTER STRIP */}
       <div
         className="custom-scroll"
         style={{
@@ -194,323 +235,293 @@ export const GarageScreen: React.FC = () => {
           gap: 6,
           overflowX: 'auto',
           overflowY: 'hidden',
-          paddingBottom: 4,
+          paddingBottom: 3,
           flexShrink: 0,
         }}
       >
         {FILTER_OPTIONS.map((f) => {
           const active = filter === f.id;
           return (
-              <button
-                key={f.id}
-                onClick={() =>
-                  click(() => {
-                    setFilter(f.id);
-                    const nextList = getVehiclesByFilter(f.id);
-                    if (nextList.length && !nextList.some((v) => v.id === inspectedId)) {
-                      setInspectedId(nextList[0].id);
-                    }
-                  }, 680)
-                }
-                className={active ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
-                style={{
-                  padding: '6px 13px',
-                  whiteSpace: 'nowrap',
-                  fontSize: 11,
-                }}
-              >
-                {f.label}
-              </button>
+            <button
+              key={f.id}
+              onClick={() =>
+                click(() => {
+                  setFilter(f.id);
+                  const nextList = getVehiclesByFilter(f.id);
+                  if (nextList.length && !nextList.some((v) => v.id === inspectedId)) {
+                    setInspectedId(nextList[0].id);
+                  }
+                }, 680)
+              }
+              className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+              style={{
+                padding: isShortLandscape ? '4px 10px' : '6px 13px',
+                whiteSpace: 'nowrap',
+                fontSize: 10.5,
+                flexShrink: 0,
+              }}
+            >
+              {f.label}
+            </button>
           );
         })}
       </div>
 
-      {/* Hero 3D Stage + Telemetry Drawer */}
+      {/* MAIN TWO-PANEL SHOWROOM */}
       <div
         style={{
           flex: 1,
           minHeight: 0,
           display: 'grid',
-          gridTemplateColumns: isCompact ? '1fr' : 'minmax(0, 1.55fr) minmax(320px, 0.85fr)',
-          gridTemplateRows: isCompact ? 'minmax(220px, 44vh) minmax(0, 1fr)' : '1fr',
-          gap: 12,
+          gridTemplateColumns: isPortraitCompact
+            ? '1fr'
+            : isShortLandscape
+            ? 'minmax(0, 1.15fr) minmax(270px, 0.95fr)'
+            : 'minmax(0, 1.45fr) minmax(330px, 0.9fr)',
+          gridTemplateRows: isPortraitCompact ? 'minmax(200px, 38vh) minmax(0, 1fr)' : 'minmax(0, 1fr)',
+          gap: isShortLandscape ? 8 : 12,
         }}
       >
-        {/* 3D Showroom Hero Stage */}
+        {/* 3D SHOWCASE STAGE WITH < / > CAROUSEL ARROWS */}
         <div
           className="aaa-frame"
           style={{
             position: 'relative',
             overflow: 'hidden',
-            minHeight: 210,
+            minHeight: isShortLandscape ? 160 : 210,
           }}
         >
           <GaragePreview3D
             carId={vehicle.id}
             colorHex={currentColor}
             rimStyle={currentRim}
+            decalStyle={currentDecal}
             cameraPreset={cameraPreset}
             autoRotate={autoRotate}
           />
 
-          {/* Top-Left Machine Titleplate */}
-          <div style={{ position: 'absolute', top: 14, left: 16, pointerEvents: 'none', maxWidth: '65%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+          {/* Top-Left Titleplate */}
+          <div style={{ position: 'absolute', top: 10, left: 14, pointerEvents: 'none', maxWidth: '64%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 3, flexWrap: 'wrap' }}>
               <span
                 className="font-display"
                 style={{
-                  fontSize: 10,
-                  padding: '2px 8px',
-                  borderRadius: 999,
-                  background: 'rgba(212, 188, 145, 0.16)',
-                  border: '1px solid rgba(212, 188, 145, 0.4)',
-                  color: '#D4BC91',
-                  letterSpacing: '0.14em',
+                  fontSize: 9.5,
+                  padding: '2px 7px',
+                  background: 'rgba(255, 42, 109, 0.24)',
+                  border: '1px solid #FF2A6D',
+                  color: '#FF9BB8',
+                  fontWeight: 800,
                 }}
               >
                 CLASS {vehicle.performanceClass}
               </span>
-              <span className="font-display" style={{ fontSize: 10.5, letterSpacing: '0.16em', color: '#8CE4EC' }}>
+              <span className="font-display" style={{ fontSize: 10, letterSpacing: '0.14em', color: '#00E5FF' }}>
                 {vehicle.categoryLabel.toUpperCase()}
               </span>
             </div>
-            <div className="font-display" style={{ fontSize: 'clamp(20px, 2.8vw, 30px)', fontWeight: 700, color: '#F4F3EF' }}>
-              {vehicle.name}
+            <div className="font-display" style={{ fontSize: isShortLandscape ? 17 : 'clamp(19px, 2.5vw, 27px)', fontWeight: 800, lineHeight: 1.08 }}>
+              {vehicle.name.toUpperCase()}
             </div>
-            <div style={{ fontSize: 11.5, color: '#AEB7C5', marginTop: 2 }}>
-              {vehicle.seriesLabel} • Drag to orbit 360° • Scroll to zoom
+            <div className="ec-landscape-hide" style={{ fontSize: 11, color: '#AEB7C5', marginTop: 2 }}>
+              Drag 360° • Scroll zoom • Paint/Rims/Decals live
             </div>
           </div>
 
-          {/* Top-Right Camera Angle Presets (moves cleanly above bottom dock on narrow phones) */}
-          <div
-            className="showroom-cam-bar"
+          {/* Left/Right Showcase Carousel Arrows */}
+          <button
+            type="button"
+            className="aaa-btn-cyan"
+            onClick={() => stepVehicle(-1)}
+            aria-label="Previous Machine"
             style={{
               position: 'absolute',
-              top: 14,
-              right: 14,
+              left: 10,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              width: 34,
+              height: 44,
               display: 'flex',
-              gap: 5,
-              flexWrap: 'wrap',
-              justifyContent: 'flex-end',
-              maxWidth: 260,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            {CAMERA_PRESETS.map((cp) => (
-              <button
-                key={cp.id}
-                onClick={() => click(() => setCameraPreset(cp.id), 700)}
-                className="game-skew-btn"
-                style={{
-                  padding: '5px 10px',
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  background: cameraPreset === cp.id ? 'linear-gradient(135deg, rgba(99,135,255,0.42), rgba(27,32,43,0.92))' : 'rgba(8, 10, 15, 0.84)',
-                  border: `1px solid ${cameraPreset === cp.id ? '#8CE4EC' : 'rgba(174, 183, 197, 0.22)'}`,
-                  color: '#F4F3EF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                }}
-              >
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                  <Eye size={11} />
-                  {cp.label}
-                </span>
-              </button>
-            ))}
-            <button
-              onClick={() => click(() => setAutoRotate((v) => !v), 660)}
-              title="Toggle turntable rotation"
-              className="game-skew-btn"
-              style={{
-                padding: '5px 9px',
-                cursor: 'pointer',
-                background: autoRotate ? 'rgba(212, 188, 145, 0.25)' : 'rgba(8, 10, 15, 0.84)',
-                border: `1px solid ${autoRotate ? '#D4BC91' : 'rgba(174, 183, 197, 0.22)'}`,
-                color: '#D4BC91',
-              }}
-            >
-              <span><RotateCw size={12} /></span>
-            </button>
-          </div>
+            <ChevronLeft size={20} />
+          </button>
 
-          {/* Bottom-Right Primary Ownership Action */}
+          <button
+            type="button"
+            className="aaa-btn-cyan"
+            onClick={() => stepVehicle(1)}
+            aria-label="Next Machine"
+            style={{
+              position: 'absolute',
+              right: 10,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              width: 34,
+              height: 44,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <ChevronRight size={20} />
+          </button>
+
+          {/* Bottom Controls Row inside Stage: Camera Presets + Ownership CTA */}
           <div
             style={{
               position: 'absolute',
-              bottom: 14,
-              right: 14,
-              left: 14,
+              bottom: 10,
+              left: 12,
+              right: 12,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 10,
+              gap: 6,
+              flexWrap: 'wrap',
               pointerEvents: 'none',
             }}
           >
-            <div
-              className="game-hud-pod"
-              style={{
-                padding: '6px 12px',
-                borderRadius: 4,
-                fontSize: 11.5,
-                fontWeight: 700,
-                letterSpacing: '0.06em',
-                color: isUnlocked ? '#2DD4A8' : '#D4BC91',
-                pointerEvents: 'auto',
-              }}
-            >
-              {isUnlocked ? (isSelected ? 'ACTIVE IN GARAGE' : 'OWNED • READY TO DRIVE') : `LOCKED • ${vehicle.unlockRule.label}`}
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', pointerEvents: 'auto' }}>
+              {CAMERA_PRESETS.map((cp) => (
+                <button
+                  key={cp.id}
+                  onClick={() => click(() => setCameraPreset(cp.id), 700)}
+                  className={cameraPreset === cp.id ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
+                  style={{ padding: '4px 8px', fontSize: 9.5, display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                >
+                  <Eye size={10} />
+                  {cp.label}
+                </button>
+              ))}
+              <button
+                onClick={() => click(() => setAutoRotate((v) => !v), 660)}
+                title="Toggle Auto-Rotate"
+                aria-label="Toggle Auto-Rotate"
+                className={autoRotate ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
+                style={{ padding: '4px 7px' }}
+              >
+                <RotateCw size={11} />
+              </button>
             </div>
 
             <div style={{ pointerEvents: 'auto' }}>
               {isUnlocked ? (
                 <button
-                  className={isSelected ? 'game-skew-btn' : 'game-skew-btn game-skew-btn-gold'}
+                  className={isSelected ? 'aaa-btn-gold' : 'aaa-btn-crimson'}
                   onClick={() =>
                     click(() => {
                       selectCar(vehicle.id);
                       analyticsClient.trackEvent('vehicle_selected', { vehicle: vehicle.id });
                     }, 760)
                   }
-                  style={{
-                    padding: '10px 22px',
-                    fontSize: 12.5,
-                    fontWeight: 800,
-                    letterSpacing: '0.08em',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    cursor: 'pointer',
-                    background: isSelected ? 'rgba(17,21,29,0.92)' : undefined,
-                    border: isSelected ? '1px solid rgba(45,212,168,0.6)' : undefined,
-                    color: isSelected ? '#2DD4A8' : '#080A0F',
-                  }}
+                  style={{ padding: '7px 14px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Check size={15} />
-                    {isSelected ? 'EQUIPPED' : 'SELECT MACHINE'}
-                  </span>
+                  <Check size={13} />
+                  {isSelected ? 'SELECTED ✓' : 'SELECT MACHINE'}
                 </button>
               ) : (
                 <button
-                  className="game-skew-btn game-skew-btn-gold"
+                  className="aaa-btn-gold"
                   disabled={save.credits < vehicle.price || vehicle.price === 0}
                   onClick={() => click(() => purchaseCar(vehicle.id), 820)}
-                  style={{
-                    padding: '10px 22px',
-                    fontSize: 12.5,
-                    fontWeight: 800,
-                    letterSpacing: '0.08em',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 7,
-                    cursor: save.credits < vehicle.price || vehicle.price === 0 ? 'not-allowed' : 'pointer',
-                    opacity: save.credits < vehicle.price || vehicle.price === 0 ? 0.55 : 1,
-                  }}
+                  style={{ padding: '7px 14px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Lock size={14} />
-                    {vehicle.price > 0 ? `UNLOCK • ${vehicle.price.toLocaleString()} VC` : vehicle.unlockRule.label}
-                  </span>
+                  <Lock size={13} />
+                  {vehicle.price > 0 ? `BUY ${vehicle.price.toLocaleString()} VC` : vehicle.unlockRule.label}
                 </button>
               )}
             </div>
           </div>
         </div>
 
-        {/* Right Specs / Finish / Upgrades Panel */}
+        {/* RIGHT INSPECTOR & CUSTOMIZATION CONSOLE */}
         <div
-          className="game-chamfer game-carbon-pattern"
+          className="aaa-frame game-carbon-pattern"
           style={{
-            border: '1px solid rgba(140,228,236,0.2)',
-            background: 'linear-gradient(165deg, rgba(22,27,36,0.95) 0%, rgba(8,10,15,0.97) 100%)',
-            padding: 16,
+            padding: isShortLandscape ? 10 : 14,
             display: 'flex',
             flexDirection: 'column',
             minHeight: 0,
+            gap: 10,
           }}
         >
-          <div style={{ display: 'flex', gap: 6, marginBottom: 12 }}>
+          {/* Console Drawer Tabs */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5, flexShrink: 0 }}>
             {[
-              { id: 'specs' as const, label: 'Specs', icon: <Sliders size={13} /> },
-              { id: 'finish' as const, label: 'Paint & Rims', icon: <Palette size={13} /> },
-              { id: 'upgrades' as const, label: 'Tuning', icon: <Wrench size={13} /> },
-            ].map((tb) => (
-              <button
-                key={tb.id}
-                className={tab === tb.id ? 'game-skew-btn game-skew-btn-gold' : 'game-skew-btn'}
-                onClick={() => click(() => setTab(tb.id))}
-                style={{
-                  flex: 1,
-                  padding: '8px 10px',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 5,
-                  background: tab === tb.id ? undefined : 'rgba(17,21,29,0.85)',
-                  border: tab === tb.id ? undefined : '1px solid rgba(174,183,197,0.2)',
-                  color: tab === tb.id ? '#080A0F' : '#F4F3EF',
-                }}
-              >
-                <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              { id: 'specs' as const, label: 'Specs', icon: <Sliders size={12} /> },
+              { id: 'customize' as const, label: 'Customize', icon: <Palette size={12} /> },
+              { id: 'upgrades' as const, label: 'Upgrade', icon: <Wrench size={12} /> },
+              { id: 'collection' as const, label: 'Collection', icon: <Layers size={12} /> },
+            ].map((tb) => {
+              const active = tab === tb.id;
+              return (
+                <button
+                  key={tb.id}
+                  className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+                  onClick={() => click(() => setTab(tb.id))}
+                  style={{
+                    padding: isShortLandscape ? '6px 4px' : '8px 6px',
+                    fontSize: 10.5,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                  }}
+                >
                   {tb.icon}
-                  {tb.label}
-                </span>
-              </button>
-            ))}
+                  <span>{tb.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="custom-scroll" style={{ flex: 1, paddingRight: 4 }}>
+          <div className="custom-scroll" style={{ flex: 1, minHeight: 0, paddingRight: 4 }}>
             {tab === 'specs' && (
               <div>
-                <p style={{ color: '#AEB7C5', fontSize: 12.5, lineHeight: 1.55, marginTop: 0 }}>
+                <p style={{ color: '#AEB7C5', fontSize: 12, lineHeight: 1.5, marginTop: 0, marginBottom: 12 }}>
                   {vehicle.description}
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 14 }}>
-                  <div style={{ padding: '9px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(174,183,197,0.12)' }}>
-                    <div style={{ fontSize: 10, color: '#AEB7C5' }}>SIM. TOP SPEED</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 16, color: '#8CE4EC', marginTop: 2 }}>
-                      {effective.maxSpeedKmh} km/h
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7, marginBottom: 12 }}>
+                  <div className="aaa-frame" style={{ padding: '8px 9px' }}>
+                    <div style={{ fontSize: 9, color: '#AEB7C5' }}>SIM. TOP SPEED</div>
+                    <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#00E5FF', marginTop: 2 }}>
+                      {displayTopSpeed}
                     </div>
                   </div>
-                  <div style={{ padding: '9px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(174,183,197,0.12)' }}>
-                    <div style={{ fontSize: 10, color: '#AEB7C5' }}>SIM. MASS</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 16, color: '#F4F3EF', marginTop: 2 }}>
-                      {vehicle.stats.massKg} kg
+                  <div className="aaa-frame" style={{ padding: '8px 9px' }}>
+                    <div style={{ fontSize: 9, color: '#AEB7C5' }}>SIM. OUTPUT</div>
+                    <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#F59E0B', marginTop: 2 }}>
+                      {simPowerPs} PS
                     </div>
                   </div>
-                  <div style={{ padding: '9px 10px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(174,183,197,0.12)' }}>
-                    <div style={{ fontSize: 10, color: '#AEB7C5' }}>CHASSIS</div>
-                    <div className="font-display" style={{ fontSize: 13, color: '#D4BC91', marginTop: 4 }}>
-                      {vehicle.kind === 'motorcycle' ? '2-WHEEL' : '4-WHEEL'}
+                  <div className="aaa-frame" style={{ padding: '8px 9px' }}>
+                    <div style={{ fontSize: 9, color: '#AEB7C5' }}>WEIGHT</div>
+                    <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, marginTop: 2 }}>
+                      {vehicle.stats.massKg} KG
                     </div>
                   </div>
                 </div>
 
                 {[
-                  { label: 'Top Speed Index', val: effective.topSpeedRating, color: '#8CE4EC' },
-                  { label: 'Acceleration', val: effective.accelRating, color: '#6387FF' },
+                  { label: 'Top Speed Index', val: effective.topSpeedRating, color: '#00E5FF' },
+                  { label: 'Acceleration', val: effective.accelRating, color: '#FF2A6D' },
                   { label: 'Handling & Agility', val: effective.handlingRating, color: '#9271E8' },
-                  { label: 'Braking Response', val: effective.brakingRating, color: '#D4BC91' },
+                  { label: 'Braking Response', val: effective.brakingRating, color: '#F59E0B' },
                 ].map((bar) => (
-                  <div key={bar.label} style={{ marginBottom: 11 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                      <span style={{ color: '#AEB7C5' }}>{bar.label}</span>
-                      <span className="font-display tabular-nums">{Math.round(bar.val)} / 115</span>
+                  <div key={bar.label} style={{ marginBottom: 9 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 3 }}>
+                      <span style={{ color: '#C8D0DC' }}>{bar.label}</span>
+                      <span className="font-display tabular-nums" style={{ fontWeight: 700 }}>{Math.round(bar.val)} / 115</span>
                     </div>
-                    <div style={{ height: 6, borderRadius: 99, background: 'rgba(255,255,255,0.08)' }}>
+                    <div style={{ height: 6, background: 'rgba(255,255,255,0.08)' }}>
                       <div
                         style={{
                           width: `${Math.min(100, (bar.val / 115) * 100)}%`,
                           height: '100%',
-                          borderRadius: 99,
                           background: bar.color,
                           transition: 'width 0.3s ease',
                         }}
@@ -519,57 +530,67 @@ export const GarageScreen: React.FC = () => {
                   </div>
                 ))}
 
-                <div style={{ fontSize: 11, color: '#AEB7C5', opacity: 0.78, marginTop: 10 }}>
-                  * Simulated performance metrics grounded in ÉCLARIVE physics balancing, not manufacturer claims.
+                <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 8 }}>
+                  * Balanced gameplay telemetry; {isUnlocked ? (isSelected ? 'Currently Equipped.' : 'Owned and ready.') : `Unlock requirement: ${vehicle.unlockRule.label}.`}
                 </div>
               </div>
             )}
 
-            {tab === 'finish' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div>
-                  <div className="font-display" style={{ fontSize: 11, letterSpacing: '0.16em', color: '#D4BC91', marginBottom: 8 }}>
-                    BESPOKE EXTERIOR PAINT
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+            {tab === 'customize' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                  {([
+                    { id: 'paint', label: 'PAINT' },
+                    { id: 'rims', label: 'RIMS' },
+                    { id: 'decals', label: 'DECALS' },
+                  ] as const).map((sub) => (
+                    <button
+                      key={sub.id}
+                      onClick={() => click(() => setCustomSubTab(sub.id))}
+                      className={customSubTab === sub.id ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
+                      style={{ padding: '6px 8px', fontSize: 10.5 }}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+
+                {customSubTab === 'paint' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 7 }}>
                     {PAINT_SWATCHES.map((sw) => {
                       const active = currentColor.toLowerCase() === sw.hex.toLowerCase();
                       return (
                         <button
                           key={sw.hex}
                           onClick={() => click(() => setCarColor(vehicle.id, sw.hex), 720)}
+                          className="aaa-frame"
                           style={{
                             padding: 7,
-                            borderRadius: 10,
-                            background: active ? 'rgba(212,188,145,0.14)' : 'rgba(255,255,255,0.03)',
-                            border: `1px solid ${active ? '#D4BC91' : 'rgba(174,183,197,0.14)'}`,
+                            borderColor: active ? '#FF2A6D' : 'rgba(174,183,197,0.16)',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
-                            gap: 5,
+                            gap: 4,
                             cursor: 'pointer',
                           }}
                         >
                           <span
                             style={{
-                              width: 24,
-                              height: 24,
+                              width: 22,
+                              height: 22,
                               borderRadius: '50%',
                               background: sw.hex,
-                              border: '1px solid rgba(255,255,255,0.35)',
+                              border: active ? '2px solid #FFFFFF' : '1px solid rgba(255,255,255,0.35)',
                             }}
                           />
-                          <span style={{ fontSize: 9.5, color: '#AEB7C5', textAlign: 'center' }}>{sw.name}</span>
+                          <span style={{ fontSize: 9, color: '#C8D0DC', textAlign: 'center' }}>{sw.name}</span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                )}
 
-                <div>
-                  <div className="font-display" style={{ fontSize: 11, letterSpacing: '0.16em', color: '#D4BC91', marginBottom: 8 }}>
-                    WHEEL ARCHITECTURE
-                  </div>
+                {customSubTab === 'rims' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {RIM_STYLES.map((rm) => {
                       const active = currentRim === rm.id;
@@ -577,31 +598,55 @@ export const GarageScreen: React.FC = () => {
                         <button
                           key={rm.id}
                           onClick={() => click(() => setVehicleRim(vehicle.id, rm.id), 720)}
+                          className={active ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
                           style={{
-                            padding: '9px 12px',
-                            borderRadius: 10,
+                            padding: '9px 14px',
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            background: active ? 'rgba(99,135,255,0.16)' : 'rgba(255,255,255,0.03)',
-                            border: `1px solid ${active ? '#6387FF' : 'rgba(174,183,197,0.14)'}`,
-                            color: '#F4F3EF',
-                            cursor: 'pointer',
-                            fontSize: 12,
+                            fontSize: 11.5,
                           }}
                         >
-                          <span className="font-display">{rm.name}</span>
-                          <span style={{ fontSize: 10.5, color: '#D4BC91' }}>{rm.tag}</span>
+                          <span>{rm.name}</span>
+                          <span style={{ fontSize: 10, opacity: 0.85 }}>{rm.tag}</span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
+                )}
+
+                {customSubTab === 'decals' && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {DECAL_STYLES.map((dc) => {
+                      const active = currentDecal === dc.id;
+                      return (
+                        <button
+                          key={dc.id}
+                          onClick={() => click(() => setVehicleDecal(vehicle.id, dc.id), 740)}
+                          className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+                          style={{
+                            padding: '9px 14px',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            fontSize: 11.5,
+                          }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <Sparkles size={12} />
+                            {dc.name}
+                          </span>
+                          <span style={{ fontSize: 10, opacity: 0.9 }}>{dc.tag}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
             {tab === 'upgrades' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {UPGRADE_KEYS.map((key) => {
                   const info = UPGRADE_INFO[key];
                   const lvl = upgrades[key] ?? 1;
@@ -609,22 +654,14 @@ export const GarageScreen: React.FC = () => {
                   const cost = maxed ? 0 : getUpgradeCost(key, lvl);
                   const canBuy = isUnlocked && !maxed && save.credits >= cost;
                   return (
-                    <div
-                      key={key}
-                      style={{
-                        padding: 11,
-                        borderRadius: 11,
-                        background: 'rgba(255,255,255,0.03)',
-                        border: '1px solid rgba(174,183,197,0.12)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <strong className="font-display" style={{ fontSize: 12.5 }}>{info.label}</strong>
-                        <span className="font-display" style={{ fontSize: 11.5, color: '#D4BC91' }}>
-                          STAGE {lvl}/5
+                    <div key={key} className="aaa-frame" style={{ padding: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+                        <strong className="font-display" style={{ fontSize: 12 }}>{info.label}</strong>
+                        <span className="font-display" style={{ fontSize: 11, color: '#F59E0B', fontWeight: 700 }}>
+                          LV.{lvl}/5
                         </span>
                       </div>
-                      <div style={{ fontSize: 11, color: '#AEB7C5', marginBottom: 8 }}>{info.description}</div>
+                      <div style={{ fontSize: 10.5, color: '#AEB7C5', marginBottom: 7 }}>{info.description}</div>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <div style={{ display: 'flex', gap: 4, flex: 1 }}>
                           {[1, 2, 3, 4, 5].map((s) => (
@@ -633,19 +670,18 @@ export const GarageScreen: React.FC = () => {
                               style={{
                                 flex: 1,
                                 height: 5,
-                                borderRadius: 4,
-                                background: s <= lvl ? '#D4BC91' : 'rgba(255,255,255,0.1)',
+                                background: s <= lvl ? '#00E5FF' : 'rgba(255,255,255,0.1)',
                               }}
                             />
                           ))}
                         </div>
                         <button
-                          className="btn-secondary"
+                          className={canBuy ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
                           disabled={!canBuy}
                           onClick={() => click(() => upgradeCar(vehicle.id, key), 780)}
-                          style={{ padding: '5px 11px', borderRadius: 8, fontSize: 11 }}
+                          style={{ padding: '5px 12px', fontSize: 10.5 }}
                         >
-                          {maxed ? 'MAXED' : !isUnlocked ? 'LOCKED' : `${cost} VC`}
+                          {maxed ? 'MAXED' : !isUnlocked ? 'LOCKED' : `UPGRADE ${cost} VC`}
                         </button>
                       </div>
                     </div>
@@ -653,62 +689,50 @@ export const GarageScreen: React.FC = () => {
                 })}
               </div>
             )}
+
+            {tab === 'collection' && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 8 }}>
+                {filteredList.map((item) => {
+                  const active = item.id === vehicle.id;
+                  const unlocked = save.unlockedCars.includes(item.id);
+                  const selected = save.selectedCarId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => click(() => setInspectedId(item.id), 680)}
+                      className={active ? 'aaa-frame-crimson' : 'aaa-frame'}
+                      style={{
+                        padding: '10px 11px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        color: '#F4F3EF',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                        <span className="font-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#00E5FF', fontWeight: 700 }}>
+                          {item.kind === 'motorcycle' ? <Bike size={12} /> : <Car size={12} />}
+                          {item.performanceClass}
+                        </span>
+                        {selected ? (
+                          <span style={{ fontSize: 9, color: '#10B981', fontWeight: 800 }}>ACTIVE</span>
+                        ) : !unlocked ? (
+                          <span style={{ fontSize: 9, color: '#F59E0B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                            <Lock size={10} />
+                            {item.price > 0 ? `${item.price}` : 'LOCK'}
+                          </span>
+                        ) : (
+                          <span style={{ fontSize: 9, color: '#8CE4EC', fontWeight: 700 }}>OWNED</span>
+                        )}
+                      </div>
+                      <div className="font-display" style={{ fontSize: 12.5, fontWeight: 700 }}>{item.name}</div>
+                      <div style={{ fontSize: 10, color: '#AEB7C5', marginTop: 2 }}>{item.categoryLabel}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
-      </div>
-
-      {/* Bottom Fleet Strip */}
-      <div
-        className="custom-scroll"
-        style={{
-          display: 'flex',
-          gap: 9,
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          paddingBottom: 4,
-          flexShrink: 0,
-        }}
-      >
-        {filteredList.map((item) => {
-          const active = item.id === vehicle.id;
-          const unlocked = save.unlockedCars.includes(item.id);
-          const selected = save.selectedCarId === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => click(() => setInspectedId(item.id), 680)}
-              className="game-hud-pod"
-              style={{
-                minWidth: 172,
-                padding: '10px 14px',
-                borderRadius: 4,
-                clipPath: 'polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%)',
-                textAlign: 'left',
-                cursor: 'pointer',
-                background: active
-                  ? 'linear-gradient(145deg, rgba(212,188,145,0.22), rgba(27,32,43,0.95))'
-                  : 'rgba(17, 21, 29, 0.84)',
-                borderColor: active ? '#D4BC91' : 'rgba(174, 183, 197, 0.18)',
-                color: '#F4F3EF',
-                flexShrink: 0,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#8CE4EC' }}>
-                  {item.kind === 'motorcycle' ? <Bike size={12} /> : <Car size={12} />}
-                  {item.performanceClass}
-                </span>
-                {selected ? (
-                  <span style={{ fontSize: 9.5, color: '#2DD4A8', fontWeight: 700 }}>ACTIVE</span>
-                ) : !unlocked ? (
-                  <Lock size={11} color="#D4BC91" />
-                ) : null}
-              </div>
-              <div className="font-display" style={{ fontSize: 13, fontWeight: 700 }}>{item.name}</div>
-              <div style={{ fontSize: 10.5, color: '#AEB7C5', marginTop: 2 }}>{item.categoryLabel}</div>
-            </button>
-          );
-        })}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import {
+  DecalStyle,
   RimStyle,
   UpgradeKey,
   UpgradeLevels,
@@ -6,6 +7,14 @@ import {
   VehicleKind,
   VehicleSpec,
 } from '../types/game';
+
+export const DECAL_STYLES: { id: DecalStyle; name: string; tag: string }[] = [
+  { id: 'none', name: 'Clean Factory Finish', tag: 'Stock' },
+  { id: 'stripes', name: 'Dual GT Racing Stripes', tag: 'Motorsport' },
+  { id: 'apex', name: 'Apex Side Graphics', tag: 'Aero Livery' },
+  { id: 'carbon_hood', name: 'Exposed Carbon Bonnet', tag: 'Weight Spec' },
+  { id: 'number_01', name: 'Track Heritage Paddock', tag: 'Special Edition' },
+];
 
 export const PAINT_SWATCHES = [
   { name: 'Obsidian Satin', hex: '#141720' },

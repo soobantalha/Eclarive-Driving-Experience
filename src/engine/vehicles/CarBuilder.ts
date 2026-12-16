@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RimStyle, VehicleSpec } from '../../types/game';
+import { DecalStyle, RimStyle, VehicleSpec } from '../../types/game';
 import { getTextureBundle } from '../ProceduralTextures';
 import { createVehicleMaterials, VehicleMaterialSet } from './VehicleMaterials';
 import { createCarWheel } from './WheelBuilder';
@@ -336,7 +336,8 @@ function buildInteriorCockpit(
 export function buildSculptedCar(
   spec: VehicleSpec,
   colorHex: string,
-  rimStyle: RimStyle
+  rimStyle: RimStyle,
+  decalStyle: DecalStyle = 'none'
 ): PlayerVehicleRig {
   const root = new THREE.Group();
   const leanGroup = new THREE.Group();
@@ -578,6 +579,35 @@ export function buildSculptedCar(
     cap.position.set(sx * (W * 0.425), H * 0.625, -L * 0.135);
     cap.rotation.y = sx * -0.18;
     bodyGroup.add(stalk, cap);
+  }
+
+  // 6b. Applied 3D Livery / Decal Package
+  if (decalStyle === 'stripes' || decalStyle === 'number_01') {
+    for (const sx of [-0.14, 0.14]) {
+      const hoodStripe = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.012, L * 0.25), mats.accent);
+      hoodStripe.position.set(sx, chassisProfile.beltY * 0.85, -L * 0.32);
+      hoodStripe.rotation.x = -0.15;
+      bodyGroup.add(hoodStripe);
+    }
+    if (decalStyle === 'number_01') {
+      for (const sx of [-1, 1]) {
+        const doorPlate = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.24, 0.42), mats.accent);
+        doorPlate.position.set(sx * (W * 0.452), chassisProfile.beltY * 0.72, 0.05);
+        bodyGroup.add(doorPlate);
+      }
+    }
+  } else if (decalStyle === 'apex') {
+    for (const sx of [-1, 1]) {
+      const spear = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.075, L * 0.56), mats.accent);
+      spear.position.set(sx * (W * 0.452), chassisProfile.beltY * 0.78, 0.04);
+      spear.rotation.x = -0.04;
+      bodyGroup.add(spear);
+    }
+  } else if (decalStyle === 'carbon_hood') {
+    const hoodCap = new THREE.Mesh(new THREE.BoxGeometry(W * 0.64, 0.018, L * 0.25), mats.carbon);
+    hoodCap.position.set(0, chassisProfile.beltY * 0.84, -L * 0.32);
+    hoodCap.rotation.x = -0.145;
+    bodyGroup.add(hoodCap);
   }
 
   // 7. Recessed Multi-Element Laser LED Headlights & Signature Taillights

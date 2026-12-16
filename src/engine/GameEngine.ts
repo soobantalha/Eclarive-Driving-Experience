@@ -7,7 +7,7 @@ import { getModeConfig } from '../data/modes';
 import { getEffectiveVehicleStats, getVehicleById } from '../data/vehicles';
 import { getRegionAt, REGIONS, WORLD_LANDMARKS } from '../data/worldMap';
 import { useGameStore } from '../state/useGameStore';
-import { CameraMode, GraphicsQuality, MedalTier, RimStyle } from '../types/game';
+import { CameraMode, DecalStyle, GraphicsQuality, MedalTier, RimStyle } from '../types/game';
 import { EnvironmentManager } from './EnvironmentManager';
 import { OpenWorldBuilder } from './openworld/OpenWorldBuilder';
 import { OpenWorldPhysics } from './openworld/OpenWorldPhysics';
@@ -39,9 +39,11 @@ export class GameEngine {
   private openPhysics = new OpenWorldPhysics();
 
   private playerRig: PlayerVehicleRig | null = null;
+  private studioEnvMap: THREE.Texture | null = null;
   private activeCarId = '';
   private activeCarColor = '';
   private activeRimStyle: RimStyle | '' = '';
+  private activeCarDecal: DecalStyle | '' = '';
   private glbLoadToken = 0;
 
   private cameraMode: CameraMode = 0; // First-Person Cockpit / Rider default
@@ -104,7 +106,10 @@ export class GameEngine {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.environment = getStudioEnvMap(this.renderer);
+    this.studioEnvMap = getStudioEnvMap(this.renderer);
+    this.scene.environment = useGameStore.getState().save.settings.reflectionsEnabled
+      ? this.studioEnvMap
+      : null;
 
     this.camera = new THREE.PerspectiveCamera(
       64,
@@ -125,6 +130,8 @@ export class GameEngine {
     this.resetRunState();
 
     window.addEventListener('resize', this.onResize);
+    window.addEventListener('orientationchange', this.onResize);
+    window.visualViewport?.addEventListener('resize', this.onResize);
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('deviceorientation', this.onDeviceOrientation);
@@ -133,13 +140,21 @@ export class GameEngine {
     this.loop(this.lastTime);
   }
 
-  public applyQualitySettings(quality: GraphicsQuality, shadowsEnabled: boolean) {
+  public applyQualitySettings(
+    quality: GraphicsQuality,
+    shadowsEnabled: boolean,
+    resolutionScale = 1,
+    reflectionsEnabled = true
+  ) {
     const dpr = window.devicePixelRatio || 1;
     const cap = quality === 'low' ? 1 : quality === 'medium' ? 1.25 : quality === 'high' ? 1.65 : 2;
-    this.renderer.setPixelRatio(Math.min(dpr, cap));
+    this.renderer.setPixelRatio(Math.min(dpr, cap) * resolutionScale);
     this.renderer.shadowMap.enabled = shadowsEnabled && quality !== 'low';
     this.renderer.shadowMap.type =
       quality === 'ultra' || quality === 'high' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+    if (this.scene && this.studioEnvMap) {
+      this.scene.environment = reflectionsEnabled ? this.studioEnvMap : null;
+    }
     if (this.envManager) {
       this.envManager.setShadowsEnabled(this.renderer.shadowMap.enabled);
     }
@@ -163,16 +178,23 @@ export class GameEngine {
     const spec = getVehicleById(carId);
     const color = save.carColors[carId] ?? spec.defaultColor;
     const rim = save.vehicleRims[carId] ?? spec.defaultRim;
+    const decal = save.vehicleDecals?.[carId] ?? 'none';
 
-    if (this.activeCarId !== carId || this.activeRimStyle !== rim || !this.playerRig) {
+    if (
+      this.activeCarId !== carId ||
+      this.activeRimStyle !== rim ||
+      this.activeCarDecal !== decal ||
+      !this.playerRig
+    ) {
       if (this.playerRig) {
         this.scene.remove(this.playerRig.root);
       }
-      this.playerRig = buildPlayerVehicle(spec, color, rim);
+      this.playerRig = buildPlayerVehicle(spec, color, rim, decal);
       this.scene.add(this.playerRig.root);
       this.activeCarId = carId;
       this.activeCarColor = color;
       this.activeRimStyle = rim;
+      this.activeCarDecal = decal;
 
       // Optional supplied GLB asset override (preserves external PBR materials when present)
       if (spec.modelAsset) {
@@ -226,6 +248,7 @@ export class GameEngine {
     this.gpsRoutePoints = [];
 
     const startEnv = levelDef ? levelDef.environment : state.save.settings.startingEnvironment;
+    this.cameraMode = state.save.settings.defaultCameraMode ?? 0;
     this.envManager.reset(startEnv, state.selectedMode);
     if (levelDef) {
       this.roadManager.setRouteOptions(levelDef.roadProfile, levelDef.hasTunnels, levelDef.hasBridges);
@@ -437,6 +460,12 @@ export class GameEngine {
     if (this.disposed) return;
     this.rafId = requestAnimationFrame(this.loop);
 
+    const state = useGameStore.getState();
+    const fpsLimit = state.save.settings.fpsLimit ?? 60;
+    if (fpsLimit < 60 && now - this.lastTime < 1000 / (fpsLimit + 2)) {
+      return;
+    }
+
     const rawDt = (now - this.lastTime) / 1000;
     this.lastTime = now;
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
@@ -449,7 +478,6 @@ export class GameEngine {
       this.fpsTimer = 0;
     }
 
-    const state = useGameStore.getState();
     const isPlaying = state.screen === 'playing' && state.runActive;
     const isDemoMode = !isPlaying;
     const openWorldMode = this.isOpenWorldActive(isPlaying);
@@ -472,7 +500,12 @@ export class GameEngine {
     this.syncPlayerVehicleMesh();
 
     const settings = state.save.settings;
-    this.applyQualitySettings(settings.graphicsQuality, settings.shadowsEnabled);
+    this.applyQualitySettings(
+      settings.graphicsQuality,
+      settings.shadowsEnabled,
+      settings.resolutionScale ?? 1,
+      settings.reflectionsEnabled ?? true
+    );
 
     if (isPlaying && (state.paused || state.worldMapOpen || state.missionsOpen)) {
       audioManager.setDrivingActive(false);
@@ -764,7 +797,8 @@ export class GameEngine {
         this.playerRig,
         aheadRoad,
         roadSlope.yaw,
-        false
+        false,
+        { baseFov: settings.cameraFov, shakeEnabled: settings.cameraShake }
       );
     }
 
@@ -1096,6 +1130,8 @@ export class GameEngine {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this.onResize);
+    window.removeEventListener('orientationchange', this.onResize);
+    window.visualViewport?.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('deviceorientation', this.onDeviceOrientation);

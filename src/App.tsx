@@ -15,6 +15,7 @@ import { MissionsModal } from './components/MissionsModal';
 import { MobileControls } from './components/MobileControls';
 import { ModeSelectScreen } from './components/ModeSelectScreen';
 import { PauseModal } from './components/PauseModal';
+import { OrientationModal } from './components/OrientationModal';
 import { SettingsScreen } from './components/SettingsScreen';
 import { AboutPage } from './components/site/AboutPage';
 import { ContactPage } from './components/site/ContactPage';
@@ -61,12 +62,16 @@ export function App() {
   useEffect(() => {
     audioManager.syncSettings({
       masterVolume: audioSettings.masterVolume,
+      engineVolume: audioSettings.engineVolume ?? 0.85,
+      ambientVolume: audioSettings.ambientVolume ?? 0.7,
       musicVolume: audioSettings.musicVolume,
       sfxVolume: audioSettings.sfxVolume,
       muted: audioSettings.muted,
     });
   }, [
     audioSettings.masterVolume,
+    audioSettings.engineVolume,
+    audioSettings.ambientVolume,
     audioSettings.musicVolume,
     audioSettings.sfxVolume,
     audioSettings.muted,
@@ -115,6 +120,7 @@ export function App() {
       <MissionsModal />
       <CreditsModal />
       <WelcomeModal />
+      <OrientationModal />
     </div>
   );
 }

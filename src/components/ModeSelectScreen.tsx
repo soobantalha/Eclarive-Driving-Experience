@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Flag,
@@ -22,37 +22,37 @@ const MODE_VISUALS: Record<
   { icon: React.ReactNode; grad: string; stripe: string }
 > = {
   career: {
-    icon: <Flag size={34} color="#D4BC91" />,
+    icon: <Flag size={26} color="#D4BC91" />,
     grad: 'linear-gradient(175deg, rgba(212,188,145,0.22) 0%, rgba(17,21,29,0.96) 58%)',
     stripe: '#D4BC91',
   },
   endless: {
-    icon: <InfinityIcon size={34} color="#6387FF" />,
+    icon: <InfinityIcon size={26} color="#6387FF" />,
     grad: 'linear-gradient(175deg, rgba(99,135,255,0.25) 0%, rgba(17,21,29,0.96) 58%)',
     stripe: '#6387FF',
   },
   open_world: {
-    icon: <Globe size={34} color="#8CE4EC" />,
+    icon: <Globe size={26} color="#8CE4EC" />,
     grad: 'linear-gradient(175deg, rgba(140,228,236,0.22) 0%, rgba(17,21,29,0.96) 58%)',
     stripe: '#8CE4EC',
   },
   time_attack: {
-    icon: <Timer size={34} color="#F5B700" />,
+    icon: <Timer size={26} color="#F5B700" />,
     grad: 'linear-gradient(175deg, rgba(245,183,0,0.2) 0%, rgba(17,21,29,0.96) 58%)',
     stripe: '#F5B700',
   },
   high_speed: {
-    icon: <Gauge size={34} color="#E54865" />,
-    grad: 'linear-gradient(175deg, rgba(229,72,101,0.24) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#E54865',
+    icon: <Gauge size={26} color="#FF2A6D" />,
+    grad: 'linear-gradient(175deg, rgba(255,42,109,0.24) 0%, rgba(17,21,29,0.96) 58%)',
+    stripe: '#FF2A6D',
   },
   zen: {
-    icon: <Sparkles size={34} color="#2DD4A8" />,
-    grad: 'linear-gradient(175deg, rgba(45,212,168,0.22) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#2DD4A8',
+    icon: <Sparkles size={26} color="#10B981" />,
+    grad: 'linear-gradient(175deg, rgba(16,185,129,0.22) 0%, rgba(17,21,29,0.96) 58%)',
+    stripe: '#10B981',
   },
   night_drive: {
-    icon: <Moon size={34} color="#9271E8" />,
+    icon: <Moon size={26} color="#9271E8" />,
     grad: 'linear-gradient(175deg, rgba(146,113,232,0.25) 0%, rgba(17,21,29,0.96) 58%)',
     stripe: '#9271E8',
   },
@@ -62,6 +62,21 @@ export const ModeSelectScreen: React.FC = () => {
   const { selectedMode, setSelectedMode, save, updateSettings, setScreen, startGame } =
     useGameStore();
 
+  const [isShortLandscape, setIsShortLandscape] = useState(
+    typeof window !== 'undefined' ? window.innerHeight <= 500 && window.innerWidth > window.innerHeight : false
+  );
+
+  useEffect(() => {
+    const sync = () =>
+      setIsShortLandscape(window.innerHeight <= 500 && window.innerWidth > window.innerHeight);
+    window.addEventListener('resize', sync);
+    window.addEventListener('orientationchange', sync);
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('orientationchange', sync);
+    };
+  }, []);
+
   const click = (fn: () => void, pitch = 660) => {
     audioManager.playUiClick(pitch);
     fn();
@@ -69,17 +84,17 @@ export const ModeSelectScreen: React.FC = () => {
 
   return (
     <div
-      className="safe-pad"
+      className="safe-pad ec-landscape-compact-pad"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 25,
-        background: 'rgba(8, 10, 15, 0.94)',
+        background: 'rgba(6, 9, 17, 0.95)',
         backdropFilter: 'blur(16px)',
         display: 'flex',
         flexDirection: 'column',
-        padding: 'clamp(12px, 2.5vw, 28px)',
-        gap: 14,
+        padding: isShortLandscape ? '8px 14px' : 'clamp(12px, 2.5vw, 26px)',
+        gap: isShortLandscape ? 8 : 14,
       }}
     >
       {/* Top Bar */}
@@ -87,17 +102,17 @@ export const ModeSelectScreen: React.FC = () => {
         <button
           className="aaa-btn-cyan"
           onClick={() => click(() => setScreen('menu'))}
-          style={{ padding: '9px 18px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 7 }}
+          style={{ padding: isShortLandscape ? '7px 14px' : '9px 18px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}
         >
           <ArrowLeft size={15} />
           MENU
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display" style={{ fontSize: 10, color: '#00E5FF', letterSpacing: '0.22em' }}>
+          <div className="font-display ec-landscape-hide" style={{ fontSize: 10, color: '#00E5FF', letterSpacing: '0.22em' }}>
             SELECT DISCIPLINE
           </div>
-          <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 3vw, 26px)' }}>
+          <h2 className="font-display" style={{ margin: 0, fontSize: isShortLandscape ? 16 : 'clamp(18px, 3vw, 26px)' }}>
             MODE SELECTION
           </h2>
         </div>
@@ -110,24 +125,24 @@ export const ModeSelectScreen: React.FC = () => {
               else startGame(selectedMode);
             }, 780)
           }
-          style={{ padding: '10px 24px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 7 }}
+          style={{ padding: isShortLandscape ? '7px 16px' : '10px 24px', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6 }}
         >
-          <Play size={14} fill="#ffffff" />
+          <Play size={13} fill="#ffffff" />
           SELECT »
         </button>
       </div>
 
-      {/* Vertical Slanted-Banner Mode Showcase Strip */}
+      {/* Scrollable Horizontal Mode Cards (fits iPhone Safari Landscape cleanly!) */}
       <div
         className="custom-scroll"
         style={{
           flex: 1,
           minHeight: 0,
           display: 'flex',
-          gap: 12,
+          gap: 10,
           overflowX: 'auto',
           overflowY: 'hidden',
-          paddingBottom: 6,
+          paddingBottom: 4,
           alignItems: 'stretch',
         }}
       >
@@ -147,70 +162,70 @@ export const ModeSelectScreen: React.FC = () => {
               }
               className="game-chamfer game-carbon-pattern"
               style={{
-                minWidth: 215,
-                flex: '1 1 215px',
+                minWidth: isShortLandscape ? 185 : 215,
+                flex: isShortLandscape ? '0 0 190px' : '1 1 215px',
                 cursor: 'pointer',
                 background: vis.grad,
                 border: active ? `2px solid ${vis.stripe}` : '1px solid rgba(174,183,197,0.16)',
-                boxShadow: active ? `0 0 28px ${vis.stripe}33` : '0 14px 32px rgba(0,0,0,0.5)',
+                boxShadow: active ? `0 0 24px ${vis.stripe}33` : '0 12px 28px rgba(0,0,0,0.5)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 overflow: 'hidden',
-                transition: 'transform 0.18s ease, border-color 0.18s ease',
-                transform: active ? 'translateY(-3px)' : 'none',
               }}
             >
               <div>
-                {/* Slanted Color Banner Top */}
                 <div
                   style={{
                     background: vis.stripe,
                     color: '#080A0F',
-                    padding: '10px 14px',
+                    padding: isShortLandscape ? '6px 10px' : '9px 14px',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
                   }}
                 >
-                  <span className="font-display" style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.06em' }}>
+                  <span className="font-display" style={{ fontSize: isShortLandscape ? 11 : 12.5, fontWeight: 800, letterSpacing: '0.05em' }}>
                     {m.name}
                   </span>
-                  <span className="font-display" style={{ fontSize: 11, fontWeight: 800 }}>
+                  <span className="font-display" style={{ fontSize: 10.5, fontWeight: 800 }}>
                     {m.scoreMultiplier}X
                   </span>
                 </div>
 
-                {/* Emblem + Description */}
-                <div style={{ padding: '18px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div
-                    style={{
-                      width: 60,
-                      height: 60,
-                      borderRadius: 12,
-                      background: 'rgba(8, 10, 15, 0.65)',
-                      border: `1px solid ${vis.stripe}55`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {vis.icon}
+                <div style={{ padding: isShortLandscape ? '8px 11px' : '14px 16px', display: 'flex', flexDirection: 'column', gap: isShortLandscape ? 5 : 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                    <div
+                      style={{
+                        width: isShortLandscape ? 36 : 48,
+                        height: isShortLandscape ? 36 : 48,
+                        background: 'rgba(8, 10, 15, 0.72)',
+                        border: `1px solid ${vis.stripe}55`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {vis.icon}
+                    </div>
+                    <div style={{ fontSize: 11, color: vis.stripe, fontWeight: 700, lineHeight: 1.25 }}>{m.tagline}</div>
                   </div>
-                  <div style={{ fontSize: 12, color: vis.stripe, fontWeight: 700 }}>{m.tagline}</div>
-                  <p style={{ margin: 0, fontSize: 12, color: '#AEB7C5', lineHeight: 1.5 }}>{m.description}</p>
+                  <p className="ec-landscape-hide" style={{ margin: 0, fontSize: 12, color: '#AEB7C5', lineHeight: 1.48 }}>
+                    {m.description}
+                  </p>
                 </div>
               </div>
 
-              <div style={{ padding: '12px 16px', background: 'rgba(8, 10, 15, 0.72)', borderTop: '1px solid rgba(174,183,197,0.1)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#AEB7C5', marginBottom: 8 }}>
-                  <span>BEST RUN</span>
+              <div style={{ padding: isShortLandscape ? '7px 10px' : '11px 14px', background: 'rgba(8, 10, 15, 0.78)', borderTop: '1px solid rgba(174,183,197,0.1)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#AEB7C5', marginBottom: 6 }}>
+                  <span>BEST</span>
                   <strong className="font-display tabular-nums" style={{ color: '#F4F3EF' }}>
                     {bestDist.toLocaleString()} M
                   </strong>
                 </div>
                 <button
-                  className={active ? 'game-skew-btn-gold' : 'game-skew-btn'}
+                  className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
                   onClick={(e) => {
                     e.stopPropagation();
                     click(() => {
@@ -219,9 +234,9 @@ export const ModeSelectScreen: React.FC = () => {
                       else startGame(m.id);
                     }, 760);
                   }}
-                  style={{ width: '100%', padding: '8px 10px', fontSize: 11.5 }}
+                  style={{ width: '100%', padding: isShortLandscape ? '6px 8px' : '8px 10px', fontSize: 11 }}
                 >
-                  {active ? 'LAUNCH NOW' : 'SELECT'}
+                  {active ? 'LAUNCH NOW »' : 'SELECT'}
                 </button>
               </div>
             </div>
@@ -229,36 +244,29 @@ export const ModeSelectScreen: React.FC = () => {
         })}
       </div>
 
-      {/* Bottom Route Configurator Strip */}
+      {/* Route & Atmosphere Configurator */}
       <div
-        className="game-hud-pod"
+        className="aaa-frame"
         style={{
-          padding: 13,
+          padding: isShortLandscape ? '7px 10px' : 12,
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 10,
+          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          gap: 8,
           flexShrink: 0,
         }}
       >
         <div>
-          <label className="font-display" style={{ display: 'block', fontSize: 10, color: '#D4BC91', letterSpacing: '0.14em', marginBottom: 4 }}>
-            HIGHWAY ROUTE (10 BIOMES)
+          <label className="font-display" style={{ display: 'block', fontSize: 9, color: '#00E5FF', letterSpacing: '0.1em', marginBottom: 3 }}>
+            ROUTE BIOME
           </label>
           <select
             value={save.settings.startingEnvironment}
             onChange={(e) =>
               updateSettings({ startingEnvironment: e.target.value as EnvironmentId | 'cycle' })
             }
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              background: '#080A0F',
-              color: '#F4F3EF',
-              border: '1px solid rgba(174,183,197,0.22)',
-              fontSize: 12.5,
-            }}
+            style={{ width: '100%', padding: '5px 8px', background: '#080C16', color: '#F4F3EF', border: '1px solid rgba(140,228,236,0.24)', fontSize: 11.5 }}
           >
-            <option value="cycle">Seamless Rotation (All 10)</option>
+            <option value="cycle">All 10 (Dynamic)</option>
             {ENVIRONMENT_ORDER.map((id) => (
               <option key={id} value={id}>{ENVIRONMENTS[id].name}</option>
             ))}
@@ -266,23 +274,16 @@ export const ModeSelectScreen: React.FC = () => {
         </div>
 
         <div>
-          <label className="font-display" style={{ display: 'block', fontSize: 10, color: '#D4BC91', letterSpacing: '0.14em', marginBottom: 4 }}>
+          <label className="font-display" style={{ display: 'block', fontSize: 9, color: '#00E5FF', letterSpacing: '0.1em', marginBottom: 3 }}>
             TIME OF DAY
           </label>
           <select
             value={save.settings.timeOfDay}
             disabled={selectedMode === 'night_drive'}
             onChange={(e) => updateSettings({ timeOfDay: e.target.value as TimeOfDaySetting })}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              background: '#080A0F',
-              color: '#F4F3EF',
-              border: '1px solid rgba(174,183,197,0.22)',
-              fontSize: 12.5,
-            }}
+            style={{ width: '100%', padding: '5px 8px', background: '#080C16', color: '#F4F3EF', border: '1px solid rgba(140,228,236,0.24)', fontSize: 11.5 }}
           >
-            <option value="cycle">Dynamic Day & Night</option>
+            <option value="cycle">Dynamic Day/Night</option>
             <option value="dawn">Sunrise / Dawn</option>
             <option value="day">Daylight</option>
             <option value="sunset">Sunset</option>
@@ -291,24 +292,17 @@ export const ModeSelectScreen: React.FC = () => {
         </div>
 
         <div>
-          <label className="font-display" style={{ display: 'block', fontSize: 10, color: '#D4BC91', letterSpacing: '0.14em', marginBottom: 4 }}>
+          <label className="font-display" style={{ display: 'block', fontSize: 9, color: '#00E5FF', letterSpacing: '0.1em', marginBottom: 3 }}>
             WEATHER
           </label>
           <select
             value={save.settings.weather}
             onChange={(e) => updateSettings({ weather: e.target.value as WeatherType })}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              background: '#080A0F',
-              color: '#F4F3EF',
-              border: '1px solid rgba(174,183,197,0.22)',
-              fontSize: 12.5,
-            }}
+            style={{ width: '100%', padding: '5px 8px', background: '#080C16', color: '#F4F3EF', border: '1px solid rgba(140,228,236,0.24)', fontSize: 11.5 }}
           >
             <option value="auto">Dynamic Weather</option>
             <option value="clear">Clear Skies</option>
-            <option value="rain">Rainstorm (Wet Asphalt)</option>
+            <option value="rain">Rain (Wet Asphalt)</option>
             <option value="light_fog">Light Mist</option>
             <option value="heavy_fog">Heavy Fog</option>
           </select>

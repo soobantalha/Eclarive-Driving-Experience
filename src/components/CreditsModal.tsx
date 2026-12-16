@@ -23,23 +23,20 @@ export const CreditsModal: React.FC = () => {
       }}
     >
       <div
-        className="glass-panel-aurora"
-        style={{ width: '100%', maxWidth: 470, padding: 30, borderRadius: 22, position: 'relative', textAlign: 'center' }}
+        className="aaa-frame-crimson game-carbon-pattern ec-modal-scroll"
+        style={{ width: '100%', maxWidth: 470, maxHeight: '92vh', overflowY: 'auto', padding: 'clamp(18px, 3.5vw, 30px)', position: 'relative', textAlign: 'center' }}
       >
         <button
+          className="aaa-btn-cyan"
           onClick={() => {
             audioManager.playUiClick(580);
             setCreditsOpen(false);
           }}
           style={{
             position: 'absolute',
-            top: 16,
-            right: 16,
-            background: 'rgba(255,255,255,0.08)',
-            border: 'none',
-            borderRadius: 8,
+            top: 14,
+            right: 14,
             padding: 6,
-            color: '#fff',
             cursor: 'pointer',
           }}
           aria-label="Close Credits"

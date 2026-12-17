@@ -148,52 +148,55 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
     waterMesh.position.set(-48, -0.35, -35);
     scene.add(waterMesh);
 
-    // 4. Sculpted Alpine Mountain Peaks + Architectural Glass Pavilion Arch (right/rear)
-    const mountainGeo = new THREE.ConeGeometry(12, 16, 6);
-    const mountainMat = new THREE.MeshStandardMaterial({
-      color: '#171C2B',
-      roughness: 0.86,
-      metalness: 0.14,
-      flatShading: true,
+    // 4. Distant Illuminated Metropolitan Skyline & Layered Horizon Silhouette (clean low horizon so hero car stands cleanly)
+    const skylineGeo = new THREE.BoxGeometry(1, 1, 1);
+    const skylineMat = new THREE.MeshStandardMaterial({
+      map: tex.buildingDayMap,
+      emissiveMap: tex.buildingEmissiveMap,
+      emissive: new THREE.Color('#FFE0B8'),
+      emissiveIntensity: 0.72,
+      roughness: 0.36,
+      metalness: 0.55,
     });
     const mountains = new THREE.Group();
-    const peakConfigs = [
-      [-55, -72, 2.8, 1.9],
-      [-28, -86, 3.2, 2.3],
-      [4, -92, 3.6, 2.5],
-      [34, -84, 2.9, 2.0],
-      [62, -74, 2.5, 1.8],
+    const towerSpecs = [
+      [-58, -110, 12, 24, 10],
+      [-42, -108, 10, 34, 10],
+      [-26, -115, 14, 19, 12],
+      [-8, -118, 12, 30, 10],
+      [12, -116, 13, 26, 11],
+      [30, -112, 11, 38, 10],
+      [48, -108, 14, 22, 12],
     ];
-    for (const [px, pz, sx, sy] of peakConfigs) {
-      const m = new THREE.Mesh(mountainGeo, mountainMat);
-      m.position.set(px, sy * 7.2 - 1, pz);
-      m.scale.set(sx, sy, sx * 0.8);
-      m.rotation.y = px * 0.13;
-      mountains.add(m);
+    for (const [bx, bz, bw, bh, bd] of towerSpecs) {
+      const t = new THREE.Mesh(skylineGeo, skylineMat);
+      t.position.set(bx, bh * 0.5 - 2.5, bz);
+      t.scale.set(bw, bh, bd);
+      mountains.add(t);
     }
     scene.add(mountains);
 
-    // Illuminated Architectural Cliff Pavilion overhang + Glowing Amber Rim
+    // Sculpted Illuminated Gallery Frame Behind Hero (open glass horizon feel)
     const pavilionGroup = new THREE.Group();
-    const glassWallGeo = new THREE.BoxGeometry(0.18, 3.8, 22);
     const glassWallMat = new THREE.MeshPhysicalMaterial({
-      color: '#111A2C',
-      roughness: 0.08,
+      color: '#101829',
+      roughness: 0.06,
       metalness: 0.25,
       clearcoat: 1.0,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.52,
     });
+    const glassWallGeo = new THREE.BoxGeometry(0.16, 3.6, 26);
     const pavilionGlass = new THREE.Mesh(glassWallGeo, glassWallMat);
-    pavilionGlass.position.set(9.6, 1.9, -4);
-    const roofCanopyGeo = new THREE.BoxGeometry(5.5, 0.22, 24);
-    const roofCanopyMat = new THREE.MeshStandardMaterial({ color: '#1B2130', roughness: 0.3, metalness: 0.8 });
+    pavilionGlass.position.set(9.8, 1.8, -5);
+    const roofCanopyGeo = new THREE.BoxGeometry(4.6, 0.2, 26);
+    const roofCanopyMat = new THREE.MeshStandardMaterial({ color: '#1B2130', roughness: 0.26, metalness: 0.85 });
     const roofCanopy = new THREE.Mesh(roofCanopyGeo, roofCanopyMat);
-    roofCanopy.position.set(8.2, 3.9, -4);
-    const amberStripGeo = new THREE.BoxGeometry(0.1, 0.09, 24);
+    roofCanopy.position.set(8.2, 3.7, -5);
+    const amberStripGeo = new THREE.BoxGeometry(0.08, 0.07, 26);
     const amberStripMat = new THREE.MeshBasicMaterial({ color: '#F59E0B' });
     const amberStrip = new THREE.Mesh(amberStripGeo, amberStripMat);
-    amberStrip.position.set(5.5, 3.82, -4);
+    amberStrip.position.set(6.0, 3.62, -5);
     pavilionGroup.add(pavilionGlass, roofCanopy, amberStrip);
     scene.add(pavilionGroup);
 
@@ -263,8 +266,8 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
       roadMat.dispose();
       waterGeo.dispose();
       waterMat.dispose();
-      mountainGeo.dispose();
-      mountainMat.dispose();
+      skylineGeo.dispose();
+      skylineMat.dispose();
       glassWallGeo.dispose();
       glassWallMat.dispose();
       roofCanopyGeo.dispose();

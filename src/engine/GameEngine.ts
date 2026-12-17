@@ -697,7 +697,10 @@ export class GameEngine {
       );
     } else {
       // Curved & Elevated Highway Subsystem (Career / Endless / Time Attack / High Speed / Zen / Night)
-      const envSetting = isDemoMode ? 'coastal' : levelDef ? levelDef.environment : settings.startingEnvironment;
+      if (isDemoMode) {
+        this.roadManager.setRouteOptions('gentle', false, false);
+      }
+      const envSetting = isDemoMode ? 'metropolitan' : levelDef ? levelDef.environment : settings.startingEnvironment;
       const todSetting = isDemoMode ? 'sunset' : levelDef ? levelDef.timeOfDay : settings.timeOfDay;
       const weatherSetting = isDemoMode ? 'clear' : levelDef ? levelDef.weather : settings.weather;
       const densitySetting = levelDef ? levelDef.trafficDensity : settings.trafficDensity;
@@ -797,7 +800,7 @@ export class GameEngine {
         this.playerRig,
         aheadRoad,
         roadSlope.yaw,
-        false,
+        isDemoMode,
         { baseFov: settings.cameraFov, shakeEnabled: settings.cameraShake }
       );
     }

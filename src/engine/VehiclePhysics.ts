@@ -246,12 +246,14 @@ export class VehiclePhysics {
     let targetFov = 62 + speedNorm * 13 + (this.nitroActive ? 7 : 0);
 
     if (isDemoMode) {
-      const t = performance.now() * 0.00032;
-      targetCamX = this.x + Math.sin(t) * 2.5;
-      targetCamY = 2.45 + Math.cos(t * 0.8) * 0.32;
-      targetCamZ = 6.6;
-      lookZ = -15;
-      targetFov = 56;
+      const t = performance.now() * 0.00028;
+      targetCamX = this.x + 2.6 + Math.sin(t) * 1.45;
+      targetCamY = isMoto ? 1.42 : 1.72 + Math.cos(t * 0.8) * 0.22;
+      targetCamZ = isMoto ? 4.4 : 5.8;
+      lookX = this.x;
+      lookY = isMoto ? 0.65 : 0.72;
+      lookZ = -2.2;
+      targetFov = 50;
     } else if (mode === 0 && rig) {
       // First-Person Cockpit / Rider Cam (Primary)
       const anchor = rig.cockpitCameraAnchor;

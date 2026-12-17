@@ -41,8 +41,7 @@ import { SiteNavbar } from './SiteNavbar';
 const HERO_SHOWCASE_IDS = [
   { id: 'imperial_v16', label: 'Imperial V16 • 24M VC', tag: 'FLAGSHIP PINNACLE' },
   { id: 'solstice_apex', label: 'Solstice V12 • 18.5M VC', tag: 'BARCHETTA S+' },
-  { id: 'audi_r8', label: 'Audi R8 V10 GT', tag: 'STARTER SUPERCAR' },
-  { id: 'valkyrie_h2r', label: 'Valkyrie H2R Carbon', tag: 'SUPERBIKE S+' },
+  { id: 'valkyrie_h2r', label: 'Valkyrie H2R Bike', tag: 'SUPERBIKE S+' },
 ];
 
 const FLEET_TABS: { id: 'hypercar' | 'supercar' | 'sports' | 'luxury' | 'offroad' | 'motorcycles'; label: string }[] = [
@@ -215,13 +214,13 @@ export const LandingPage: React.FC = () => {
             </p>
 
             {/* Primary High-Luxury CTAs */}
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 24 }}>
               <button
                 className="aaa-btn-gold"
                 onClick={() => handleEnterExperience('menu')}
                 style={{
-                  padding: '15px 30px',
-                  minHeight: 50,
+                  padding: '16px 32px',
+                  minHeight: 52,
                   fontSize: 13.5,
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -233,15 +232,15 @@ export const LandingPage: React.FC = () => {
               </button>
 
               <a
-                href="#flagship"
+                href="#collection"
                 onClick={(e) => {
                   e.preventDefault();
-                  document.getElementById('flagship')?.scrollIntoView({ behavior: 'smooth' });
+                  document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' });
                 }}
                 className="aaa-btn-slate"
                 style={{
-                  padding: '15px 24px',
-                  minHeight: 50,
+                  padding: '16px 26px',
+                  minHeight: 52,
                   fontSize: 12.5,
                   textDecoration: 'none',
                   display: 'inline-flex',
@@ -249,37 +248,15 @@ export const LandingPage: React.FC = () => {
                   gap: 8,
                 }}
               >
-                DISCOVER THE PINNACLE
+                EXPLORE {VEHICLES.length} MACHINES
                 <ArrowRight size={14} />
               </a>
             </div>
 
-            {/* Direct Mode Shortcuts */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-              {(
-                [
-                  { label: 'CAREER (25)', target: 'career' as const },
-                  { label: `GARAGE (${VEHICLES.length})`, target: 'garage' as const },
-                  { label: 'GAME MODES', target: 'modes' as const },
-                  { label: 'SETTINGS', target: 'settings' as const },
-                ]
-              ).map((q) => (
-                <button
-                  key={q.target}
-                  type="button"
-                  onClick={() => handleEnterExperience(q.target)}
-                  className="aaa-btn-slate font-display"
-                  style={{ minHeight: 36, padding: '6px 13px', fontSize: 10.5, letterSpacing: '0.12em' }}
-                >
-                  {q.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Live Hero 3D Stage Switcher */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-              <span className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#8CE4EC', marginRight: 4 }}>
-                3D STAGE
+            {/* Clean 3-Stage Live Interactive Switcher */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#D4BC91', marginRight: 4 }}>
+                3D SHOWCASE
               </span>
               {HERO_SHOWCASE_IDS.map((item) => {
                 const active = heroVehId === item.id;

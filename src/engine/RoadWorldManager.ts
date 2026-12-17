@@ -352,22 +352,22 @@ export class RoadWorldManager {
   private buildMountainProps(seed: number): THREE.Group {
     const g = new THREE.Group();
     for (const side of [-1, 1]) {
-      const h = 42 + ((seed * 17 + (side > 0 ? 11 : 3)) % 28);
-      const r = 24 + ((seed * 7) % 12);
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), this.mountainMat);
-      peak.position.set(side * (45 + (seed % 14)), h * 0.5 - 4, seed % 2 === 0 ? -8 : 8);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, h * 0.34, 6), this.snowCapMat);
-      cap.position.set(peak.position.x, h * 0.83 - 4, peak.position.z);
+      const h = 36 + ((seed * 17 + (side > 0 ? 11 : 3)) % 22);
+      const r = 30 + ((seed * 7) % 12);
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), this.mountainMat);
+      peak.position.set(side * (66 + (seed % 14)), h * 0.5 - 8, seed % 2 === 0 ? -8 : 8);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.34, h * 0.32, 7), this.snowCapMat);
+      cap.position.set(peak.position.x, h * 0.84 - 8, peak.position.z);
       g.add(peak, cap);
     }
     for (let i = 0; i < 6; i++) {
       const z = -25 + i * 10;
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side * (14 + ((seed + i * 3) % 8));
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 2.2, 5), this.trunkMat);
-      trunk.position.set(x, 0.8, z);
-      const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.1, 6.2, 6), this.pineMat);
-      foliage.position.set(x, 4.4, z);
+      const x = side * (16 + ((seed + i * 3) % 10));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 4.6, 5), this.trunkMat);
+      trunk.position.set(x, -0.3, z);
+      const foliage = new THREE.Mesh(new THREE.ConeGeometry(2.2, 6.4, 6), this.pineMat);
+      foliage.position.set(x, 3.6, z);
       g.add(trunk, foliage);
     }
     return g;
@@ -378,13 +378,13 @@ export class RoadWorldManager {
     for (let i = 0; i < 10; i++) {
       const z = -26 + i * 5.8;
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side * (13 + ((seed * 5 + i * 3) % 14));
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.38, 3.2, 6), this.trunkMat);
-      trunk.position.set(x, 1.2, z);
+      const x = side * (15 + ((seed * 5 + i * 3) % 14));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 5.2, 6), this.trunkMat);
+      trunk.position.set(x, 0.1, z);
       const canopy1 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 6.8, 7), this.pineMat);
-      canopy1.position.set(x, 5.2, z);
+      canopy1.position.set(x, 4.4, z);
       const canopy2 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5.2, 7), this.pineMat);
-      canopy2.position.set(x, 7.6, z);
+      canopy2.position.set(x, 6.8, z);
       g.add(trunk, canopy1, canopy2);
     }
     return g;
@@ -394,17 +394,17 @@ export class RoadWorldManager {
     const g = new THREE.Group();
     for (const side of [-1, 1]) {
       const w = 18 + ((seed * 5) % 14);
-      const h = 16 + ((seed * 11 + (side > 0 ? 5 : 0)) % 22);
+      const h = 16 + ((seed * 11 + (side > 0 ? 5 : 0)) % 20);
       const mesa = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.65, w, h, 7), this.mesaMat);
-      mesa.position.set(side * (46 + (seed % 14)), h * 0.5 - 2, 0);
+      mesa.position.set(side * (62 + (seed % 14)), h * 0.5 - 6, 0);
       g.add(mesa);
     }
     for (let i = 0; i < 4; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side * (14 + ((seed * 3 + i * 5) % 12));
+      const x = side * (16 + ((seed * 3 + i * 5) % 12));
       const z = -20 + i * 14;
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.6, 6), this.cactusMat);
-      stem.position.set(x, 1.6, z);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 5.2, 6), this.cactusMat);
+      stem.position.set(x, 0.4, z);
       g.add(stem);
     }
     return g;
@@ -414,12 +414,12 @@ export class RoadWorldManager {
     const g = new THREE.Group();
     for (let i = 0; i < 4; i++) {
       const z = -22 + i * 15;
-      const x = -14 - ((seed + i * 4) % 9);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 6.2, 6), this.trunkMat);
-      trunk.position.set(x, 2.8, z);
+      const x = -15 - ((seed + i * 4) % 9);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 8.2, 6), this.trunkMat);
+      trunk.position.set(x, 1.8, z);
       trunk.rotation.z = -0.14;
       const crown = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 6), this.palmLeafMat);
-      crown.position.set(x + 0.5, 5.8, z);
+      crown.position.set(x + 0.5, 5.7, z);
       g.add(trunk, crown);
     }
     return g;
@@ -547,7 +547,8 @@ export class RoadWorldManager {
 
       const bGroup = chunk.biomeGroups[this.getPropKeyForEnv(env)];
       if (bGroup) {
-        bGroup.position.set(midRelX, midRelY, 0);
+        // Sunk -1.4m so sloped hill transitions never leave trees or props hovering
+        bGroup.position.set(midRelX, midRelY - 1.4, 0);
         bGroup.rotation.y = midYaw;
       }
     }

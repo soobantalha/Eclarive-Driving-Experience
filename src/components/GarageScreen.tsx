@@ -205,7 +205,7 @@ export const GarageScreen: React.FC = () => {
           </div>
 
           <button
-            className={isUnlocked ? 'aaa-btn-crimson' : 'aaa-btn-gold'}
+            className={isUnlocked ? 'aaa-btn-gold' : 'aaa-btn-slate'}
             disabled={!isUnlocked && (save.credits < vehicle.price || vehicle.price === 0)}
             onClick={() =>
               click(() => {
@@ -218,14 +218,14 @@ export const GarageScreen: React.FC = () => {
               }, 760)
             }
             style={{
-              padding: isShortLandscape ? '7px 14px' : '9px 18px',
+              padding: isShortLandscape || isPortraitCompact ? '6px 12px' : '9px 18px',
               display: 'flex',
               alignItems: 'center',
               gap: 6,
-              fontSize: isShortLandscape ? 11.5 : 12.5,
+              fontSize: isShortLandscape || isPortraitCompact ? 10.5 : 12,
             }}
           >
-            {isUnlocked ? <Play size={13} fill="#ffffff" /> : <Lock size={13} />}
+            {isUnlocked ? <Play size={12} fill="#080A0F" /> : <Lock size={12} />}
             {isUnlocked ? 'DRIVE NOW »' : vehicle.price > 0 ? `UNLOCK ${vehicle.price.toLocaleString()}` : 'LOCKED'}
           </button>
         </div>
@@ -257,11 +257,11 @@ export const GarageScreen: React.FC = () => {
                   }
                 }, 680)
               }
-              className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+              className={active ? 'aaa-btn-gold' : 'aaa-btn-slate'}
               style={{
-                padding: isShortLandscape ? '4px 10px' : '6px 13px',
+                padding: isShortLandscape || isPortraitCompact ? '4px 9px' : '6px 13px',
                 whiteSpace: 'nowrap',
-                fontSize: 10.5,
+                fontSize: 10,
                 flexShrink: 0,
               }}
             >
@@ -414,14 +414,14 @@ export const GarageScreen: React.FC = () => {
             <div style={{ pointerEvents: 'auto' }}>
               {isUnlocked ? (
                 <button
-                  className={isSelected ? 'aaa-btn-gold' : 'aaa-btn-crimson'}
+                  className={isSelected ? 'aaa-btn-gold' : 'aaa-btn-slate'}
                   onClick={() =>
                     click(() => {
                       selectCar(vehicle.id);
                       analyticsClient.trackEvent('vehicle_selected', { vehicle: vehicle.id });
                     }, 760)
                   }
-                  style={{ padding: '7px 14px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                  style={{ padding: '6px 12px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
                 >
                   <Check size={13} />
                   {isSelected ? 'SELECTED ✓' : 'SELECT MACHINE'}
@@ -464,11 +464,11 @@ export const GarageScreen: React.FC = () => {
               return (
                 <button
                   key={tb.id}
-                  className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+                  className={active ? 'aaa-btn-gold' : 'aaa-btn-slate'}
                   onClick={() => click(() => setTab(tb.id))}
                   style={{
-                    padding: isShortLandscape ? '6px 4px' : '8px 6px',
-                    fontSize: 10.5,
+                    padding: isShortLandscape || isPortraitCompact ? '5px 4px' : '8px 6px',
+                    fontSize: 10,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',

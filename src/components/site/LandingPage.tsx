@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { audioManager } from '../../audio/AudioManager';
 import { ENVIRONMENT_ORDER, ENVIRONMENTS } from '../../data/environments';
-import { CAREER_CHAPTERS } from '../../data/levels';
+import { CAREER_CHAPTERS, CAREER_LEVELS } from '../../data/levels';
 import {
   CARS,
   getEffectiveVehicleStats,
@@ -126,7 +126,7 @@ export const LandingPage: React.FC = () => {
             position: 'absolute',
             inset: 0,
             background:
-              'linear-gradient(90deg, rgba(6,8,14,0.92) 0%, rgba(6,8,14,0.58) 38%, rgba(6,8,14,0.16) 58%, rgba(6,8,14,0.78) 100%), linear-gradient(180deg, rgba(6,8,14,0.38) 0%, transparent 28%, transparent 72%, rgba(8,10,15,0.96) 100%)',
+              'linear-gradient(90deg, rgba(6,8,14,0.92) 0%, rgba(6,8,14,0.72) 42%, rgba(6,8,14,0.18) 65%, rgba(6,8,14,0.72) 100%), linear-gradient(180deg, rgba(6,8,14,0.58) 0%, rgba(6,8,14,0.18) 42%, transparent 72%, rgba(8,10,15,0.96) 100%)',
             pointerEvents: 'none',
           }}
         />
@@ -179,6 +179,7 @@ export const LandingPage: React.FC = () => {
                 lineHeight: 0.94,
                 letterSpacing: '0.01em',
                 margin: '0 0 16px',
+                filter: 'drop-shadow(0 6px 24px rgba(0, 0, 0, 0.82))',
               }}
             >
               BEYOND
@@ -733,18 +734,18 @@ export const LandingPage: React.FC = () => {
               Traffic-Rider intensity across cockpit &amp; chase cameras.
             </h2>
             <p style={{ fontSize: 15, lineHeight: 1.7, color: '#AEB7C5', margin: '0 0 22px' }}>
-              Weave through 9 traffic classes across curved expressways, mountain tunnels, bridges, and wet asphalt. Earn Bronze, Silver, and Gold medals across 25 progressive stages to finance your {flagship.price.toLocaleString()} VC flagship collection.
+              Weave through 9 traffic classes across curved expressways, mountain tunnels, bridges, and wet asphalt. Earn Bronze, Silver, and Gold medals across {CAREER_LEVELS.length} progressive stages to finance your {flagship.price.toLocaleString()} VC flagship collection.
             </p>
             <button
-              className="aaa-btn-crimson"
+              className="aaa-btn-gold"
               onClick={() => handleEnterExperience('career')}
               style={{ padding: '12px 24px', fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 8 }}
             >
-              <Flag size={14} /> EXPLORE 25 CAREER STAGES »
+              <Flag size={14} /> EXPLORE {CAREER_LEVELS.length} CAREER STAGES »
             </button>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 9 }}>
             {CAREER_CHAPTERS.map((ch) => (
               <div
                 key={ch.chapter}

@@ -347,7 +347,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             </div>
           )}
 
-          {isPortraitMobile && (
+          {isPortraitMobile && !hud.activeLevel && !hud.activeMission && (
             <button
               type="button"
               className="aaa-btn-gold"
@@ -482,16 +482,22 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             </button>
 
             <button
-              className="aaa-btn-crimson"
+              className="aaa-btn-slate"
               onClick={() => {
                 audioManager.playUiClick(520);
                 setPaused(true);
               }}
-              style={{ padding: isShortLandscape || isPortraitMobile ? '4px 8px' : '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{
+                padding: isShortLandscape || isPortraitMobile ? '4px 8px' : '7px 10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderColor: 'rgba(212, 188, 145, 0.52)',
+              }}
               title="Pause (Esc)"
               aria-label="Pause"
             >
-              <Pause size={14} />
+              <Pause size={14} color="#D4BC91" />
             </button>
           </div>
 

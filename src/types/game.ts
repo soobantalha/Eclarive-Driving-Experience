@@ -203,7 +203,7 @@ export interface CareerLevelDef {
   hasBridges: boolean;
   twoWayTraffic: boolean;
   vehicleRestriction: 'any' | 'car' | 'motorcycle';
-  difficulty: 1 | 2 | 3 | 4 | 5;
+  difficulty: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   objective: {
     type: 'distance' | 'overtakes' | 'score' | 'clean_run' | 'time_trial' | 'speed_sustain';
     target: number;

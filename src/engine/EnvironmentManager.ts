@@ -105,10 +105,13 @@ export class EnvironmentManager {
         uniform float uNightFactor;
         varying vec3 vWorldDir;
         void main() {
-          float h = clamp(vWorldDir.y, 0.0, 1.0);
-          vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.58));
-          float sunAmt = max(dot(normalize(vWorldDir), normalize(uSunDir)), 0.0);
-          col += uSunColor * pow(sunAmt, 14.0) * (0.45 - uNightFactor * 0.25);
+          vec3 dir = normalize(vWorldDir);
+          float h = clamp(dir.y, 0.0, 1.0);
+          vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.52));
+          float horizonBand = exp(-abs(dir.y) * 9.5);
+          col += uSunColor * horizonBand * (0.36 - uNightFactor * 0.22);
+          float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
+          col += uSunColor * pow(sunAmt, 10.0) * (0.62 - uNightFactor * 0.35);
           col += vec3(1.0, 0.96, 0.88) * smoothstep(0.996, 0.9992, sunAmt) * (1.0 - uNightFactor * 0.65);
           gl_FragColor = vec4(col, 1.0);
         }
@@ -245,9 +248,9 @@ export class EnvironmentManager {
       this.timePhase = (this.timePhase + dt / 150) % 1;
     } else {
       const targetMap: Record<Exclude<TimeOfDaySetting, 'cycle'>, number> = {
-        dawn: 0.24,
+        dawn: 0.27,
         day: 0.5,
-        sunset: 0.77,
+        sunset: 0.72,
         night: 0.02,
       };
       this.timePhase = targetMap[timeSetting];
@@ -287,7 +290,7 @@ export class EnvironmentManager {
       .lerp(this.tmpColorB.set(cfgB.skyHorizonNight), this.nightFactor);
     this.tmpSkyHoriz.lerp(this.tmpColorA, this.envBlend);
     if (twilight > 0.05 && this.currentEnv !== 'night_city') {
-      this.tmpSkyHoriz.lerp(this.tmpColorA.set('#E89A6C'), twilight * 0.42);
+      this.tmpSkyHoriz.lerp(this.tmpColorA.set('#F59553'), twilight * 0.68);
     }
 
     this.skyUniforms.uTopColor.value.copy(this.tmpSkyTop);
@@ -296,9 +299,9 @@ export class EnvironmentManager {
 
     const sunAngle = this.timePhase * Math.PI * 2 - Math.PI / 2;
     this.skyUniforms.uSunDir.value
-      .set(Math.cos(sunAngle) * 0.65, Math.sin(sunAngle), -0.75)
+      .set(Math.cos(sunAngle) * 0.22, Math.max(-0.08, sunElevation * 0.95), -0.88)
       .normalize();
-    this.skyUniforms.uSunColor.value.set(twilight > 0.1 ? '#F2B080' : '#FFF4DC');
+    this.skyUniforms.uSunColor.value.set(twilight > 0.08 ? '#FFB46E' : '#FFF4DC');
 
     (this.starsPoints.material as THREE.PointsMaterial).opacity = THREE.MathUtils.clamp(
       (this.nightFactor - 0.45) * 1.8,
@@ -385,9 +388,9 @@ export class EnvironmentManager {
       this.timePhase = (this.timePhase + dt / 160) % 1;
     } else {
       const targetMap: Record<Exclude<TimeOfDaySetting, 'cycle'>, number> = {
-        dawn: 0.24,
+        dawn: 0.27,
         day: 0.5,
-        sunset: 0.77,
+        sunset: 0.72,
         night: 0.02,
       };
       this.timePhase = targetMap[timeSetting];

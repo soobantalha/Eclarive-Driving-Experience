@@ -143,9 +143,9 @@ export const ModeSelectScreen: React.FC = () => {
           minHeight: 0,
           display: 'grid',
           gridTemplateColumns: isShortLandscape
-            ? 'repeat(auto-fit, minmax(175px, 1fr))'
+            ? 'repeat(4, minmax(175px, 1fr))'
             : 'repeat(auto-fit, minmax(255px, 1fr))',
-          gap: isShortLandscape ? 8 : 12,
+          gap: isShortLandscape ? 7 : 12,
           alignContent: 'start',
           paddingRight: 4,
         }}

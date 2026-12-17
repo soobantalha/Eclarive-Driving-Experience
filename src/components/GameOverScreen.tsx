@@ -1,7 +1,7 @@
 import React from 'react';
 import { Award, Car, Coins, Home, Play, RotateCcw, Sparkles, Star, Trophy } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
-import { getLevelById } from '../data/levels';
+import { CAREER_LEVELS, getLevelById } from '../data/levels';
 import { getModeConfig } from '../data/modes';
 import { getVehicleById } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
@@ -13,7 +13,7 @@ export const GameOverScreen: React.FC = () => {
   const isMph = save.settings.units === 'mph';
   const modeCfg = getModeConfig(lastRunSummary.mode);
   const levelDef = lastRunSummary.levelId ? getLevelById(lastRunSummary.levelId) : null;
-  const hasNextLevel = levelDef && lastRunSummary.levelPassed && levelDef.id < 25;
+  const hasNextLevel = levelDef && lastRunSummary.levelPassed && levelDef.id < CAREER_LEVELS.length;
   const unlockedRewardVeh =
     levelDef?.rewards.unlockVehicleId && lastRunSummary.levelPassed
       ? getVehicleById(levelDef.rewards.unlockVehicleId)
@@ -62,13 +62,14 @@ export const GameOverScreen: React.FC = () => {
       }}
     >
       <div
-        className="aaa-frame-crimson game-carbon-pattern ec-modal-scroll"
+        className="aaa-frame ec-modal-scroll"
         style={{
           width: '100%',
-          maxWidth: 620,
+          maxWidth: 600,
           maxHeight: '94vh',
           overflowY: 'auto',
-          padding: 'clamp(14px, 3vw, 26px)',
+          padding: 'clamp(14px, 2.8vw, 26px)',
+          borderColor: 'rgba(212, 188, 145, 0.48)',
         }}
       >
         {/* Top Compact Title + Stars */}
@@ -218,11 +219,11 @@ export const GameOverScreen: React.FC = () => {
           <div style={{ display: 'grid', gridTemplateColumns: hasNextLevel ? '1fr 1fr' : '1fr', gap: 8 }}>
             {hasNextLevel && (
               <button
-                className="aaa-btn-crimson"
+                className="aaa-btn-gold"
                 onClick={() => act(() => startCareerLevel(levelDef.id + 1))}
-                style={{ padding: '11px 14px', fontSize: 12.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                style={{ padding: '10px 14px', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
               >
-                <Play size={14} fill="#ffffff" />
+                <Play size={14} fill="#080A0F" />
                 CONTINUE TO STAGE {String(levelDef.id + 1).padStart(2, '0')} »
               </button>
             )}

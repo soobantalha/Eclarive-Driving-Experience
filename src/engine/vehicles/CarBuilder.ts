@@ -628,7 +628,28 @@ export function buildSculptedCar(
   }
 
   const tlY = isSuv ? 0.8 : 0.61;
-  if (st === 'electric' || st === 'hypercar' || st === 'prototype' || st === 'sedan') {
+  if (st === 'audi_r8') {
+    // Signature Audi R8 V10 GT sculpted wide rear grille band + stepped LED blade clusters
+    const rearGrille = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.2, 0.04), mats.carbon);
+    rearGrille.position.set(0, tlY - 0.07, L * 0.474);
+    bodyGroup.add(rearGrille);
+
+    const badgeBar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.03), mats.chrome);
+    badgeBar.position.set(0, tlY + 0.06, L * 0.484);
+    bodyGroup.add(badgeBar);
+
+    for (const sx of [-1, 1]) {
+      const housing = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.13, 0.055), mats.trim);
+      housing.position.set(sx * (W * 0.31), tlY + 0.01, L * 0.478);
+      const bladeOuter = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.036, 0.06), mats.brakeLight);
+      bladeOuter.position.set(sx * (W * 0.31), tlY + 0.04, L * 0.486);
+      const bladeInner = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.06), mats.brakeLight);
+      bladeInner.position.set(sx * (W * 0.31), tlY - 0.018, L * 0.486);
+      const sideVert = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.085, 0.06), mats.brakeLight);
+      sideVert.position.set(sx * (W * 0.425), tlY + 0.01, L * 0.486);
+      bodyGroup.add(housing, bladeOuter, bladeInner, sideVert);
+    }
+  } else if (st === 'electric' || st === 'hypercar' || st === 'prototype' || st === 'sedan') {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.82, 0.048, 0.06), mats.brakeLight);
     bar.position.set(0, tlY, L * 0.48);
     bodyGroup.add(bar);

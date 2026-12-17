@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Bike, Car, Crown, Gauge, Route, Shield, Trophy } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
+import { CAREER_LEVELS } from '../data/levels';
 import { getVehicleById } from '../data/vehicles';
 import { computeFavoriteVehicleId, useGameStore } from '../state/useGameStore';
 
@@ -111,7 +112,7 @@ export const StatisticsScreen: React.FC = () => {
                 </span>
               </div>
               <div style={{ fontSize: 11.5, color: '#AEB7C5', marginTop: 2 }}>
-                {save.completedLevels.length}/25 Career Stages • {save.totalRuns} Total Drives • {save.credits.toLocaleString()} VC
+                {save.completedLevels.length}/{CAREER_LEVELS.length} Career Stages • {save.totalRuns} Total Drives • {save.credits.toLocaleString()} VC
               </div>
             </div>
           </div>

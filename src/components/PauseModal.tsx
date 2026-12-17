@@ -41,19 +41,19 @@ export const PauseModal: React.FC = () => {
       }}
     >
       <div
-        className="aaa-frame-crimson game-carbon-pattern ec-modal-scroll"
-        style={{ width: '100%', maxWidth: 460, maxHeight: '94vh', overflowY: 'auto', padding: 'clamp(12px, 2.6vw, 26px)', textAlign: 'center' }}
+        className="aaa-frame ec-modal-scroll"
+        style={{ width: '100%', maxWidth: 440, maxHeight: '94vh', overflowY: 'auto', padding: 'clamp(14px, 2.6vw, 24px)', textAlign: 'center', borderColor: 'rgba(212, 188, 145, 0.48)' }}
       >
-        <div className="font-display ec-landscape-hide" style={{ fontSize: 10.5, letterSpacing: '0.26em', color: '#00E5FF' }}>
+        <div className="font-display ec-landscape-hide" style={{ fontSize: 10, letterSpacing: '0.26em', color: '#D4BC91' }}>
           {t.brand.name} • {t.brand.version}
         </div>
-        <h2 className="font-display" style={{ margin: '4px 0 14px', fontSize: 'clamp(20px, 3vw, 28px)', letterSpacing: '0.06em' }}>
+        <h2 className="font-display" style={{ margin: '4px 0 14px', fontSize: 'clamp(19px, 3vw, 26px)', letterSpacing: '0.06em' }}>
           {t.game.paused}
         </h2>
 
-        <div className="ec-pause-grid" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="ec-pause-grid" style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
           <button
-            className="aaa-btn-crimson ec-pause-resume"
+            className="aaa-btn-gold ec-pause-resume"
             onClick={() =>
               act(() => {
                 setPaused(false);
@@ -61,67 +61,67 @@ export const PauseModal: React.FC = () => {
               })
             }
             style={{
-              padding: '12px 16px',
+              padding: '10px 14px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              fontSize: 14,
+              fontSize: 13,
             }}
           >
-            <Play size={16} fill="#ffffff" />
+            <Play size={15} fill="#080A0F" />
             {t.game.resume}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setWorldMapOpen(true))}
-            style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12.5 }}
+            style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 11.5 }}
           >
-            <MapIcon size={14} color="#00E5FF" />
+            <MapIcon size={14} color="#8CE4EC" />
             WORLD MAP
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setMissionsOpen(true))}
-            style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12.5 }}
+            style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 11.5 }}
           >
-            <Flag size={14} color="#F59E0B" />
+            <Flag size={14} color="#D4BC91" />
             MISSIONS
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setScreen('garage'))}
-            style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12.5 }}
+            style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 11.5 }}
           >
             <Car size={14} color="#D4BC91" />
             {t.game.garage}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setScreen('settings'))}
-            style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12.5 }}
+            style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 11.5 }}
           >
-            <Settings size={14} color="#00E5FF" />
+            <Settings size={14} color="#8CE4EC" />
             {t.game.settings}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => restartGame())}
-            style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12.5 }}
+            style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 11.5 }}
           >
-            <RotateCcw size={14} color="#00E5FF" />
+            <RotateCcw size={14} color="#8CE4EC" />
             {t.game.restart}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setScreen('menu'))}
-            style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 12.5 }}
+            style={{ padding: '9px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, fontSize: 11.5 }}
           >
             <Home size={14} color="#AEB7C5" />
             {t.game.mainMenu}

@@ -162,10 +162,10 @@ export class RoadWorldManager {
     this.buildingMat = new THREE.MeshStandardMaterial({
       map: tex.buildingDayMap,
       emissiveMap: tex.buildingEmissiveMap,
-      emissive: new THREE.Color('#ffffff'),
-      emissiveIntensity: 0.28,
-      roughness: 0.32,
-      metalness: 0.5,
+      emissive: new THREE.Color('#FFE0B5'),
+      emissiveIntensity: 0.52,
+      roughness: 0.22,
+      metalness: 0.65,
     });
 
     this.oceanMat = new THREE.MeshStandardMaterial({
@@ -335,17 +335,74 @@ export class RoadWorldManager {
 
   private buildCityProps(seed: number): THREE.Group {
     const g = new THREE.Group();
-    for (let i = 0; i < 4; i++) {
-      const z = -22 + i * 15;
+    const glassFinMat = new THREE.MeshStandardMaterial({
+      color: '#1A2438',
+      roughness: 0.14,
+      metalness: 0.85,
+      emissive: '#D4BC91',
+      emissiveIntensity: 0.14,
+    });
+    const beaconMat = new THREE.MeshBasicMaterial({ color: '#FDE68A' });
+
+    // 1. Mid-ground Luxury Glass Towers + Roadside Palms (clear sky corridor down center)
+    for (let i = 0; i < 3; i++) {
+      const z = -22 + i * 20;
       for (const side of [-1, 1]) {
-        const w = 10 + ((seed * 7 + i * 3) % 9);
+        const w = 9 + ((seed * 7 + i * 3) % 8);
         const d = 10 + ((seed * 5 + i * 4) % 6);
-        const h = 18 + ((seed * 13 + i * 11 + (side > 0 ? 7 : 0)) % 42);
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.buildingMat);
-        b.position.set(side * (20 + w * 0.5 + (i % 2) * 5), h * 0.5 - 1.5, z);
-        g.add(b);
+        const h = 22 + ((seed * 13 + i * 11 + (side > 0 ? 7 : 0)) % 36);
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.buildingMat);
+        const xPos = side * (25 + w * 0.5 + ((seed + i) % 3) * 6);
+        tower.position.set(xPos, h * 0.5 - 1.5, z);
+
+        // Champagne crown trim
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.45, d + 0.4), beaconMat);
+        crown.position.set(xPos, h - 1.4, z);
+        g.add(tower, crown);
       }
+
+      // Coastal boulevard palms flanking outer barrier
+      const px = (i % 2 === 0 ? -1 : 1) * 14.5;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 7.2, 6), this.trunkMat);
+      trunk.position.set(px, 2.2, z + 5);
+      trunk.rotation.z = px < 0 ? -0.1 : 0.1;
+      const palmCrown = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.3, 6), this.palmLeafMat);
+      palmCrown.position.set(px + (px < 0 ? 0.35 : -0.35), 5.8, z + 5);
+      g.add(trunk, palmCrown);
     }
+
+    // 2. Iconic Stepped Horizon Spire Pinnacle (Burj-style) every 3rd chunk
+    if (seed % 3 === 1) {
+      const sx = 34;
+      const sz = -8;
+      const tier1 = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 5.6, 36, 6), glassFinMat);
+      tier1.position.set(sx, 16.5, sz);
+      const tier2 = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 3.8, 34, 6), this.buildingMat);
+      tier2.position.set(sx, 48, sz);
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 1.6, 26, 6), glassFinMat);
+      spire.position.set(sx, 74, sz);
+      const tipLight = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), beaconMat);
+      tipLight.position.set(sx, 87.2, sz);
+      g.add(tier1, tier2, spire, tipLight);
+    }
+
+    // 3. Illuminated Skyline Observation Ferris Wheel every 4th chunk
+    if (seed % 4 === 2) {
+      const fx = -48;
+      const fz = 4;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(18, 0.65, 8, 28), beaconMat);
+      rim.position.set(fx, 21, fz);
+      const innerRim = new THREE.Mesh(new THREE.TorusGeometry(14.2, 0.3, 6, 28), glassFinMat);
+      innerRim.position.set(fx, 21, fz);
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 23, 6), this.steelMat);
+      legL.position.set(fx, 9.5, fz - 5);
+      legL.rotation.x = 0.22;
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 23, 6), this.steelMat);
+      legR.position.set(fx, 9.5, fz + 5);
+      legR.rotation.x = -0.22;
+      g.add(rim, innerRim, legL, legR);
+    }
+
     return g;
   }
 

@@ -57,8 +57,9 @@ export const CareerScreen: React.FC = () => {
         position: 'fixed',
         inset: 0,
         zIndex: 30,
-        background: 'rgba(6, 9, 17, 0.95)',
-        backdropFilter: 'blur(20px)',
+        background:
+          'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(212,188,145,0.12), transparent 55%), rgba(7, 10, 18, 0.78)',
+        backdropFilter: 'blur(18px)',
         display: 'flex',
         flexDirection: 'column',
         padding: 'clamp(10px, 2.5vw, 26px)',
@@ -68,25 +69,25 @@ export const CareerScreen: React.FC = () => {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
         <button
-          className="aaa-btn-cyan"
+          className="aaa-btn-slate"
           onClick={() => click(() => setScreen('menu'))}
-          style={{ padding: '8px 16px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 7 }}
+          style={{ padding: '8px 16px', fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 6 }}
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft size={15} />
           MENU
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display ec-landscape-hide" style={{ fontSize: 10, letterSpacing: '0.22em', color: '#FF2A6D' }}>
-            CAREER — CHAPTERS & STAGES
+          <div className="font-display ec-landscape-hide" style={{ fontSize: 10, letterSpacing: '0.22em', color: '#D4BC91' }}>
+            CAREER — {CAREER_CHAPTERS.length} CHAPTERS &amp; {CAREER_LEVELS.length} STAGES
           </div>
-          <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(17px, 2.8vw, 24px)' }}>
-            HIGHWAY CAMPAIGN ({save.completedLevels.length}/25)
+          <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(16px, 2.8vw, 24px)' }}>
+            HIGHWAY CAMPAIGN ({save.completedLevels.length}/{CAREER_LEVELS.length})
           </h2>
         </div>
 
-        <div className="aaa-frame" style={{ padding: '7px 14px', fontSize: 12 }}>
-          Driver Lv.<strong className="font-display" style={{ color: '#F59E0B' }}> {save.playerLevel}</strong> • {save.xp} XP
+        <div className="aaa-frame" style={{ padding: '6px 12px', fontSize: 11.5 }}>
+          Driver Lv.<strong className="font-display" style={{ color: '#D4BC91' }}> {save.playerLevel}</strong> • {save.xp} XP
         </div>
       </div>
 
@@ -130,8 +131,8 @@ export const CareerScreen: React.FC = () => {
                   flexShrink: 0,
                 }}
               >
-                <div className="font-display" style={{ fontSize: 10, color: active ? '#FFFFFF' : '#00E5FF', letterSpacing: '0.14em' }}>
-                  CHAPTER 0{ch.chapter} • {doneCount}/5
+                <div className="font-display" style={{ fontSize: 10, color: active ? '#F6E2BC' : '#8CE4EC', letterSpacing: '0.14em' }}>
+                  CHAPTER {String(ch.chapter).padStart(2, '0')} • {doneCount}/{CAREER_LEVELS.filter((l) => l.chapter === ch.chapter).length}
                 </div>
                 <div className="font-display" style={{ fontSize: 12.5, fontWeight: 700, marginTop: 2 }}>
                   {ch.title.split('—')[1]?.trim()}
@@ -227,18 +228,18 @@ export const CareerScreen: React.FC = () => {
                     </div>
 
                     <button
-                      className={unlocked ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+                      className={unlocked ? 'aaa-btn-gold' : 'aaa-btn-slate'}
                       disabled={!unlocked}
                       onClick={() => click(() => startCareerLevel(lvl.id), 760)}
                       style={{
-                        padding: '9px 18px',
-                        fontSize: 11.5,
+                        padding: '8px 16px',
+                        fontSize: 11,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: 6,
                       }}
                     >
-                      {unlocked ? <Play size={12} fill="#ffffff" /> : <Lock size={12} />}
+                      {unlocked ? <Play size={12} fill="#080A0F" /> : <Lock size={12} />}
                       {unlocked ? 'RACE »' : `NEED LV.${lvl.unlockAfterLevelId}`}
                     </button>
                   </div>

@@ -98,12 +98,12 @@ export function applyWetAsphaltShader(mat: THREE.MeshStandardMaterial, wetness =
         '#include <roughnessmap_fragment>',
         `
         #include <roughnessmap_fragment>
-        vec2 ecUv = vEcUv * vec2(12.0, 26.0);
-        float ecNoise = sin(ecUv.x) * cos(ecUv.y) + sin(ecUv.x * 2.3 + 1.4) * cos(ecUv.y * 1.7);
+        vec2 ecUv = vEcUv * vec2(4.0, 8.0);
+        float ecNoise = sin(ecUv.x) * cos(ecUv.y) + sin(ecUv.x * 1.9 + 1.1) * cos(ecUv.y * 1.4);
         ecNoise = clamp((ecNoise + 1.5) / 3.0, 0.0, 1.0);
-        float puddle = smoothstep(0.28, 0.56, ecNoise) * clamp(uWetness, 0.0, 1.0);
-        roughnessFactor = mix(roughnessFactor, 0.04, puddle * 0.92);
-        diffuseColor.rgb *= mix(1.0, 0.52, puddle * 0.85);
+        float puddle = smoothstep(0.32, 0.68, ecNoise) * clamp(uWetness, 0.0, 1.0);
+        roughnessFactor = mix(roughnessFactor, 0.05, puddle * 0.88);
+        diffuseColor.rgb *= mix(1.0, 0.82, puddle);
         `
       );
   };

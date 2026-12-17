@@ -4,9 +4,9 @@ export const GAME_MODES: GameModeConfig[] = [
   {
     id: 'career',
     name: 'CAREER CHAPTERS',
-    tagline: '5 Chapters • 25 Progressive Levels & Medals',
+    tagline: '10 Chapters • 50 Progressive Levels & Medals',
     description:
-      'Progress through 25 curated highway stages with Traffic-Rider-style overtakes, speed trials, rain challenges, tunnels, bridges, and Bronze/Silver/Gold medals.',
+      'Progress through 50 curated highway stages with Traffic-Rider-style overtakes, speed trials, rain challenges, tunnels, bridges, and Bronze/Silver/Gold medals.',
     scoreMultiplier: 1.25,
     creditMultiplier: 1.25,
     hasCollisions: true,

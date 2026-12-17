@@ -20,6 +20,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
+import { CAREER_LEVELS } from '../data/levels';
 import { getModeConfig } from '../data/modes';
 import { CARS, getVehicleById, MOTORCYCLES } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
@@ -48,11 +49,16 @@ export const MainMenu: React.FC = () => {
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
   );
   const [isLandscape, setIsLandscape] = useState(isDeviceLandscape());
+  const [vp, setVp] = useState({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 720,
+  });
 
   useEffect(() => {
     const sync = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
       setIsLandscape(isDeviceLandscape());
+      setVp({ w: window.innerWidth, h: window.innerHeight });
     };
     window.addEventListener('resize', sync);
     window.addEventListener('orientationchange', sync);
@@ -63,6 +69,10 @@ export const MainMenu: React.FC = () => {
       document.removeEventListener('fullscreenchange', sync);
     };
   }, []);
+
+  const isPortraitMobile = vp.w <= 660 && vp.h > vp.w;
+  const isShortLandscape = vp.h <= 500 && vp.w > vp.h;
+  const isCompactPhone = isPortraitMobile || isShortLandscape;
 
   const vehicle = getVehicleById(save.selectedCarId);
   const modeCfg = getModeConfig(selectedMode);
@@ -123,7 +133,7 @@ export const MainMenu: React.FC = () => {
     },
     {
       label: 'CAREER',
-      sub: `${save.completedLevels.length}/25 STAGES`,
+      sub: `${save.completedLevels.length}/${CAREER_LEVELS.length} STAGES`,
       icon: <Flag size={14} color="#D4BC91" />,
       active: false,
       accent: '#D4BC91',
@@ -208,66 +218,76 @@ export const MainMenu: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 8,
-          flexWrap: 'wrap',
+          gap: isCompactPhone ? 6 : 8,
+          flexWrap: isCompactPhone ? 'nowrap' : 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isCompactPhone ? 5 : 8, flexWrap: 'nowrap', minWidth: 0 }}>
           <div
-            className="aaa-frame game-carbon-pattern"
+            className="aaa-frame"
             style={{
-              padding: '5px 12px 5px 7px',
+              padding: isCompactPhone ? '3px 8px 3px 5px' : '5px 12px 5px 7px',
               display: 'flex',
               alignItems: 'center',
-              gap: 9,
-              minWidth: 165,
+              gap: isCompactPhone ? 6 : 9,
+              minWidth: 0,
             }}
           >
             <div
               style={{
-                width: 32,
-                height: 32,
+                width: isCompactPhone ? 24 : 32,
+                height: isCompactPhone ? 24 : 32,
+                borderRadius: 6,
                 background: 'linear-gradient(135deg, #F6E2BC, #D4BC91 55%, #9B7E4E)',
-                clipPath: 'polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#080A0F',
                 fontWeight: 800,
-                fontSize: 14,
+                fontSize: isCompactPhone ? 11 : 14,
                 flexShrink: 0,
               }}
               className="font-display"
             >
               {driverName.slice(0, 1).toUpperCase()}
             </div>
-            <div style={{ flex: 1, minWidth: 90 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                <span className="font-display" style={{ fontSize: 12, fontWeight: 700, maxWidth: 110, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                <span
+                  className="font-display"
+                  style={{
+                    fontSize: isCompactPhone ? 10 : 12,
+                    fontWeight: 700,
+                    maxWidth: isPortraitMobile ? 74 : 115,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {driverName.toUpperCase()}
                 </span>
-                <span className="font-display" style={{ fontSize: 10, color: '#F59E0B', fontWeight: 700 }}>
+                <span className="font-display" style={{ fontSize: isCompactPhone ? 9 : 10, color: '#D4BC91', fontWeight: 700 }}>
                   LV.{save.playerLevel}
                 </span>
               </div>
-              <div style={{ height: 4, background: 'rgba(255,255,255,0.12)', marginTop: 3 }}>
-                <div style={{ width: `${xpProgress}%`, height: '100%', background: 'linear-gradient(90deg, #FF2A6D, #00E5FF)' }} />
+              <div style={{ height: 3, background: 'rgba(255,255,255,0.12)', marginTop: 2, borderRadius: 99, overflow: 'hidden' }}>
+                <div style={{ width: `${xpProgress}%`, height: '100%', background: 'linear-gradient(90deg, #D4BC91, #8CE4EC)' }} />
               </div>
             </div>
           </div>
 
           <div
             className="aaa-frame"
-            style={{ padding: '6px 12px', display: 'flex', alignItems: 'center', gap: 6 }}
+            style={{ padding: isCompactPhone ? '4px 8px' : '6px 12px', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}
           >
-            <Coins size={14} color="#F59E0B" />
-            <span className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800 }}>
-              {save.credits.toLocaleString()} <span style={{ color: '#D4BC91', fontSize: 10 }}>VC</span>
+            <Coins size={isCompactPhone ? 12 : 14} color="#D4BC91" />
+            <span className="font-display tabular-nums" style={{ fontSize: isCompactPhone ? 11 : 13.5, fontWeight: 800 }}>
+              {save.credits.toLocaleString()} <span style={{ color: '#8CE4EC', fontSize: 9 }}>VC</span>
             </span>
           </div>
         </div>
 
-        {/* Center Crest (hidden in tight phone landscape to prevent wrapping) */}
+        {/* Center Crest (desktop only) */}
         <div
           className="aaa-frame ec-hide-narrow ec-landscape-hide"
           style={{ padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 8 }}
@@ -275,62 +295,70 @@ export const MainMenu: React.FC = () => {
           <span className="font-display ec-champagne-text" style={{ fontSize: 14, fontWeight: 800, letterSpacing: '0.2em' }}>
             ÉCLARIVE
           </span>
-          <span style={{ fontSize: 10, color: '#FF2A6D', fontWeight: 800 }}>V1.0</span>
+          <span style={{ fontSize: 10, color: '#8CE4EC', fontWeight: 800 }}>V1.0</span>
         </div>
 
         {/* Right Action Strip */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isCompactPhone ? 4 : 6, flexShrink: 0 }}>
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={toggleFullscreenLandscape}
             title={isLandscape ? 'Fullscreen / Display Mode' : 'Enter Landscape Mode'}
             aria-label="Landscape"
-            style={{ padding: '7px 11px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            style={{
+              padding: isCompactPhone ? '5px 8px' : '7px 11px',
+              fontSize: isCompactPhone ? 9.5 : 10.5,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
+            }}
           >
-            {isFullscreen ? <Minimize2 size={13} color="#00E5FF" /> : <Maximize2 size={13} color="#D4BC91" />}
-            <span>LANDSCAPE</span>
+            {isFullscreen ? <Minimize2 size={12} color="#8CE4EC" /> : <Maximize2 size={12} color="#D4BC91" />}
+            {!isPortraitMobile && <span>LANDSCAPE</span>}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => navigate('/'))}
-            style={{ padding: '7px 11px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            aria-label="Brand Site"
+            title="Brand Website"
+            style={{ padding: isCompactPhone ? '5px 7px' : '7px 11px', fontSize: 10.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
-            <Globe size={13} color="#00E5FF" />
-            <span className="ec-landscape-hide">BRAND SITE</span>
+            <Globe size={12} color="#8CE4EC" />
+            {!isCompactPhone && <span>BRAND SITE</span>}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => {
               audioManager.unlock();
               updateSettings({ muted: !save.settings.muted });
             }}
             aria-label="Toggle Sound"
             title="Toggle Sound"
-            style={{ padding: '7px 10px', display: 'inline-flex', alignItems: 'center' }}
+            style={{ padding: isCompactPhone ? '5px 7px' : '7px 10px', display: 'inline-flex', alignItems: 'center' }}
           >
-            {save.settings.muted ? <VolumeX size={14} color="#FF2A6D" /> : <Volume2 size={14} color="#D4BC91" />}
+            {save.settings.muted ? <VolumeX size={13} color="#FF4D79" /> : <Volume2 size={13} color="#D4BC91" />}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setScreen('settings'))}
             aria-label="Settings"
             title="Settings"
-            style={{ padding: '7px 10px', display: 'inline-flex', alignItems: 'center' }}
+            style={{ padding: isCompactPhone ? '5px 7px' : '7px 10px', display: 'inline-flex', alignItems: 'center' }}
           >
-            <Settings size={14} color="#00E5FF" />
+            <Settings size={13} color="#8CE4EC" />
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setCreditsOpen(true))}
             aria-label="Information"
             title="Developer Information & Credits"
-            style={{ padding: '7px 10px', display: 'inline-flex', alignItems: 'center' }}
+            style={{ padding: isCompactPhone ? '5px 7px' : '7px 10px', display: 'inline-flex', alignItems: 'center' }}
           >
-            <Info size={14} color="#D4BC91" />
+            <Info size={13} color="#D4BC91" />
           </button>
         </div>
       </div>
@@ -447,30 +475,38 @@ export const MainMenu: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 10,
-          flexWrap: 'wrap',
+          gap: isCompactPhone ? 6 : 10,
+          flexWrap: isPortraitMobile ? 'wrap' : 'nowrap',
         }}
       >
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: isCompactPhone ? 5 : 8, flexWrap: 'nowrap' }}>
           <button
-            className="aaa-btn-cyan"
+            className="aaa-btn-slate"
             onClick={() => act(() => setScreen('modes'))}
-            style={{ padding: '9px 15px', fontSize: 11, borderBottom: '2px solid #00E5FF' }}
+            style={{
+              padding: isCompactPhone ? '6px 10px' : '9px 15px',
+              fontSize: isCompactPhone ? 9.5 : 11,
+              borderBottom: '2px solid #8CE4EC',
+            }}
           >
-            MODE: <span style={{ color: '#00E5FF' }}>{selectedMode === 'career' ? `CAREER LV.${activeLevelId}` : modeCfg.name}</span>
+            MODE: <span style={{ color: '#8CE4EC' }}>{selectedMode === 'career' ? `LV.${activeLevelId}` : modeCfg.name}</span>
           </button>
 
           <button
-            className="aaa-btn-gold"
+            className="aaa-btn-slate"
             onClick={() =>
               act(() => {
                 setGarageFilter('all');
                 setScreen('garage');
               })
             }
-            style={{ padding: '9px 15px', fontSize: 11 }}
+            style={{
+              padding: isCompactPhone ? '6px 10px' : '9px 15px',
+              fontSize: isCompactPhone ? 9.5 : 11,
+              borderBottom: '2px solid #D4BC91',
+            }}
           >
-            GARAGE & UPGRADES
+            GARAGE
           </button>
         </div>
 
@@ -478,14 +514,15 @@ export const MainMenu: React.FC = () => {
           className="aaa-btn-gold"
           onClick={handlePrimaryStart}
           style={{
-            padding: '11px clamp(20px, 3.5vw, 42px)',
-            fontSize: 'clamp(13px, 1.8vw, 17px)',
+            padding: isCompactPhone ? '7px 16px' : '11px clamp(20px, 3.5vw, 42px)',
+            fontSize: isCompactPhone ? 11 : 'clamp(13px, 1.8vw, 17px)',
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 9,
+            gap: 7,
+            marginLeft: isPortraitMobile ? 'auto' : undefined,
           }}
         >
-          <Flag size={16} />
+          <Flag size={isCompactPhone ? 13 : 16} />
           <span>{save.totalRuns > 0 ? 'RACE NOW »' : 'START YOUR ENGINE »'}</span>
         </button>
       </div>
@@ -497,13 +534,26 @@ export const MainMenu: React.FC = () => {
         @media (max-width: 660px) and (orientation: portrait) {
           .ec-landscape-rail {
             display: grid !important;
-            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-            gap: 6px !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 5px !important;
             width: 100% !important;
             margin-top: auto !important;
           }
           .ec-landscape-rail-btn {
-            padding: 8px 10px !important;
+            padding: 7px 6px !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            text-align: center !important;
+            gap: 4px !important;
+            border-left: 1px solid rgba(212, 188, 145, 0.22) !important;
+            border-top: 2px solid rgba(212, 188, 145, 0.36) !important;
+          }
+          .ec-landscape-rail-btn .font-display {
+            font-size: 9.2px !important;
+            letter-spacing: 0.04em !important;
+          }
+          .ec-landscape-rail-sub {
+            display: none !important;
           }
         }
       `}</style>

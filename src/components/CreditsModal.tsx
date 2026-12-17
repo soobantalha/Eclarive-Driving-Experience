@@ -84,7 +84,7 @@ export const CreditsModal: React.FC = () => {
         </div>
 
         <p style={{ fontSize: 13, color: '#AEB7C5', lineHeight: 1.6, margin: '0 0 12px' }}>
-          Powered by a Three.js PBR driving universe featuring 19 sculpted cars and motorcycles, an architectural 3D showroom, curved highway splines across 10 environments, 25 progressive career levels, and multi-profile Web Audio synthesis.
+          Powered by a Three.js PBR driving universe featuring 73 sculpted cars and motorcycles, an architectural 3D showroom, curved highway splines across 10 environments, 50 progressive career levels, and multi-profile Web Audio synthesis.
         </p>
 
         <div className="font-display" style={{ fontSize: 11, color: '#64748b', letterSpacing: '0.16em' }}>

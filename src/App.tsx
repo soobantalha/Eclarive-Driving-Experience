@@ -53,6 +53,10 @@ export function App() {
 
   useEffect(() => {
     analyticsClient.init();
+    const initialProfile = useGameStore.getState().save.profile;
+    if (initialProfile.analyticsConsent === 'accepted' && initialProfile.driverName.trim()) {
+      analyticsClient.onConsentGranted();
+    }
     window.addEventListener('popstate', syncRouteFromBrowser);
     return () => {
       window.removeEventListener('popstate', syncRouteFromBrowser);

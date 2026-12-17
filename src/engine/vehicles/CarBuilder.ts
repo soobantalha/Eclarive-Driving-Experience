@@ -673,17 +673,22 @@ export function buildSculptedCar(
     depthWrite: false,
   });
 
+  const isQuadExhaust = st === 'hypercar' || st === 'supercar' || st === 'track' || st === 'audi_r8' || st === 'prototype';
+  const exOffsets = isQuadExhaust ? [-W * 0.28, -W * 0.2, W * 0.2, W * 0.28] : [-W * 0.24, W * 0.24];
   const nitroFlames: THREE.Mesh[] = [];
-  for (const exX of [-W * 0.24, W * 0.24]) {
+  for (let i = 0; i < exOffsets.length; i++) {
+    const exX = exOffsets[i];
     const pipe = new THREE.Mesh(exhaustGeo, mats.chrome);
     pipe.position.set(exX, 0.26, L * 0.49);
     bodyGroup.add(pipe);
 
-    const flame = new THREE.Mesh(flameGeo, flameMat);
-    flame.position.set(exX, 0.26, L * 0.49 + 0.54);
-    flame.visible = false;
-    bodyGroup.add(flame);
-    nitroFlames.push(flame);
+    if (i === 0 || i === exOffsets.length - 1 || !isQuadExhaust) {
+      const flame = new THREE.Mesh(flameGeo, flameMat);
+      flame.position.set(exX, 0.26, L * 0.49 + 0.54);
+      flame.visible = false;
+      bodyGroup.add(flame);
+      nitroFlames.push(flame);
+    }
   }
 
   // 10. Interior Cockpit + Steering Wheel

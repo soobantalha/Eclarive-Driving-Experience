@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { getVehicleById } from '../data/vehicles';
-import { getStudioEnvMap } from '../engine/ProceduralTextures';
+import { applyWetAsphaltShader, getStudioEnvMap } from '../engine/ProceduralTextures';
 import {
   buildPlayerVehicle,
   PlayerVehicleRig,
@@ -97,49 +97,58 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     );
 
     // Dramatic Luxury Architectural Showroom Lighting
-    scene.add(new THREE.HemisphereLight('#D4E0F5', '#0B0D14', 0.65));
+    scene.add(new THREE.HemisphereLight('#EBD4B4', '#0A0D16', 0.85));
 
-    const overheadKey = new THREE.SpotLight('#F4F3EF', 65, 36, Math.PI * 0.3, 0.5, 1.4);
+    const overheadKey = new THREE.SpotLight('#FFF8EC', 78, 40, Math.PI * 0.34, 0.52, 1.3);
     overheadKey.position.set(2.5, 10.5, 4.2);
     overheadKey.castShadow = true;
     overheadKey.shadow.mapSize.set(1024, 1024);
     scene.add(overheadKey);
 
-    const champagneRim = new THREE.DirectionalLight('#D4BC91', 1.65);
-    champagneRim.position.set(7, 4.5, -6);
+    const champagneRim = new THREE.DirectionalLight('#F5B86E', 1.9);
+    champagneRim.position.set(7.5, 4.2, -6.5);
     scene.add(champagneRim);
 
-    const electricRim = new THREE.DirectionalLight('#6387FF', 1.45);
-    electricRim.position.set(-7, 3.8, -5);
+    const electricRim = new THREE.DirectionalLight('#6387FF', 1.65);
+    electricRim.position.set(-7.5, 3.8, -5);
     scene.add(electricRim);
 
-    // Obsidian Architectural Gallery Floor + Titanium Columns + Glass Portal
-    const hallFloor = new THREE.Mesh(
-      new THREE.CircleGeometry(34, 64),
-      new THREE.MeshStandardMaterial({ color: '#0A0D14', roughness: 0.22, metalness: 0.72 })
-    );
+    // Wet Mirror Obsidian Marble Gallery Floor + Illuminated Showroom Portals
+    const hallMat = new THREE.MeshStandardMaterial({
+      color: '#0B0F19',
+      roughness: 0.14,
+      metalness: 0.78,
+      envMapIntensity: 1.9,
+    });
+    applyWetAsphaltShader(hallMat, 0.82);
+    const hallFloor = new THREE.Mesh(new THREE.CircleGeometry(36, 64), hallMat);
     hallFloor.rotation.x = -Math.PI / 2;
     hallFloor.position.y = -0.18;
     hallFloor.receiveShadow = true;
     scene.add(hallFloor);
 
-    const colMat = new THREE.MeshStandardMaterial({ color: '#1B202B', roughness: 0.35, metalness: 0.75 });
-    const lightPanelMat = new THREE.MeshBasicMaterial({ color: '#E8DFCF' });
-    for (let i = 0; i < 6; i++) {
-      const ang = (i / 6) * Math.PI * 2 + 0.35;
-      const dist = 12.5;
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.75, 11, 0.75), colMat);
-      col.position.set(Math.cos(ang) * dist, 5.3, Math.sin(ang) * dist);
+    const colMat = new THREE.MeshStandardMaterial({ color: '#171C28', roughness: 0.32, metalness: 0.78 });
+    const lightPanelMat = new THREE.MeshBasicMaterial({ color: '#F3DFBF' });
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + 0.25;
+      const dist = 13.0;
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.68, 11.5, 0.68), colMat);
+      col.position.set(Math.cos(ang) * dist, 5.5, Math.sin(ang) * dist);
       col.rotation.y = -ang;
-      scene.add(col);
+      const finGlow = new THREE.Mesh(new THREE.BoxGeometry(0.08, 9.2, 0.08), lightPanelMat);
+      finGlow.position.set(Math.cos(ang) * (dist - 0.38), 4.8, Math.sin(ang) * (dist - 0.38));
+      finGlow.rotation.y = -ang;
+      scene.add(col, finGlow);
     }
 
-    // Overhead Architectural Diffuser Strips
-    for (const zOff of [-2.4, 2.4]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.08, 0.55), lightPanelMat);
-      strip.position.set(0, 5.8, zOff);
-      scene.add(strip);
-    }
+    // Overhead Halo Diffuser Ring (smooth circular luxury showroom halo)
+    const haloRing = new THREE.Mesh(
+      new THREE.TorusGeometry(4.8, 0.075, 12, 64),
+      new THREE.MeshBasicMaterial({ color: '#F4DFC0' })
+    );
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.position.y = 5.4;
+    scene.add(haloRing);
 
     // Reflective Turntable Platform + Champagne Ring
     const platform = new THREE.Mesh(

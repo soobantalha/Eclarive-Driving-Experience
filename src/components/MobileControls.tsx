@@ -107,6 +107,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
 
   return (
     <div
+      onContextMenu={(e) => e.preventDefault()}
       style={{
         position: 'fixed',
         left: 'max(10px, env(safe-area-inset-left, 10px))',
@@ -118,6 +119,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
         gap: 6,
         opacity: controlOpacity,
         pointerEvents: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
       }}
     >
       {/* Top Micro Switcher Strip: Steering Mode + Landscape Fullscreen */}

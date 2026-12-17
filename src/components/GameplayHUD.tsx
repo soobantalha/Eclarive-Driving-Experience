@@ -253,18 +253,19 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         </div>
       )}
 
-      {/* TOP HUD BAR (Compact Horizontal Toolbar on Short iPhone Landscape) */}
+      {/* TOP HUD BAR (Two-row wrap on 390px Portrait; single-row horizontal on Short Landscape & Desktop) */}
       <div
         style={{
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
+          flexWrap: isPortraitMobile ? 'wrap' : 'nowrap',
           padding: isShortLandscape ? '6px 10px' : 'clamp(8px, 1.8vw, 16px)',
-          gap: isShortLandscape ? 6 : 10,
+          gap: isShortLandscape ? 6 : isPortraitMobile ? 6 : 10,
         }}
       >
         {/* Top-Left */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: isShortLandscape ? 175 : 240 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: isShortLandscape ? 165 : isPortraitMobile ? 132 : 240, order: 1 }}>
           {hud.isOpenWorld && minimapVisible && <MinimapHUD onOpenMap={() => setWorldMapOpen(true)} />}
 
           <div
@@ -302,7 +303,18 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         </div>
 
         {/* Top-Center: Objective + Timer + Alerts */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flex: 1, maxWidth: isShortLandscape ? 290 : 380 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 4,
+            flex: isPortraitMobile ? '1 0 100%' : 1,
+            minWidth: 0,
+            maxWidth: isShortLandscape ? 290 : isPortraitMobile ? '100%' : 380,
+            order: isPortraitMobile ? 3 : 2,
+          }}
+        >
           {(hud.activeLevel || hud.activeMission) && (
             <div className="aaa-frame" style={{ width: '100%', padding: isShortLandscape ? '4px 10px' : '7px 14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: isShortLandscape ? 9 : 10, color: '#F59E0B', marginBottom: 3, gap: 6 }}>
@@ -404,39 +416,40 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           )}
         </div>
 
-        {/* Top-Right Telemetry & Horizontal Quick Bar in Short Landscape */}
+        {/* Top-Right Telemetry & Quick Bar */}
         <div
           style={{
             display: 'flex',
-            flexDirection: isShortLandscape ? 'column' : 'row',
-            alignItems: isShortLandscape ? 'flex-end' : 'flex-start',
+            flexDirection: isShortLandscape || isPortraitMobile ? 'column' : 'row',
+            alignItems: isShortLandscape || isPortraitMobile ? 'flex-end' : 'flex-start',
             gap: 5,
+            order: isPortraitMobile ? 2 : 3,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5, pointerEvents: 'auto', flexDirection: isShortLandscape ? 'row' : 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, pointerEvents: 'auto', flexDirection: isShortLandscape || isPortraitMobile ? 'row' : 'column' }}>
             <button
               className="aaa-btn-cyan"
               onClick={() => {
                 audioManager.playUiClick(740);
                 onCycleCamera();
               }}
-              style={{ padding: isShortLandscape ? '5px 8px' : '6px 10px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 9.5 }}
+              style={{ padding: isShortLandscape || isPortraitMobile ? '4px 7px' : '6px 10px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 9.5 }}
               title="Change Camera (C)"
               aria-label="Change Camera"
             >
               <Camera size={12} color="#00E5FF" />
-              <span>{hud.cameraLabel.split(' ')[0].toUpperCase()}</span>
+              {!isPortraitMobile && <span>{hud.cameraLabel.split(' ')[0].toUpperCase()}</span>}
             </button>
 
             <button
               className="aaa-btn-cyan"
               onClick={cycleHudTheme}
-              style={{ padding: isShortLandscape ? '5px 8px' : '6px 10px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 9 }}
+              style={{ padding: isShortLandscape || isPortraitMobile ? '4px 7px' : '6px 10px', display: 'flex', alignItems: 'center', gap: 4, fontSize: 9 }}
               title="Cycle HUD Instrument Style"
               aria-label="Cycle HUD Style"
             >
               <Gauge size={11} color="#F59E0B" />
-              <span>{hudTheme.toUpperCase()}</span>
+              {!isPortraitMobile && <span>{hudTheme.toUpperCase()}</span>}
             </button>
 
             {hud.isOpenWorld && (
@@ -446,7 +459,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                   audioManager.playUiClick(640);
                   setWorldMapOpen(true);
                 }}
-                style={{ padding: isShortLandscape ? '5px 8px' : '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ padding: isShortLandscape || isPortraitMobile ? '4px 7px' : '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 title="World Map (M)"
                 aria-label="World Map"
               >
@@ -460,7 +473,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                 audioManager.playUiClick(640);
                 setScreen('settings');
               }}
-              style={{ padding: isShortLandscape ? '5px 8px' : '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ padding: isShortLandscape || isPortraitMobile ? '4px 7px' : '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               title="Settings"
               aria-label="Settings"
             >
@@ -473,7 +486,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                 audioManager.playUiClick(520);
                 setPaused(true);
               }}
-              style={{ padding: isShortLandscape ? '5px 9px' : '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ padding: isShortLandscape || isPortraitMobile ? '4px 8px' : '7px 10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               title="Pause (Esc)"
               aria-label="Pause"
             >
@@ -484,9 +497,9 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           <div
             className="aaa-frame"
             style={{
-              padding: isShortLandscape ? '4px 10px' : '7px 14px',
+              padding: isShortLandscape || isPortraitMobile ? '4px 9px' : '7px 14px',
               textAlign: 'right',
-              minWidth: isShortLandscape ? 110 : 128,
+              minWidth: isShortLandscape || isPortraitMobile ? 96 : 128,
             }}
           >
             <div className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 14 : 18, fontWeight: 800, color: '#F59E0B', lineHeight: 1.05 }}>
@@ -526,13 +539,13 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         </div>
       )}
 
-      {/* BOTTOM TACTICAL INSTRUMENT CLUSTER (Moves to upper side rails on short mobile landscape so touch controls stay 100% clear) */}
+      {/* BOTTOM TACTICAL INSTRUMENT CLUSTER (Moves to upper side rails on mobile landscape AND portrait so touch controls stay 100% clear) */}
       <div
         style={
-          isShortLandscape
+          isShortLandscape || isPortraitMobile
             ? {
                 position: 'absolute',
-                top: 42,
+                top: isPortraitMobile ? 168 : 42,
                 left: 10,
                 right: 10,
                 display: 'flex',
@@ -556,9 +569,9 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         <div
           className="aaa-frame ec-hud-vitals"
           style={{
-            padding: isShortLandscape ? '5px 10px' : '7px 12px',
-            minWidth: isShortLandscape ? 124 : 138,
-            transform: isShortLandscape ? 'scale(0.88)' : undefined,
+            padding: isShortLandscape || isPortraitMobile ? '5px 10px' : '7px 12px',
+            minWidth: isShortLandscape || isPortraitMobile ? 120 : 138,
+            transform: isShortLandscape || isPortraitMobile ? 'scale(0.86)' : undefined,
             transformOrigin: 'top left',
           }}
         >
@@ -606,7 +619,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             alignItems: 'flex-end',
             gap: 6,
             marginTop: isShortLandscape ? 44 : 0,
-            transform: isShortLandscape ? 'scale(0.68)' : undefined,
+            transform: isShortLandscape ? 'scale(0.68)' : isPortraitMobile ? 'scale(0.76)' : undefined,
             transformOrigin: 'top right',
           }}
         >

@@ -20,10 +20,10 @@ export const SiteNavbar: React.FC = () => {
   };
 
   const navItems: { label: string; route: SiteRoute; hash?: string }[] = [
-    { label: 'Overview', route: '/' },
-    { label: 'Collection', route: '/', hash: '#collection' },
-    { label: 'Machines', route: '/', hash: '#machines' },
-    { label: 'World', route: '/', hash: '#world' },
+    { label: 'Experience', route: '/', hash: '#experience' },
+    { label: 'Flagship', route: '/', hash: '#flagship' },
+    { label: 'Machines', route: '/', hash: '#collection' },
+    { label: 'Worlds', route: '/', hash: '#world' },
     { label: 'About', route: '/about' },
     { label: 'Contact', route: '/contact' },
   ];
@@ -128,10 +128,10 @@ export const SiteNavbar: React.FC = () => {
           </div>
 
           <button
-            className="aaa-btn-crimson ec-nav-cta"
+            className="aaa-btn-gold ec-nav-cta"
             onClick={() => go('/play')}
             style={{
-              padding: '9px 18px',
+              padding: '9px 20px',
               minHeight: 38,
               fontSize: 11.5,
               display: 'inline-flex',
@@ -140,7 +140,7 @@ export const SiteNavbar: React.FC = () => {
               whiteSpace: 'nowrap',
             }}
           >
-            <Play size={13} fill="#ffffff" />
+            <Play size={13} fill="#080A0F" />
             PLAY NOW
           </button>
 

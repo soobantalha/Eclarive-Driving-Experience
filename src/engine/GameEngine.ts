@@ -480,7 +480,7 @@ export class GameEngine {
 
     const isPlaying = state.screen === 'playing' && state.runActive;
     const isDemoMode = !isPlaying;
-    const openWorldMode = this.isOpenWorldActive(isPlaying);
+    const openWorldMode = !isDemoMode && this.isOpenWorldActive(isPlaying);
 
     if (isPlaying && state.runKey !== this.activeRunKey) {
       this.activeRunKey = state.runKey;
@@ -697,9 +697,9 @@ export class GameEngine {
       );
     } else {
       // Curved & Elevated Highway Subsystem (Career / Endless / Time Attack / High Speed / Zen / Night)
-      const envSetting = levelDef ? levelDef.environment : settings.startingEnvironment;
-      const todSetting = levelDef ? levelDef.timeOfDay : settings.timeOfDay;
-      const weatherSetting = levelDef ? levelDef.weather : settings.weather;
+      const envSetting = isDemoMode ? 'coastal' : levelDef ? levelDef.environment : settings.startingEnvironment;
+      const todSetting = isDemoMode ? 'sunset' : levelDef ? levelDef.timeOfDay : settings.timeOfDay;
+      const weatherSetting = isDemoMode ? 'clear' : levelDef ? levelDef.weather : settings.weather;
       const densitySetting = levelDef ? levelDef.trafficDensity : settings.trafficDensity;
       const twoWay = levelDef ? levelDef.twoWayTraffic : false;
 

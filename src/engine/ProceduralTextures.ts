@@ -18,68 +18,96 @@ let cachedBundle: TextureBundle | null = null;
 const studioEnvCache = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
 
 /**
- * Generates a realistic architectural studio environment reflection map
- * so clearcoat paint, chrome, rims, carbon fiber, and automotive glass
- * exhibit crisp light reflections without external HDR files.
+ * Generates a rich equirectangular golden-hour + architectural softbox HDR reflection map
+ * via PMREMGenerator so automotive clearcoat lacquer, glass canopies, and wet asphalt
+ * reflect smooth continuous sunset skies and studio highlights without zebra banding.
  */
 export function getStudioEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
   const existing = studioEnvCache.get(renderer);
   if (existing) return existing;
 
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  // Smooth vertical atmospheric sky-to-asphalt bounce gradient
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 256);
+  skyGrad.addColorStop(0.0, '#091124');   // Deep alpine zenith
+  skyGrad.addColorStop(0.24, '#162544');  // Twilight sapphire
+  skyGrad.addColorStop(0.42, '#493860');  // Upper dusk magenta-violet
+  skyGrad.addColorStop(0.48, '#E07A48');  // Sunset ember horizon
+  skyGrad.addColorStop(0.51, '#F6D79A');  // Golden rim glow
+  skyGrad.addColorStop(0.55, '#202636');  // Wet asphalt dark bounce
+  skyGrad.addColorStop(1.0, '#080A10');   // Obsidian underglow
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Soft golden sun lobe
+  const sunGlow = ctx.createRadialGradient(340, 124, 2, 340, 124, 72);
+  sunGlow.addColorStop(0, 'rgba(255, 248, 224, 0.95)');
+  sunGlow.addColorStop(0.25, 'rgba(255, 194, 118, 0.6)');
+  sunGlow.addColorStop(1, 'rgba(255, 150, 90, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Cool architectural ice-cyan opposite studio softbox
+  const coolSoftbox = ctx.createRadialGradient(115, 76, 4, 115, 76, 95);
+  coolSoftbox.addColorStop(0, 'rgba(140, 228, 236, 0.42)');
+  coolSoftbox.addColorStop(0.5, 'rgba(99, 135, 255, 0.22)');
+  coolSoftbox.addColorStop(1, 'rgba(99, 135, 255, 0)');
+  ctx.fillStyle = coolSoftbox;
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Soft overhead warm champagne linear softbox (broad diffused, no hard zebra bars)
+  const overheadSoftbox = ctx.createRadialGradient(256, 36, 8, 256, 36, 130);
+  overheadSoftbox.addColorStop(0, 'rgba(244, 243, 239, 0.55)');
+  overheadSoftbox.addColorStop(0.55, 'rgba(212, 188, 145, 0.22)');
+  overheadSoftbox.addColorStop(1, 'rgba(212, 188, 145, 0)');
+  ctx.fillStyle = overheadSoftbox;
+  ctx.fillRect(0, 0, 512, 256);
+
+  const equirect = new THREE.CanvasTexture(canvas);
+  equirect.mapping = THREE.EquirectangularReflectionMapping;
+  equirect.colorSpace = THREE.SRGBColorSpace;
+
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-
-  const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color('#090C14');
-
-  // Overhead architectural linear light diffusers (characteristic luxury showroom reflections)
-  const ceilingStripMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#F4F3EF').multiplyScalar(2.8) });
-  const warmAccentMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#D4BC91').multiplyScalar(2.1) });
-  const coolAccentMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#6387FF').multiplyScalar(1.9) });
-  const cyanAccentMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#8CE4EC').multiplyScalar(1.5) });
-
-  for (let i = -2; i <= 2; i++) {
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(18, 1.3), ceilingStripMat);
-    strip.position.set(0, 12, i * 5.2);
-    strip.rotation.x = Math.PI / 2;
-    envScene.add(strip);
-  }
-
-  const sidePanelL = new THREE.Mesh(new THREE.PlaneGeometry(24, 3.6), coolAccentMat);
-  sidePanelL.position.set(-14, 4.5, 0);
-  sidePanelL.rotation.y = Math.PI / 2;
-  envScene.add(sidePanelL);
-
-  const sidePanelR = new THREE.Mesh(new THREE.PlaneGeometry(24, 3.2), warmAccentMat);
-  sidePanelR.position.set(14, 4.5, 0);
-  sidePanelR.rotation.y = -Math.PI / 2;
-  envScene.add(sidePanelR);
-
-  const frontRing = new THREE.Mesh(new THREE.PlaneGeometry(20, 2.2), cyanAccentMat);
-  frontRing.position.set(0, 6.2, -16);
-  envScene.add(frontRing);
-
-  const floorBounce = new THREE.Mesh(
-    new THREE.PlaneGeometry(40, 40),
-    new THREE.MeshBasicMaterial({ color: '#141824' })
-  );
-  floorBounce.position.set(0, -4, 0);
-  floorBounce.rotation.x = -Math.PI / 2;
-  envScene.add(floorBounce);
-
-  const rt = pmrem.fromScene(envScene, 0.04);
+  const rt = pmrem.fromEquirectangular(equirect);
   pmrem.dispose();
-
-  // Dispose temporary geometry/materials
-  envScene.traverse((obj) => {
-    if (obj instanceof THREE.Mesh) {
-      obj.geometry.dispose();
-      if (obj.material instanceof THREE.Material) obj.material.dispose();
-    }
-  });
+  equirect.dispose();
 
   studioEnvCache.set(renderer, rt.texture);
   return rt.texture;
+}
+
+/**
+ * Injects procedural wet-puddle roughness & dark saturated albedo contrast onto
+ * Three.js Standard/Physical road materials for automotive mirror asphalt realism.
+ */
+export function applyWetAsphaltShader(mat: THREE.MeshStandardMaterial, wetness = 0.72) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWetness = { value: wetness };
+    mat.userData.wetShader = shader;
+    shader.vertexShader =
+      `varying vec2 vEcUv;\n` +
+      shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvEcUv = uv;');
+    shader.fragmentShader =
+      `uniform float uWetness;\nvarying vec2 vEcUv;\n` +
+      shader.fragmentShader.replace(
+        '#include <roughnessmap_fragment>',
+        `
+        #include <roughnessmap_fragment>
+        vec2 ecUv = vEcUv * vec2(12.0, 26.0);
+        float ecNoise = sin(ecUv.x) * cos(ecUv.y) + sin(ecUv.x * 2.3 + 1.4) * cos(ecUv.y * 1.7);
+        ecNoise = clamp((ecNoise + 1.5) / 3.0, 0.0, 1.0);
+        float puddle = smoothstep(0.28, 0.56, ecNoise) * clamp(uWetness, 0.0, 1.0);
+        roughnessFactor = mix(roughnessFactor, 0.04, puddle * 0.92);
+        diffuseColor.rgb *= mix(1.0, 0.52, puddle * 0.85);
+        `
+      );
+  };
+  mat.needsUpdate = true;
 }
 
 export function getTextureBundle(): TextureBundle {

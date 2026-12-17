@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
 import { getModeConfig } from '../data/modes';
-import { getVehicleById } from '../data/vehicles';
+import { CARS, getVehicleById, MOTORCYCLES } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
 import {
   enterLandscapeFullscreen,
@@ -150,7 +150,7 @@ export const MainMenu: React.FC = () => {
     },
     {
       label: 'COLLECTION',
-      sub: '12 CARS • 7 BIKES',
+      sub: `${CARS.length} CARS • ${MOTORCYCLES.length} BIKES`,
       icon: <Layers size={14} color="#9271E8" />,
       active: false,
       accent: '#9271E8',
@@ -423,7 +423,7 @@ export const MainMenu: React.FC = () => {
               }
               style={{ padding: '6px 10px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
-              <Car size={12} color="#00E5FF" /> CARS (12)
+              <Car size={12} color="#00E5FF" /> CARS ({CARS.length})
             </button>
             <button
               className="aaa-btn-cyan"
@@ -435,7 +435,7 @@ export const MainMenu: React.FC = () => {
               }
               style={{ padding: '6px 10px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
-              <Bike size={12} color="#FF2A6D" /> BIKES (7)
+              <Bike size={12} color="#FF2A6D" /> BIKES ({MOTORCYCLES.length})
             </button>
           </div>
         </div>
@@ -493,6 +493,18 @@ export const MainMenu: React.FC = () => {
       <style>{`
         @media (max-width: 660px) {
           .ec-hide-narrow { display: none !important; }
+        }
+        @media (max-width: 660px) and (orientation: portrait) {
+          .ec-landscape-rail {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+            width: 100% !important;
+            margin-top: auto !important;
+          }
+          .ec-landscape-rail-btn {
+            padding: 8px 10px !important;
+          }
         }
       `}</style>
     </div>

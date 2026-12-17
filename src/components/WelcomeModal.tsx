@@ -9,7 +9,6 @@ import { EclariveLogo } from './site/EclariveLogo';
 export const WelcomeModal: React.FC = () => {
   const { save, setDriverEntry } = useGameStore();
   const [nameInput, setNameInput] = useState(save.profile.driverName || '');
-  const [shareTelemetry, setShareTelemetry] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const needsEntry = !save.profile.driverName.trim();
@@ -24,13 +23,10 @@ export const WelcomeModal: React.FC = () => {
     }
     audioManager.playUiClick(760);
     audioManager.startMusic();
-    const consent = shareTelemetry ? 'accepted' : 'declined';
-    // Directly enter the game without any secondary screen after entering driver name
-    setDriverEntry(cleaned, consent);
-    if (consent === 'accepted') {
-      analyticsClient.onConsentGranted();
-      analyticsClient.trackEvent('visitor_started_game');
-    }
+    // Directly enter the game without any secondary screen or checkbox
+    setDriverEntry(cleaned, 'accepted');
+    analyticsClient.onConsentGranted();
+    analyticsClient.trackEvent('visitor_started_game');
   };
 
   return (
@@ -108,29 +104,6 @@ export const WelcomeModal: React.FC = () => {
           )}
         </div>
 
-        <label
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: 9,
-            marginBottom: 18,
-            fontSize: 11.5,
-            lineHeight: 1.45,
-            color: '#94A3B8',
-            cursor: 'pointer',
-          }}
-        >
-          <input
-            type="checkbox"
-            checked={shareTelemetry}
-            onChange={(e) => setShareTelemetry(e.target.checked)}
-            style={{ marginTop: 2, accentColor: '#00E5FF', cursor: 'pointer', flexShrink: 0 }}
-          />
-          <span>
-            Share chosen driver name &amp; driving activity with Sooban Talha Technologies (optional — turn off anytime in Settings).
-          </span>
-        </label>
-
         <button
           type="button"
           className="aaa-btn-crimson"
@@ -148,6 +121,10 @@ export const WelcomeModal: React.FC = () => {
           <Play size={16} fill="#ffffff" />
           ENTER THE EXPERIENCE »
         </button>
+
+        <p style={{ fontSize: 11, color: '#64748B', margin: '12px 0 0', textAlign: 'center', lineHeight: 1.45 }}>
+          Callsign &amp; driving activity help improve ÉCLARIVE. Manage telemetry anytime in Settings.
+        </p>
       </div>
     </div>
   );

@@ -154,7 +154,11 @@ export interface VehicleSpec {
   soundProfile: SoundProfile;
   hasCockpit: boolean;
   qualityStatus: 'validated';
-  // Simulated gameplay balance stats (0..100 UI scale, grounded in engine physics)
+  powerPs?: number;
+  zeroToHundredSec?: number;
+  drivetrain?: 'AWD' | 'RWD' | '4WD' | '2WD';
+  features?: string[];
+  // Simulated gameplay balance stats (0..100+ UI scale, grounded in engine physics)
   stats: {
     topSpeed: number;
     acceleration: number;

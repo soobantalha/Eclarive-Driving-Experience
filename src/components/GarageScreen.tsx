@@ -23,12 +23,16 @@ import {
   DECAL_STYLES,
   DEFAULT_UPGRADES,
   getEffectiveVehicleStats,
+  getEstimatedPowerPs,
+  getEstimatedZeroToHundred,
   getUpgradeCost,
   getVehicleById,
+  getVehicleHighlights,
   getVehiclesByFilter,
   PAINT_SWATCHES,
   RIM_STYLES,
   UPGRADE_INFO,
+  VEHICLES,
 } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
 import { DecalStyle, UpgradeKey, VehicleCategory, VehicleKind } from '../types/game';
@@ -132,10 +136,9 @@ export const GarageScreen: React.FC = () => {
   const displayTopSpeed = isMph
     ? `${Math.round(effective.maxSpeedKmh * 0.621371)} MPH`
     : `${effective.maxSpeedKmh} KM/H`;
-  const simPowerPs = Math.round(
-    vehicle.stats.topSpeed * (vehicle.kind === 'motorcycle' ? 2.4 : 7.8) +
-      (upgrades.engine - 1) * (vehicle.kind === 'motorcycle' ? 12 : 45)
-  );
+  const simPowerPs = getEstimatedPowerPs(vehicle, upgrades);
+  const simZero100 = getEstimatedZeroToHundred(vehicle, upgrades);
+  const vehHighlights = getVehicleHighlights(vehicle);
 
   const click = (fn: () => void, pitch = 650) => {
     audioManager.playUiClick(pitch);
@@ -187,7 +190,7 @@ export const GarageScreen: React.FC = () => {
               ÉCLARIVE SHOWROOM & COLLECTION
             </div>
             <h2 className="font-display" style={{ margin: 0, fontSize: isShortLandscape ? 15 : 'clamp(16px, 2.2vw, 21px)', letterSpacing: '0.06em' }}>
-              GARAGE ({filteredList.length}) • {save.unlockedCars.length}/19 OWNED
+              GARAGE ({filteredList.length}) • {save.unlockedCars.length}/{VEHICLES.length} OWNED
             </h2>
           </div>
         </div>
@@ -485,25 +488,32 @@ export const GarageScreen: React.FC = () => {
                   {vehicle.description}
                 </p>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7, marginBottom: 12 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7, marginBottom: 10 }}>
                   <div className="aaa-frame" style={{ padding: '8px 9px' }}>
                     <div style={{ fontSize: 9, color: '#AEB7C5' }}>SIM. TOP SPEED</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#00E5FF', marginTop: 2 }}>
+                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#00E5FF', marginTop: 2 }}>
                       {displayTopSpeed}
                     </div>
                   </div>
                   <div className="aaa-frame" style={{ padding: '8px 9px' }}>
                     <div style={{ fontSize: 9, color: '#AEB7C5' }}>SIM. OUTPUT</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#F59E0B', marginTop: 2 }}>
+                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#F59E0B', marginTop: 2 }}>
                       {simPowerPs} PS
                     </div>
                   </div>
                   <div className="aaa-frame" style={{ padding: '8px 9px' }}>
-                    <div style={{ fontSize: 9, color: '#AEB7C5' }}>WEIGHT</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, marginTop: 2 }}>
-                      {vehicle.stats.massKg} KG
+                    <div style={{ fontSize: 9, color: '#AEB7C5' }}>0–100 KM/H</div>
+                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#FF2A6D', marginTop: 2 }}>
+                      {simZero100}s
                     </div>
                   </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#C8D0DC', marginBottom: 10, padding: '6px 10px', background: 'rgba(8,10,16,0.65)', border: '1px solid rgba(212,188,145,0.22)' }}>
+                  <span>{vehicle.drivetrain ?? (vehicle.kind === 'motorcycle' ? '2WD' : 'AWD')} • {vehicle.stats.massKg} KG</span>
+                  <strong className="font-display tabular-nums" style={{ color: '#D4BC91' }}>
+                    {vehicle.price === 0 ? 'STARTER (FREE)' : `${vehicle.price.toLocaleString()} VC`}
+                  </strong>
                 </div>
 
                 {[
@@ -512,15 +522,15 @@ export const GarageScreen: React.FC = () => {
                   { label: 'Handling & Agility', val: effective.handlingRating, color: '#9271E8' },
                   { label: 'Braking Response', val: effective.brakingRating, color: '#F59E0B' },
                 ].map((bar) => (
-                  <div key={bar.label} style={{ marginBottom: 9 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, marginBottom: 3 }}>
+                  <div key={bar.label} style={{ marginBottom: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 3 }}>
                       <span style={{ color: '#C8D0DC' }}>{bar.label}</span>
-                      <span className="font-display tabular-nums" style={{ fontWeight: 700 }}>{Math.round(bar.val)} / 115</span>
+                      <span className="font-display tabular-nums" style={{ fontWeight: 700 }}>{Math.round(bar.val)} / 125</span>
                     </div>
-                    <div style={{ height: 6, background: 'rgba(255,255,255,0.08)' }}>
+                    <div style={{ height: 5.5, background: 'rgba(255,255,255,0.08)' }}>
                       <div
                         style={{
-                          width: `${Math.min(100, (bar.val / 115) * 100)}%`,
+                          width: `${Math.min(100, (bar.val / 125) * 100)}%`,
                           height: '100%',
                           background: bar.color,
                           transition: 'width 0.3s ease',
@@ -529,6 +539,15 @@ export const GarageScreen: React.FC = () => {
                     </div>
                   </div>
                 ))}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 10 }}>
+                  {vehHighlights.slice(0, 3).map((hl) => (
+                    <div key={hl} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#CBD5E1' }}>
+                      <Check size={11} color="#8CE4EC" style={{ flexShrink: 0 }} />
+                      <span>{hl}</span>
+                    </div>
+                  ))}
+                </div>
 
                 <div style={{ fontSize: 10.5, color: '#94a3b8', marginTop: 8 }}>
                   * Balanced gameplay telemetry; {isUnlocked ? (isSelected ? 'Currently Equipped.' : 'Owned and ready.') : `Unlock requirement: ${vehicle.unlockRule.label}.`}

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ENVIRONMENTS } from '../data/environments';
 import { EnvironmentId, RoadCurveProfile } from '../types/game';
-import { getTextureBundle } from './ProceduralTextures';
+import { applyWetAsphaltShader, getTextureBundle } from './ProceduralTextures';
 
 export const CHUNK_LENGTH = 60;
 export const NUM_CHUNKS = 18;
@@ -154,9 +154,10 @@ export class RoadWorldManager {
     this.roadMat = new THREE.MeshStandardMaterial({
       map: tex.roadMap,
       roughnessMap: tex.roadRoughnessMap,
-      roughness: 0.78,
-      metalness: 0.14,
+      roughness: 0.72,
+      metalness: 0.18,
     });
+    applyWetAsphaltShader(this.roadMat, 0.55);
 
     this.buildingMat = new THREE.MeshStandardMaterial({
       map: tex.buildingDayMap,
@@ -590,8 +591,11 @@ export class RoadWorldManager {
     const cfg = ENVIRONMENTS[env] ?? ENVIRONMENTS.metropolitan;
     this.roadMat.color.set(cfg.roadTint);
     this.roadMat.roughnessMap = wetness > 0.45 ? tex.wetRoadRoughnessMap : tex.roadRoughnessMap;
-    this.roadMat.roughness = THREE.MathUtils.lerp(0.8, 0.24, wetness);
-    this.roadMat.metalness = THREE.MathUtils.lerp(0.12, 0.48, wetness);
+    this.roadMat.roughness = THREE.MathUtils.lerp(0.76, 0.2, wetness);
+    this.roadMat.metalness = THREE.MathUtils.lerp(0.16, 0.52, wetness);
+    if (this.roadMat.userData.wetShader) {
+      this.roadMat.userData.wetShader.uniforms.uWetness.value = Math.min(1, wetness * 0.88 + 0.22);
+    }
     this.buildingMat.emissiveIntensity = 0.22 + nightFactor * 1.15;
 
     const lampIntensity = 0.25 + nightFactor * 2.1;

@@ -159,7 +159,8 @@ export const GarageScreen: React.FC = () => {
         inset: 0,
         zIndex: 25,
         background:
-          'radial-gradient(circle at 46% 36%, rgba(22,30,48,0.96) 0%, #060911 86%)',
+          'radial-gradient(circle at 42% 38%, rgba(28,36,56,0.78) 0%, rgba(7,10,18,0.88) 85%)',
+        backdropFilter: 'blur(12px)',
         display: 'flex',
         flexDirection: 'column',
         padding: isShortLandscape ? '8px 14px' : 'clamp(10px, 2vw, 22px)',
@@ -710,41 +711,55 @@ export const GarageScreen: React.FC = () => {
             )}
 
             {tab === 'collection' && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 9 }}>
                 {filteredList.map((item) => {
                   const active = item.id === vehicle.id;
                   const unlocked = save.unlockedCars.includes(item.id);
                   const selected = save.selectedCarId === item.id;
+                  const ps = getEstimatedPowerPs(item);
                   return (
                     <button
                       key={item.id}
+                      type="button"
                       onClick={() => click(() => setInspectedId(item.id), 680)}
-                      className={active ? 'aaa-frame-crimson' : 'aaa-frame'}
+                      className={active ? 'aaa-frame' : 'aaa-frame'}
                       style={{
-                        padding: '10px 11px',
+                        padding: '12px 13px',
                         textAlign: 'left',
                         cursor: 'pointer',
                         color: '#F4F3EF',
+                        border: active ? '1.5px solid #D4BC91' : '1px solid rgba(174,183,197,0.18)',
+                        background: active
+                          ? 'linear-gradient(135deg, rgba(212,188,145,0.16), rgba(11,15,25,0.9))'
+                          : 'rgba(10,14,24,0.76)',
+                        boxShadow: active ? '0 0 18px rgba(212,188,145,0.2)' : 'none',
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                        <span className="font-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 10, color: '#00E5FF', fontWeight: 700 }}>
-                          {item.kind === 'motorcycle' ? <Bike size={12} /> : <Car size={12} />}
-                          {item.performanceClass}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                        <span className="font-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#D4BC91', fontWeight: 700 }}>
+                          {item.kind === 'motorcycle' ? <Bike size={12} color="#8CE4EC" /> : <Car size={12} color="#D4BC91" />}
+                          CLASS {item.performanceClass}
                         </span>
                         {selected ? (
-                          <span style={{ fontSize: 9, color: '#10B981', fontWeight: 800 }}>ACTIVE</span>
+                          <span style={{ fontSize: 9, padding: '1px 6px', background: 'rgba(45,212,168,0.16)', border: '1px solid rgba(45,212,168,0.5)', color: '#2DD4A8', fontWeight: 800 }}>
+                            ACTIVE
+                          </span>
                         ) : !unlocked ? (
-                          <span style={{ fontSize: 9, color: '#F59E0B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                          <span style={{ fontSize: 9.5, color: '#F59E0B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                             <Lock size={10} />
-                            {item.price > 0 ? `${item.price}` : 'LOCK'}
+                            {item.price > 0 ? `${item.price.toLocaleString()} VC` : 'STAGE'}
                           </span>
                         ) : (
                           <span style={{ fontSize: 9, color: '#8CE4EC', fontWeight: 700 }}>OWNED</span>
                         )}
                       </div>
-                      <div className="font-display" style={{ fontSize: 12.5, fontWeight: 700 }}>{item.name}</div>
-                      <div style={{ fontSize: 10, color: '#AEB7C5', marginTop: 2 }}>{item.categoryLabel}</div>
+                      <div className="font-display" style={{ fontSize: 13.5, fontWeight: 700, color: '#F4F3EF', marginBottom: 2 }}>
+                        {item.name}
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 10.5, color: '#94A3B8' }}>
+                        <span>{item.categoryLabel}</span>
+                        <span className="font-display tabular-nums" style={{ color: '#CBD5E1', fontWeight: 700 }}>{ps} PS</span>
+                      </div>
                     </button>
                   );
                 })}

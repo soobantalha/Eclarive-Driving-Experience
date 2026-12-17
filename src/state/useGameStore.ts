@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { sanitizeDisplayName } from '../analytics/visitorIdentity';
+import { tryAutoMobileLandscape } from '../utils/mobileOrientation';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { getLevelById } from '../data/levels';
 import { DEFAULT_UPGRADES, getUpgradeCost, getVehicleById, VEHICLES } from '../data/vehicles';
@@ -73,12 +74,12 @@ const DEFAULT_SETTINGS: GameSettings = {
   sfxVolume: 0.85,
   muted: false,
   touchControls: 'auto',
-  mobileControlMode: 'wheel',
+  mobileControlMode: 'arrows',
   controlScale: 1.0,
   controlOpacity: 0.92,
   vibrationEnabled: true,
   hudTheme: 'neon',
-  defaultCameraMode: 0,
+  defaultCameraMode: 1,
   cameraFov: 64,
   cameraShake: true,
   units: 'kmh',
@@ -189,6 +190,21 @@ function loadSaveData(): SaveData {
         ? parsed.selectedCarId
         : 'audi_r8';
     const xp = typeof parsed.xp === 'number' ? parsed.xp : 0;
+    const rawSettings = {
+      ...DEFAULT_SETTINGS,
+      ...(parsed.settings ?? {}),
+    };
+    const migratedChase =
+      typeof localStorage !== 'undefined' && localStorage.getItem('eclarive_chase_v2') === '1';
+    if (typeof localStorage !== 'undefined' && !migratedChase) {
+      rawSettings.defaultCameraMode = 1;
+      rawSettings.mobileControlMode = 'arrows';
+      try {
+        localStorage.setItem('eclarive_chase_v2', '1');
+      } catch {
+        // ignore storage restrictions
+      }
+    }
 
     return {
       ...DEFAULT_SAVE,
@@ -205,10 +221,7 @@ function loadSaveData(): SaveData {
         ...DEFAULT_SAVE.modeBestScore,
         ...(parsed.modeBestScore ?? {}),
       },
-      settings: {
-        ...DEFAULT_SETTINGS,
-        ...(parsed.settings ?? {}),
-      },
+      settings: rawSettings,
       unlockedAchievements: parsed.unlockedAchievements ?? [],
       discoveredLandmarks: parsed.discoveredLandmarks ?? [],
       visitedRegions: parsed.visitedRegions?.length ? parsed.visitedRegions : ['lumiere_city'],
@@ -259,8 +272,8 @@ export const INITIAL_HUD: LiveHudState = {
   nearMissCount: 0,
   collisionsCount: 0,
   nearMissBanner: null,
-  cameraMode: 0,
-  cameraLabel: 'Cockpit / Rider',
+  cameraMode: 1,
+  cameraLabel: 'Chase Cam',
   fps: 60,
   isDrifting: false,
   isBraking: false,
@@ -420,6 +433,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const bestForMode = state.save.modeBestDistance[activeMode] ?? 0;
     const veh = getVehicleById(state.save.selectedCarId);
 
+    tryAutoMobileLandscape();
+
     if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
       window.history.pushState({}, '', '/play');
     }
@@ -457,6 +472,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
     }
     const veh = getVehicleById(chosenId);
+    tryAutoMobileLandscape();
     if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
       window.history.pushState({}, '', '/play');
     }

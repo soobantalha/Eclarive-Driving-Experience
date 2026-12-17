@@ -46,7 +46,7 @@ export class GameEngine {
   private activeCarDecal: DecalStyle | '' = '';
   private glbLoadToken = 0;
 
-  private cameraMode: CameraMode = 0; // First-Person Cockpit / Rider default
+  private cameraMode: CameraMode = 1; // Third-Person Chase Cam default
   private rafId: number | null = null;
   private lastTime = 0;
   private hudSyncTimer = 0;
@@ -248,7 +248,7 @@ export class GameEngine {
     this.gpsRoutePoints = [];
 
     const startEnv = levelDef ? levelDef.environment : state.save.settings.startingEnvironment;
-    this.cameraMode = state.save.settings.defaultCameraMode ?? 0;
+    this.cameraMode = state.save.settings.defaultCameraMode ?? 1;
     this.envManager.reset(startEnv, state.selectedMode);
     if (levelDef) {
       this.roadManager.setRouteOptions(levelDef.roadProfile, levelDef.hasTunnels, levelDef.hasBridges);

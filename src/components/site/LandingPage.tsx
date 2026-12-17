@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  Bike,
   Car,
-  Check,
   Compass,
   Crown,
   ExternalLink,
@@ -12,7 +10,6 @@ import {
   Layers,
   Mail,
   Play,
-  Sliders,
   Sparkles,
   Zap,
 } from 'lucide-react';
@@ -38,12 +35,6 @@ import { HeroScene3D } from './HeroScene3D';
 import { SiteFooter } from './SiteFooter';
 import { SiteNavbar } from './SiteNavbar';
 
-const HERO_SHOWCASE_IDS = [
-  { id: 'imperial_v16', label: 'Imperial V16 • 24M VC', tag: 'FLAGSHIP PINNACLE' },
-  { id: 'solstice_apex', label: 'Solstice V12 • 18.5M VC', tag: 'BARCHETTA S+' },
-  { id: 'valkyrie_h2r', label: 'Valkyrie H2R Bike', tag: 'SUPERBIKE S+' },
-];
-
 const FLEET_TABS: { id: 'hypercar' | 'supercar' | 'sports' | 'luxury' | 'offroad' | 'motorcycles'; label: string }[] = [
   { id: 'hypercar', label: 'HYPERCARS (12)' },
   { id: 'supercar', label: 'SUPERCARS (12)' },
@@ -57,7 +48,6 @@ export const LandingPage: React.FC = () => {
   const { t } = useTranslation();
   const { navigate, setScreen, setGarageFilter } = useGameStore();
   const flagship = getFlagshipVehicle();
-  const [heroVehId, setHeroVehId] = useState(flagship.id);
   const [collectionId, setCollectionId] = useState(flagship.id);
   const [fleetTab, setFleetTab] = useState<'hypercar' | 'supercar' | 'sports' | 'luxury' | 'offroad' | 'motorcycles'>('hypercar');
   const [activeEnvId, setActiveEnvId] = useState<EnvironmentId>('coastal');
@@ -82,12 +72,6 @@ export const LandingPage: React.FC = () => {
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
-
-  const heroMachine = getVehicleById(heroVehId);
-  const heroStats = getEffectiveVehicleStats(heroMachine);
-  const heroPowerPs = getEstimatedPowerPs(heroMachine);
-  const heroZero100 = getEstimatedZeroToHundred(heroMachine);
-  const heroFeatures = getVehicleHighlights(heroMachine);
 
   const flagshipStats = getEffectiveVehicleStats(flagship);
   const flagshipPower = getEstimatedPowerPs(flagship);
@@ -133,7 +117,7 @@ export const LandingPage: React.FC = () => {
           borderBottom: '1px solid rgba(212, 188, 145, 0.22)',
         }}
       >
-        <HeroScene3D heroVehicleId={heroVehId} />
+        <HeroScene3D heroVehicleId={flagship.id} />
 
         {/* Atmospheric Asymmetric Studio Scrim (keeps left copy & right flagship pod crystal sharp while letting center 3D car breathe) */}
         <div
@@ -154,6 +138,7 @@ export const LandingPage: React.FC = () => {
             width: '100%',
             maxWidth: 1380,
             margin: '0 auto',
+            minHeight: 'clamp(490px, 75vh, 700px)',
             padding: 'clamp(28px, 4.5vw, 56px) clamp(16px, 3.8vw, 48px)',
             display: 'flex',
             flexWrap: 'wrap',
@@ -162,8 +147,8 @@ export const LandingPage: React.FC = () => {
             gap: 28,
           }}
         >
-          {/* Left Couture Typography & Direct Launch Controls */}
-          <div style={{ maxWidth: 590, flex: '1 1 320px' }}>
+          {/* Left Couture Typography & Strictly 2 Clean Hero CTAs */}
+          <div style={{ maxWidth: 560, flex: '1 1 310px' }}>
             <div
               className="font-display"
               style={{
@@ -183,7 +168,7 @@ export const LandingPage: React.FC = () => {
               }}
             >
               <Crown size={12} color="#D4BC91" />
-              SOOBAN TALHA TECHNOLOGIES • {CARS.length} CARS &amp; {MOTORCYCLES.length} BIKES
+              THE NEXT-GEN BROWSER DRIVING EXPERIENCE
             </div>
 
             <h1
@@ -204,17 +189,19 @@ export const LandingPage: React.FC = () => {
             <p
               style={{
                 fontSize: 'clamp(14.5px, 1.45vw, 17px)',
-                lineHeight: 1.65,
+                lineHeight: 1.62,
                 color: '#CBD5E1',
-                margin: '0 0 24px',
-                maxWidth: 490,
+                margin: '0 0 28px',
+                maxWidth: 455,
               }}
             >
-              Discover {VEHICLES.length} hand-sculpted performance machines—capped by the {flagship.price.toLocaleString()} VC {flagship.name}. Command wet sunset expressways directly in your browser.
+              Discover the machine. Master the road.
+              <br />
+              Define your journey across {VEHICLES.length} original cars &amp; motorcycles.
             </p>
 
-            {/* Primary High-Luxury CTAs */}
-            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 24 }}>
+            {/* Primary High-Luxury CTAs (Uncluttered 2-Button Hero) */}
+            <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
               <button
                 className="aaa-btn-gold"
                 onClick={() => handleEnterExperience('menu')}
@@ -228,7 +215,7 @@ export const LandingPage: React.FC = () => {
                 }}
               >
                 <Play size={15} fill="#080A0F" />
-                ENTER THE EXPERIENCE →
+                ENTER THE EXPERIENCE
               </button>
 
               <a
@@ -248,196 +235,98 @@ export const LandingPage: React.FC = () => {
                   gap: 8,
                 }}
               >
-                EXPLORE {VEHICLES.length} MACHINES
+                EXPLORE MACHINES
                 <ArrowRight size={14} />
               </a>
             </div>
-
-            {/* Clean 3-Stage Live Interactive Switcher */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="font-display" style={{ fontSize: 10, letterSpacing: '0.2em', color: '#D4BC91', marginRight: 4 }}>
-                3D SHOWCASE
-              </span>
-              {HERO_SHOWCASE_IDS.map((item) => {
-                const active = heroVehId === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      audioManager.playUiClick(710);
-                      setHeroVehId(item.id);
-                    }}
-                    className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
-                    style={{
-                      padding: '6px 12px',
-                      fontSize: 10.5,
-                      borderRadius: 4,
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
-          {/* Right: Flagship Price & Features Telemetry Monolith */}
-          <div style={{ flex: '1 1 310px', maxWidth: 405, width: '100%' }}>
+          {/* Right Stage: Open Unobstructed 3D Sunset Showcase + Minimal Whisper Caption */}
+          <div
+            style={{
+              flex: '1 1 320px',
+              minHeight: 'clamp(180px, 28vh, 320px)',
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'flex-end',
+              pointerEvents: 'none',
+            }}
+          >
             <div
-              className="aaa-frame"
               style={{
-                padding: 'clamp(18px, 2.5vw, 24px)',
-                background: 'linear-gradient(155deg, rgba(14,19,32,0.88) 0%, rgba(7,9,15,0.94) 100%)',
-                borderColor: 'rgba(212, 188, 145, 0.34)',
+                pointerEvents: 'auto',
+                padding: '10px 16px',
+                borderRadius: 10,
+                background: 'rgba(9, 12, 19, 0.72)',
+                border: '1px solid rgba(212, 188, 145, 0.32)',
+                backdropFilter: 'blur(12px)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 14,
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 8 }}>
-                <span className="font-display" style={{ fontSize: 10, letterSpacing: '0.18em', color: '#8CE4EC' }}>
-                  {heroMachine.seriesLabel} • CLASS {heroMachine.performanceClass}
-                </span>
-                <span
-                  className="font-display tabular-nums"
-                  style={{
-                    fontSize: 12,
-                    padding: '4px 10px',
-                    background: 'rgba(212, 188, 145, 0.16)',
-                    border: '1px solid rgba(212, 188, 145, 0.55)',
-                    color: '#F4E3C2',
-                    fontWeight: 800,
-                    letterSpacing: '0.06em',
-                  }}
-                >
-                  {heroMachine.price === 0 ? 'STARTER EDITION' : `${heroMachine.price.toLocaleString()} VC`}
-                </span>
-              </div>
-
-              <div className="font-display" style={{ fontSize: 22, fontWeight: 700, color: '#F4F3EF', marginBottom: 2 }}>
-                {heroMachine.name}
-              </div>
-              <div style={{ fontSize: 12, color: '#94A3B8', marginBottom: 14 }}>
-                {heroMachine.categoryLabel} • {heroMachine.drivetrain ?? (heroMachine.kind === 'motorcycle' ? '2WD' : 'AWD')} • {heroMachine.stats.massKg.toLocaleString()} KG
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 14 }}>
-                <div style={{ padding: '9px 10px', background: 'rgba(8,10,16,0.75)', border: '1px solid rgba(140,228,236,0.2)' }}>
-                  <div style={{ fontSize: 9, color: '#94A3B8', letterSpacing: '0.1em' }}>OUTPUT</div>
-                  <div className="font-display tabular-nums" style={{ fontSize: 16, fontWeight: 800, color: '#F59E0B' }}>
-                    {heroPowerPs} PS
-                  </div>
+              <div>
+                <div className="font-display" style={{ fontSize: 9.5, letterSpacing: '0.18em', color: '#D4BC91' }}>
+                  PINNACLE ATELIER • {flagship.price.toLocaleString()} VC
                 </div>
-                <div style={{ padding: '9px 10px', background: 'rgba(8,10,16,0.75)', border: '1px solid rgba(0,229,255,0.22)' }}>
-                  <div style={{ fontSize: 9, color: '#94A3B8', letterSpacing: '0.1em' }}>SIM. PEAK</div>
-                  <div className="font-display tabular-nums" style={{ fontSize: 16, fontWeight: 800, color: '#00E5FF' }}>
-                    {heroStats.maxSpeedKmh} KM/H
-                  </div>
-                </div>
-                <div style={{ padding: '9px 10px', background: 'rgba(8,10,16,0.75)', border: '1px solid rgba(255,42,109,0.25)' }}>
-                  <div style={{ fontSize: 9, color: '#94A3B8', letterSpacing: '0.1em' }}>0–100 KM/H</div>
-                  <div className="font-display tabular-nums" style={{ fontSize: 16, fontWeight: 800, color: '#FF2A6D' }}>
-                    {heroZero100}s
-                  </div>
+                <div className="font-display" style={{ fontSize: 14, fontWeight: 700, color: '#F4F3EF' }}>
+                  {flagship.name}
                 </div>
               </div>
-
-              {/* Key Vehicle Features */}
-              <div style={{ marginBottom: 14, paddingTop: 10, borderTop: '1px solid rgba(174,183,197,0.12)' }}>
-                <div className="font-display" style={{ fontSize: 9.5, letterSpacing: '0.16em', color: '#D4BC91', marginBottom: 7 }}>
-                  SIGNATURE ENGINEERING
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                  {heroFeatures.slice(0, 4).map((feat) => (
-                    <div key={feat} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: '#CBD5E1' }}>
-                      <Check size={12} color="#8CE4EC" style={{ flexShrink: 0 }} />
-                      <span>{feat}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <button
-                  type="button"
-                  className="aaa-btn-crimson"
-                  onClick={() => handleEnterExperience('garage')}
-                  style={{ padding: '10px 10px', fontSize: 11 }}
-                >
-                  3D SHOWROOM »
-                </button>
-                <button
-                  type="button"
-                  className="aaa-btn-cyan"
-                  onClick={() => handleEnterExperience('menu')}
-                  style={{ padding: '10px 10px', fontSize: 11 }}
-                >
-                  DRIVE EXPERIENCE
-                </button>
-              </div>
+              <span className="font-display tabular-nums" style={{ fontSize: 12.5, fontWeight: 800, color: '#8CE4EC' }}>
+                {flagshipPower} PS
+              </span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. ASYMMETRIC GLASS PORTAL STRIP (Cars, Motorcycles, Worlds, Modes, Career, Customization) */}
+      {/* 2. 4-TILE LUXURY PORTAL STRIP + REAL-TIME DRIVING PREVIEW STRIP */}
       <section
         id="experience"
         style={{
-          padding: '28px clamp(16px, 3.8vw, 48px)',
+          padding: '24px clamp(16px, 3.8vw, 48px) 34px',
           borderBottom: '1px solid rgba(174, 183, 197, 0.12)',
-          background: 'rgba(8, 10, 15, 0.96)',
+          background: 'linear-gradient(180deg, rgba(8,10,15,0.92), rgba(8,10,15,1))',
         }}
       >
         <div
           style={{
             maxWidth: 1380,
-            margin: '0 auto',
+            margin: '0 auto 14px',
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
             gap: 12,
           }}
         >
           {[
             {
-              title: 'CARS',
-              sub: `${CARS.length} EXOTIC & HYPER MODELS`,
+              title: 'MACHINES',
+              sub: `Cars & Motorcycles · ${CARS.length} + ${MOTORCYCLES.length}`,
               icon: <Car size={18} color="#D4BC91" />,
               accent: '#D4BC91',
-              action: () => handleEnterExperience('garage', 'car'),
-            },
-            {
-              title: 'MOTORCYCLES',
-              sub: `${MOTORCYCLES.length} SUPERBIKES & CRUISERS`,
-              icon: <Bike size={18} color="#00E5FF" />,
-              accent: '#00E5FF',
-              action: () => handleEnterExperience('garage', 'motorcycle'),
+              action: () => handleEnterExperience('garage', 'all'),
             },
             {
               title: 'WORLDS',
-              sub: '10 DYNAMIC BIOMES & WEATHER',
+              sub: 'Iconic Routes & 10 Environments',
               icon: <Compass size={18} color="#8CE4EC" />,
               accent: '#8CE4EC',
               action: () => document.getElementById('world')?.scrollIntoView({ behavior: 'smooth' }),
             },
             {
               title: 'GAME MODES',
-              sub: 'CAREER, OPEN WORLD, TIME ATTACK',
+              sub: 'Race, Explore & Challenge',
               icon: <Zap size={18} color="#FF2A6D" />,
               accent: '#FF2A6D',
               action: () => handleEnterExperience('modes'),
             },
             {
-              title: 'CAREER',
-              sub: '5 CHAPTERS • 25 STAGES',
-              icon: <Flag size={18} color="#F59E0B" />,
-              accent: '#F59E0B',
+              title: 'CAREER & CUSTOMIZATION',
+              sub: 'Progression, Rewards & Style',
+              icon: <Flag size={18} color="#D4BC91" />,
+              accent: '#D4BC91',
               action: () => handleEnterExperience('career'),
-            },
-            {
-              title: 'CUSTOMIZATION',
-              sub: 'PAINT, RIMS, DECALS & TUNING',
-              icon: <Sliders size={18} color="#9271E8" />,
-              accent: '#9271E8',
-              action: () => handleEnterExperience('garage'),
             },
           ].map((tile) => (
             <button
@@ -446,29 +335,94 @@ export const LandingPage: React.FC = () => {
               onClick={tile.action}
               className="ec-editorial-tile"
               style={{
-                padding: '16px 18px',
+                padding: '18px 20px',
                 textAlign: 'left',
-                borderRadius: 6,
-                borderTop: `2px solid ${tile.accent}`,
+                borderRadius: 10,
+                borderTop: `1px solid ${tile.accent}55`,
                 cursor: 'pointer',
                 display: 'flex',
-                flexDirection: 'column',
+                alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: 10,
+                gap: 14,
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div className="font-display" style={{ fontSize: 15, fontWeight: 700, color: '#F4F3EF', letterSpacing: '0.07em' }}>
+                  {tile.title}
+                </div>
+                <div style={{ fontSize: 11.5, color: '#AEB7C5', marginTop: 4 }}>{tile.sub}</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
                 {tile.icon}
                 <ArrowRight size={14} color={tile.accent} />
               </div>
-              <div>
-                <div className="font-display" style={{ fontSize: 15, fontWeight: 700, color: '#F4F3EF', letterSpacing: '0.06em' }}>
-                  {tile.title}
-                </div>
-                <div style={{ fontSize: 10.5, color: '#94A3B8', marginTop: 2, letterSpacing: '0.06em' }}>{tile.sub}</div>
-              </div>
             </button>
           ))}
+        </div>
+
+        {/* Panoramic Gameplay Preview Bar matching reference */}
+        <div style={{ maxWidth: 1380, margin: '0 auto' }}>
+          <button
+            type="button"
+            onClick={() => handleEnterExperience('menu')}
+            className="ec-editorial-tile"
+            style={{
+              width: '100%',
+              padding: 'clamp(16px, 2.2vw, 24px) clamp(18px, 3vw, 32px)',
+              borderRadius: 12,
+              background:
+                'radial-gradient(ellipse 65% 120% at 52% 50%, rgba(212,188,145,0.14), rgba(11,15,25,0.92) 65%)',
+              border: '1px solid rgba(212, 188, 145, 0.28)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 18,
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <div style={{ maxWidth: 380 }}>
+              <div className="font-display" style={{ fontSize: 9.5, letterSpacing: '0.24em', color: '#D4BC91', marginBottom: 4 }}>
+                GAMEPLAY PREVIEW
+              </div>
+              <div className="font-editorial" style={{ fontSize: 'clamp(22px, 2.5vw, 30px)', fontWeight: 600, color: '#F4F3EF', lineHeight: 1.05 }}>
+                REAL-TIME DRIVING
+              </div>
+              <div style={{ fontSize: 12.5, color: '#AEB7C5', marginTop: 4 }}>
+                High-speed racing in stunning, fully interactive 3D environments.
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 999, border: '1px solid rgba(140,228,236,0.28)', background: 'rgba(8,10,15,0.65)' }}>
+                <Compass size={15} color="#8CE4EC" />
+                <span className="font-display tabular-nums" style={{ fontSize: 12.5, fontWeight: 700, color: '#F4F3EF' }}>8.4 KM</span>
+              </div>
+
+              <div
+                style={{
+                  width: 54,
+                  height: 54,
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #F6E2BC, #D4BC91 55%, #9B7E4E)',
+                  color: '#080A0F',
+                  display: 'grid',
+                  placeItems: 'center',
+                  boxShadow: '0 0 28px rgba(212,188,145,0.4)',
+                }}
+              >
+                <Play size={20} fill="#080A0F" style={{ marginLeft: 2 }} />
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', borderRadius: 999, border: '1px solid rgba(212,188,145,0.34)', background: 'rgba(8,10,15,0.65)' }}>
+                <Gauge size={15} color="#D4BC91" />
+                <span className="font-display tabular-nums" style={{ fontSize: 15, fontWeight: 800, color: '#F4F3EF' }}>
+                  {flagshipStats.maxSpeedKmh} <span style={{ fontSize: 10, color: '#AEB7C5' }}>KM/H</span>
+                </span>
+              </div>
+            </div>
+          </button>
         </div>
       </section>
 

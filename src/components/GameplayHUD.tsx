@@ -176,12 +176,12 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
   const rpmColor =
     rpmRatio > 0.86
-      ? '#FF2A6D'
+      ? '#FF4D79'
       : hudTheme === 'sim'
       ? '#F59E0B'
       : hudTheme === 'sport'
       ? '#10B981'
-      : '#FF2A6D';
+      : '#D4BC91';
   const spdColor =
     hud.nitroActive
       ? '#F59E0B'
@@ -349,11 +349,12 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
           {isPortraitMobile && (
             <button
-              className="aaa-btn-crimson"
+              type="button"
+              className="aaa-btn-gold"
               onClick={handleLandscapeTap}
               style={{
                 pointerEvents: 'auto',
-                padding: '5px 12px',
+                padding: '5px 14px',
                 fontSize: 10,
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -644,7 +645,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
               {[0.25, 0.4, 0.55, 0.7, 0.82, 0.92].map((thresh, idx) => {
                 const active = rpmRatio >= thresh;
-                const col = idx >= 4 ? '#FF2A6D' : idx >= 2 ? '#F59E0B' : '#00E5FF';
+                const col = idx >= 4 ? '#FF4D79' : idx >= 2 ? '#F59E0B' : '#D4BC91';
                 return (
                   <span
                     key={thresh}
@@ -730,13 +731,8 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
       </div>
 
       <style>{`
-        @media (pointer: coarse), (max-width: 1024px) {
-          .ec-hud-vitals { margin-bottom: 138px; }
-          .ec-hud-tacho { margin-bottom: 138px; }
-        }
-        @media (max-height: 500px) and (orientation: landscape) {
-          .ec-hud-vitals { margin-bottom: 118px !important; }
-          .ec-hud-tacho { margin-bottom: 112px !important; }
+        @media (pointer: coarse) and (orientation: portrait) {
+          .ec-hud-vitals { margin-top: 0; }
         }
       `}</style>
     </div>

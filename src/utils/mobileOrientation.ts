@@ -119,3 +119,21 @@ export async function exitLandscapeFullscreen(): Promise<void> {
   }
   dispatchViewportRecalc();
 }
+
+export function isMobileTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const uaMobile =
+    typeof navigator !== 'undefined' &&
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  return coarse || uaMobile || (navigator.maxTouchPoints > 1 && Math.min(window.innerWidth, window.innerHeight) <= 1024);
+}
+
+/**
+ * Invoked synchronously from a gameplay launch click on touch devices so mobile browsers
+ * automatically enter fullscreen landscape where supported without blocking iOS Safari.
+ */
+export function tryAutoMobileLandscape(): void {
+  if (!isMobileTouchDevice()) return;
+  void enterLandscapeFullscreen();
+}

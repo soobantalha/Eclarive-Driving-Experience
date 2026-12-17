@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Flame, Maximize2, RotateCw, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Maximize2, RotateCw, ShieldAlert, Zap } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
 import { ControlInput } from '../engine/VehiclePhysics';
 import { useGameStore } from '../state/useGameStore';
@@ -24,6 +24,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
   const [brakePressed, setBrakePressed] = useState(false);
   const [nitroPressed, setNitroPressed] = useState(false);
   const [driftPressed, setDriftPressed] = useState(false);
+  const [leftPressed, setLeftPressed] = useState(false);
+  const [rightPressed, setRightPressed] = useState(false);
 
   const wheelOriginX = useRef<number | null>(null);
 
@@ -128,20 +130,38 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
           <button
-            className="aaa-btn-cyan"
+            type="button"
+            className="aaa-btn-slate"
             onClick={cycleScheme}
-            style={{ padding: '5px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            style={{
+              padding: '5px 11px',
+              fontSize: 10,
+              borderRadius: 999,
+              borderColor: 'rgba(140,228,236,0.34)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+            }}
           >
-            <RotateCw size={11} color="#00E5FF" />
+            <RotateCw size={11} color="#8CE4EC" />
             STEER: {controlScheme.toUpperCase()}
           </button>
 
           <button
-            className="aaa-btn-cyan"
+            type="button"
+            className="aaa-btn-slate"
             onClick={handleLandscapeTap}
-            style={{ padding: '5px 11px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            style={{
+              padding: '5px 11px',
+              fontSize: 10,
+              borderRadius: 999,
+              borderColor: 'rgba(212,188,145,0.42)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+            }}
           >
-            <Maximize2 size={11} color="#FF2A6D" />
+            <Maximize2 size={11} color="#D4BC91" />
             LANDSCAPE
           </button>
         </div>
@@ -207,34 +227,92 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
           )}
 
           {controlScheme === 'arrows' && (
-            <div style={{ display: 'flex', gap: 10 }}>
+            <div style={{ display: 'flex', gap: isShortLandscape ? 12 : 14, alignItems: 'center' }}>
               <button
-                className="aaa-btn-cyan"
-                style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}
+                type="button"
+                style={{
+                  width: isShortLandscape ? 66 : 74,
+                  height: isShortLandscape ? 66 : 74,
+                  borderRadius: '50%',
+                  background: leftPressed
+                    ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.92))'
+                    : 'radial-gradient(circle, rgba(22,30,48,0.78), rgba(7,10,18,0.92))',
+                  border: leftPressed ? '2px solid #F6E2BC' : '1.5px solid rgba(212,188,145,0.52)',
+                  boxShadow: leftPressed
+                    ? '0 0 24px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
+                    : '0 8px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.18)',
+                  color: '#F4F3EF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  touchAction: 'none',
+                  transform: leftPressed ? 'scale(0.92)' : 'scale(1)',
+                  transition: 'transform 0.08s ease, box-shadow 0.12s ease',
+                }}
                 onPointerDown={() => {
                   vibe(8);
+                  setLeftPressed(true);
                   onTouchInput({ left: true });
                 }}
-                onPointerUp={() => onTouchInput({ left: false })}
-                onPointerLeave={() => onTouchInput({ left: false })}
-                onPointerCancel={() => onTouchInput({ left: false })}
+                onPointerUp={() => {
+                  setLeftPressed(false);
+                  onTouchInput({ left: false });
+                }}
+                onPointerLeave={() => {
+                  setLeftPressed(false);
+                  onTouchInput({ left: false });
+                }}
+                onPointerCancel={() => {
+                  setLeftPressed(false);
+                  onTouchInput({ left: false });
+                }}
                 aria-label="Steer Left"
               >
-                <ArrowLeft size={28} />
+                <ArrowLeft size={28} color={leftPressed ? '#F6E2BC' : '#E2E8F0'} />
               </button>
               <button
-                className="aaa-btn-cyan"
-                style={{ width: 68, height: 68, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' }}
+                type="button"
+                style={{
+                  width: isShortLandscape ? 66 : 74,
+                  height: isShortLandscape ? 66 : 74,
+                  borderRadius: '50%',
+                  background: rightPressed
+                    ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.92))'
+                    : 'radial-gradient(circle, rgba(22,30,48,0.78), rgba(7,10,18,0.92))',
+                  border: rightPressed ? '2px solid #F6E2BC' : '1.5px solid rgba(212,188,145,0.52)',
+                  boxShadow: rightPressed
+                    ? '0 0 24px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
+                    : '0 8px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.18)',
+                  color: '#F4F3EF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  touchAction: 'none',
+                  transform: rightPressed ? 'scale(0.92)' : 'scale(1)',
+                  transition: 'transform 0.08s ease, box-shadow 0.12s ease',
+                }}
                 onPointerDown={() => {
                   vibe(8);
+                  setRightPressed(true);
                   onTouchInput({ right: true });
                 }}
-                onPointerUp={() => onTouchInput({ right: false })}
-                onPointerLeave={() => onTouchInput({ right: false })}
-                onPointerCancel={() => onTouchInput({ right: false })}
+                onPointerUp={() => {
+                  setRightPressed(false);
+                  onTouchInput({ right: false });
+                }}
+                onPointerLeave={() => {
+                  setRightPressed(false);
+                  onTouchInput({ right: false });
+                }}
+                onPointerCancel={() => {
+                  setRightPressed(false);
+                  onTouchInput({ right: false });
+                }}
                 aria-label="Steer Right"
               >
-                <ArrowRight size={28} />
+                <ArrowRight size={28} color={rightPressed ? '#F6E2BC' : '#E2E8F0'} />
               </button>
             </div>
           )}
@@ -249,21 +327,32 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
           )}
         </div>
 
-        {/* RIGHT: Handbrake, Nitro Boost, Steel Brake Pedal, Tall Steel Accelerator Pedal */}
-        <div style={{ display: 'flex', gap: 9, alignItems: 'flex-end', pointerEvents: 'auto' }}>
-          {/* Nitro + Drift Stack */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+        {/* RIGHT: Circular Luminous Nitro Orb + Drift + Contoured Dark-Titanium Pedals */}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', pointerEvents: 'auto' }}>
+          {/* Nitro Orb + Drift Stack */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7 }}>
             <button
-              className="aaa-btn-crimson"
+              type="button"
               style={{
-                width: isShortLandscape ? 54 : 58,
-                height: isShortLandscape ? 42 : 48,
+                width: isShortLandscape ? 54 : 60,
+                height: isShortLandscape ? 54 : 60,
+                borderRadius: '50%',
+                background: nitroPressed
+                  ? 'radial-gradient(circle, #F59E0B, #B45309)'
+                  : 'radial-gradient(circle, rgba(245,158,11,0.34), rgba(14,19,32,0.92))',
+                border: '2px solid rgba(245,158,11,0.85)',
+                boxShadow: nitroPressed
+                  ? '0 0 28px rgba(245,158,11,0.85)'
+                  : '0 6px 20px rgba(245,158,11,0.32), inset 0 1px 0 rgba(255,255,255,0.28)',
+                color: '#F4F3EF',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
+                cursor: 'pointer',
                 touchAction: 'none',
-                transform: nitroPressed ? 'scale(0.93)' : undefined,
+                transform: nitroPressed ? 'scale(0.92)' : 'scale(1)',
+                transition: 'transform 0.08s ease',
               }}
               onPointerDown={() => {
                 vibe(14);
@@ -284,23 +373,31 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               }}
               aria-label="Nitro Boost"
             >
-              <Flame size={19} color="#ffffff" fill="#ffffff" />
-              <span style={{ fontSize: 8.5, fontWeight: 800 }}>NITRO</span>
+              <Zap size={20} color="#FDE68A" fill="#FDE68A" />
+              <span className="font-display" style={{ fontSize: 8.5, fontWeight: 800, color: '#FEF3C7', marginTop: 1 }}>
+                NITRO
+              </span>
             </button>
 
             <button
-              className="aaa-btn-cyan"
+              type="button"
               style={{
-                width: isShortLandscape ? 54 : 58,
-                height: isShortLandscape ? 34 : 40,
+                width: isShortLandscape ? 54 : 60,
+                height: isShortLandscape ? 32 : 36,
+                borderRadius: 999,
+                background: driftPressed ? 'rgba(140,228,236,0.28)' : 'rgba(12, 16, 28, 0.85)',
+                border: driftPressed ? '1.5px solid #8CE4EC' : '1px solid rgba(140,228,236,0.38)',
+                color: '#F4F3EF',
                 fontSize: 9,
-                borderColor: driftPressed ? '#F59E0B' : 'rgba(140,228,236,0.3)',
+                fontWeight: 800,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 3,
+                cursor: 'pointer',
                 touchAction: 'none',
               }}
+              className="font-display"
               onPointerDown={() => {
                 vibe(10);
                 setDriftPressed(true);
@@ -320,28 +417,38 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               }}
               aria-label="Handbrake Drift"
             >
-              <ShieldAlert size={11} color="#F59E0B" />
+              <ShieldAlert size={11} color="#8CE4EC" />
               DRIFT
             </button>
           </div>
 
-          {/* Perforated Steel Brake Pedal */}
+          {/* Contoured Obsidian-Steel Brake Pedal */}
           <button
-            className={`pedal-metal font-display ${brakePressed ? 'is-pressed' : ''}`}
+            type="button"
+            className="font-display"
             style={{
-              width: isShortLandscape ? 60 : 66,
-              height: isShortLandscape ? 54 : 62,
-              borderRadius: 10,
-              borderColor: brakePressed ? '#E54865' : 'rgba(229, 72, 101, 0.7)',
-              color: '#080A0F',
-              fontSize: 10.5,
+              width: isShortLandscape ? 58 : 66,
+              height: isShortLandscape ? 56 : 64,
+              borderRadius: 12,
+              background: brakePressed
+                ? 'linear-gradient(180deg, rgba(229,72,101,0.5), rgba(20,14,22,0.94))'
+                : 'linear-gradient(180deg, rgba(32,38,52,0.88), rgba(10,13,22,0.95))',
+              border: brakePressed ? '2px solid #FF4D79' : '1.5px solid rgba(229, 72, 101, 0.72)',
+              boxShadow: brakePressed
+                ? '0 0 20px rgba(229,72,101,0.5)'
+                : '0 8px 20px rgba(0,0,0,0.6), inset 0 2px 0 rgba(255,255,255,0.16)',
+              color: '#F4F3EF',
+              fontSize: 10,
               fontWeight: 800,
+              letterSpacing: '0.08em',
               display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'center',
-              paddingBottom: 6,
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '8px 4px',
               cursor: 'pointer',
               touchAction: 'none',
+              transform: brakePressed ? 'scale(0.94)' : 'scale(1)',
             }}
             onPointerDown={() => {
               vibe(12);
@@ -361,26 +468,37 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               onTouchInput({ brake: false });
             }}
           >
-            BRAKE
+            <span style={{ width: '65%', height: 3, borderRadius: 99, background: '#FF4D79' }} />
+            <span>BRAKE</span>
           </button>
 
-          {/* Tall Perforated Steel Accelerator Pedal */}
+          {/* Tall Contoured Champagne-Gold Accelerator Pedal */}
           <button
-            className={`pedal-metal font-display ${gasPressed ? 'is-pressed' : ''}`}
+            type="button"
+            className="font-display"
             style={{
-              width: isShortLandscape ? 54 : 58,
-              height: isShortLandscape ? 86 : 106,
-              borderRadius: 12,
-              borderColor: gasPressed ? '#D4BC91' : 'rgba(140, 228, 236, 0.75)',
-              color: '#080A0F',
-              fontSize: 11,
+              width: isShortLandscape ? 54 : 60,
+              height: isShortLandscape ? 88 : 108,
+              borderRadius: 14,
+              background: gasPressed
+                ? 'linear-gradient(180deg, rgba(212,188,145,0.48), rgba(14,19,30,0.96))'
+                : 'linear-gradient(180deg, rgba(36,44,62,0.88), rgba(9,12,20,0.96))',
+              border: gasPressed ? '2px solid #F6E2BC' : '1.5px solid rgba(212, 188, 145, 0.78)',
+              boxShadow: gasPressed
+                ? '0 0 24px rgba(212,188,145,0.52)'
+                : '0 8px 22px rgba(0,0,0,0.65), inset 0 2px 0 rgba(255,255,255,0.2)',
+              color: '#F4F3EF',
+              fontSize: 10.5,
               fontWeight: 800,
+              letterSpacing: '0.08em',
               display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'center',
-              paddingBottom: 8,
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '10px 4px',
               cursor: 'pointer',
               touchAction: 'none',
+              transform: gasPressed ? 'scale(0.95)' : 'scale(1)',
             }}
             onPointerDown={() => {
               vibe(10);

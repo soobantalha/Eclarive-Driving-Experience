@@ -127,17 +127,17 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     hallFloor.receiveShadow = true;
     scene.add(hallFloor);
 
-    const colMat = new THREE.MeshStandardMaterial({ color: '#171C28', roughness: 0.32, metalness: 0.78 });
+    const colMat = new THREE.MeshStandardMaterial({ color: '#141923', roughness: 0.28, metalness: 0.82 });
     const lightPanelMat = new THREE.MeshBasicMaterial({ color: '#F3DFBF' });
-    for (let i = 0; i < 8; i++) {
-      const ang = (i / 8) * Math.PI * 2 + 0.25;
-      const dist = 13.0;
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.68, 11.5, 0.68), colMat);
-      col.position.set(Math.cos(ang) * dist, 5.5, Math.sin(ang) * dist);
-      col.rotation.y = -ang;
-      const finGlow = new THREE.Mesh(new THREE.BoxGeometry(0.08, 9.2, 0.08), lightPanelMat);
-      finGlow.position.set(Math.cos(ang) * (dist - 0.38), 4.8, Math.sin(ang) * (dist - 0.38));
-      finGlow.rotation.y = -ang;
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + 0.12;
+      const dist = 21.5;
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.0, 0.42), colMat);
+      col.position.set(Math.cos(ang) * dist, 6.2, Math.sin(ang) * dist);
+      col.rotation.y = -ang + Math.PI / 2;
+      const finGlow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 8.6, 0.06), lightPanelMat);
+      finGlow.position.set(Math.cos(ang) * (dist - 0.24), 4.6, Math.sin(ang) * (dist - 0.24));
+      finGlow.rotation.y = -ang + Math.PI / 2;
       scene.add(col, finGlow);
     }
 
@@ -293,7 +293,6 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
           1.65
         );
       }}
-      title="Drag to orbit 360° • Scroll to zoom"
       style={{ width: '100%', height: '100%', cursor: 'grab', touchAction: 'none' }}
     />
   );

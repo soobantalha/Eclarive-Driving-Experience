@@ -116,9 +116,9 @@ export const MainMenu: React.FC = () => {
     {
       label: save.totalRuns > 0 ? 'CONTINUE' : 'PLAY NOW',
       sub: selectedMode === 'career' ? `STAGE ${String(activeLevelId).padStart(2, '0')}` : modeCfg.name,
-      icon: <Play size={14} fill="#ffffff" />,
+      icon: <Play size={14} fill="#D4BC91" color="#D4BC91" />,
       active: true,
-      accent: '#FF2A6D',
+      accent: '#D4BC91',
       onClick: handlePrimaryStart,
     },
     {
@@ -227,12 +227,12 @@ export const MainMenu: React.FC = () => {
               style={{
                 width: 32,
                 height: 32,
-                background: 'linear-gradient(135deg, #FF2A6D, #00E5FF)',
+                background: 'linear-gradient(135deg, #F6E2BC, #D4BC91 55%, #9B7E4E)',
                 clipPath: 'polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#ffffff',
+                color: '#080A0F',
                 fontWeight: 800,
                 fontSize: 14,
                 flexShrink: 0,
@@ -400,7 +400,7 @@ export const MainMenu: React.FC = () => {
             padding: '12px 16px',
             maxWidth: 265,
             textAlign: 'right',
-            borderRight: '3px solid #FF2A6D',
+            borderRight: '3px solid #D4BC91',
           }}
         >
           <div className="font-display" style={{ fontSize: 9.5, letterSpacing: '0.18em', color: '#00E5FF' }}>
@@ -475,7 +475,7 @@ export const MainMenu: React.FC = () => {
         </div>
 
         <button
-          className="aaa-btn-crimson"
+          className="aaa-btn-gold"
           onClick={handlePrimaryStart}
           style={{
             padding: '11px clamp(20px, 3.5vw, 42px)',

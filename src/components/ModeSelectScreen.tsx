@@ -89,7 +89,8 @@ export const ModeSelectScreen: React.FC = () => {
         position: 'fixed',
         inset: 0,
         zIndex: 25,
-        background: 'rgba(6, 9, 17, 0.95)',
+        background:
+          'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(212,188,145,0.12), transparent 55%), rgba(7, 10, 18, 0.78)',
         backdropFilter: 'blur(16px)',
         display: 'flex',
         flexDirection: 'column',
@@ -100,7 +101,8 @@ export const ModeSelectScreen: React.FC = () => {
       {/* Top Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <button
-          className="aaa-btn-cyan"
+          type="button"
+          className="aaa-btn-slate"
           onClick={() => click(() => setScreen('menu'))}
           style={{ padding: isShortLandscape ? '7px 14px' : '9px 18px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}
         >
@@ -109,16 +111,17 @@ export const ModeSelectScreen: React.FC = () => {
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display ec-landscape-hide" style={{ fontSize: 10, color: '#00E5FF', letterSpacing: '0.22em' }}>
-            SELECT DISCIPLINE
+          <div className="font-display ec-landscape-hide" style={{ fontSize: 10, color: '#D4BC91', letterSpacing: '0.24em' }}>
+            CHOOSE YOUR EXPERIENCE
           </div>
-          <h2 className="font-display" style={{ margin: 0, fontSize: isShortLandscape ? 16 : 'clamp(18px, 3vw, 26px)' }}>
-            MODE SELECTION
+          <h2 className="font-display" style={{ margin: 0, fontSize: isShortLandscape ? 16 : 'clamp(18px, 3vw, 26px)', letterSpacing: '0.06em' }}>
+            DRIVING MODES
           </h2>
         </div>
 
         <button
-          className="aaa-btn-crimson"
+          type="button"
+          className="aaa-btn-gold"
           onClick={() =>
             click(() => {
               if (selectedMode === 'career') setScreen('career');
@@ -127,23 +130,24 @@ export const ModeSelectScreen: React.FC = () => {
           }
           style={{ padding: isShortLandscape ? '7px 16px' : '10px 24px', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6 }}
         >
-          <Play size={13} fill="#ffffff" />
-          SELECT »
+          <Play size={13} fill="#080A0F" />
+          LAUNCH MODE
         </button>
       </div>
 
-      {/* Scrollable Horizontal Mode Cards (fits iPhone Safari Landscape cleanly!) */}
+      {/* Responsive AAA Grid Mode Selector (Matches Reference DRIVING MODES — No Vertical Voids!) */}
       <div
         className="custom-scroll"
         style={{
           flex: 1,
           minHeight: 0,
-          display: 'flex',
-          gap: 10,
-          overflowX: 'auto',
-          overflowY: 'hidden',
-          paddingBottom: 4,
-          alignItems: 'stretch',
+          display: 'grid',
+          gridTemplateColumns: isShortLandscape
+            ? 'repeat(auto-fit, minmax(175px, 1fr))'
+            : 'repeat(auto-fit, minmax(255px, 1fr))',
+          gap: isShortLandscape ? 8 : 12,
+          alignContent: 'start',
+          paddingRight: 4,
         }}
       >
         {GAME_MODES.map((m) => {
@@ -160,72 +164,74 @@ export const ModeSelectScreen: React.FC = () => {
                   analyticsClient.trackEvent('game_mode_selected', { mode: m.id });
                 })
               }
-              className="game-chamfer game-carbon-pattern"
+              className="aaa-frame"
               style={{
-                minWidth: isShortLandscape ? 185 : 215,
-                flex: isShortLandscape ? '0 0 190px' : '1 1 215px',
                 cursor: 'pointer',
-                background: vis.grad,
-                border: active ? `2px solid ${vis.stripe}` : '1px solid rgba(174,183,197,0.16)',
-                boxShadow: active ? `0 0 24px ${vis.stripe}33` : '0 12px 28px rgba(0,0,0,0.5)',
+                background: active
+                  ? `linear-gradient(145deg, ${vis.stripe}26 0%, rgba(10,14,24,0.92) 70%)`
+                  : 'rgba(10, 14, 24, 0.78)',
+                border: active ? '2px solid #D4BC91' : '1px solid rgba(174,183,197,0.18)',
+                boxShadow: active ? '0 0 24px rgba(212,188,145,0.24)' : '0 10px 24px rgba(0,0,0,0.45)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 overflow: 'hidden',
+                padding: isShortLandscape ? '10px 11px' : '14px 16px',
+                gap: isShortLandscape ? 6 : 10,
               }}
             >
               <div>
-                <div
-                  style={{
-                    background: vis.stripe,
-                    color: '#080A0F',
-                    padding: isShortLandscape ? '6px 10px' : '9px 14px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <span className="font-display" style={{ fontSize: isShortLandscape ? 11 : 12.5, fontWeight: 800, letterSpacing: '0.05em' }}>
-                    {m.name}
-                  </span>
-                  <span className="font-display" style={{ fontSize: 10.5, fontWeight: 800 }}>
-                    {m.scoreMultiplier}X
-                  </span>
-                </div>
-
-                <div style={{ padding: isShortLandscape ? '8px 11px' : '14px 16px', display: 'flex', flexDirection: 'column', gap: isShortLandscape ? 5 : 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: isShortLandscape ? 5 : 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div
                       style={{
-                        width: isShortLandscape ? 36 : 48,
-                        height: isShortLandscape ? 36 : 48,
-                        background: 'rgba(8, 10, 15, 0.72)',
-                        border: `1px solid ${vis.stripe}55`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
+                        width: isShortLandscape ? 32 : 40,
+                        height: isShortLandscape ? 32 : 40,
+                        borderRadius: 8,
+                        background: 'rgba(8, 10, 15, 0.75)',
+                        border: `1px solid ${vis.stripe}66`,
+                        display: 'grid',
+                        placeItems: 'center',
                         flexShrink: 0,
                       }}
                     >
                       {vis.icon}
                     </div>
-                    <div style={{ fontSize: 11, color: vis.stripe, fontWeight: 700, lineHeight: 1.25 }}>{m.tagline}</div>
+                    <div>
+                      <div className="font-display" style={{ fontSize: isShortLandscape ? 12.5 : 14.5, fontWeight: 800, color: '#F4F3EF', letterSpacing: '0.04em' }}>
+                        {m.name}
+                      </div>
+                      <div style={{ fontSize: 10.5, color: vis.stripe, fontWeight: 700 }}>{m.tagline}</div>
+                    </div>
                   </div>
-                  <p className="ec-landscape-hide" style={{ margin: 0, fontSize: 12, color: '#AEB7C5', lineHeight: 1.48 }}>
-                    {m.description}
-                  </p>
+                  <span
+                    className="font-display tabular-nums"
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: 800,
+                      padding: '2px 7px',
+                      background: 'rgba(212,188,145,0.14)',
+                      border: '1px solid rgba(212,188,145,0.35)',
+                      color: '#F4E3C2',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {m.scoreMultiplier}X
+                  </span>
                 </div>
+
+                <p className="ec-landscape-hide" style={{ margin: 0, fontSize: 12, color: '#94A3B8', lineHeight: 1.45 }}>
+                  {m.description}
+                </p>
               </div>
 
-              <div style={{ padding: isShortLandscape ? '7px 10px' : '11px 14px', background: 'rgba(8, 10, 15, 0.78)', borderTop: '1px solid rgba(174,183,197,0.1)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#AEB7C5', marginBottom: 6 }}>
-                  <span>BEST</span>
-                  <strong className="font-display tabular-nums" style={{ color: '#F4F3EF' }}>
-                    {bestDist.toLocaleString()} M
-                  </strong>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 8, borderTop: '1px solid rgba(174,183,197,0.12)' }}>
+                <div style={{ fontSize: 10.5, color: '#AEB7C5' }}>
+                  BEST <strong className="font-display tabular-nums" style={{ color: '#F4F3EF' }}>{bestDist.toLocaleString()} M</strong>
                 </div>
                 <button
-                  className={active ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+                  type="button"
+                  className={active ? 'aaa-btn-gold' : 'aaa-btn-slate'}
                   onClick={(e) => {
                     e.stopPropagation();
                     click(() => {
@@ -234,9 +240,9 @@ export const ModeSelectScreen: React.FC = () => {
                       else startGame(m.id);
                     }, 760);
                   }}
-                  style={{ width: '100%', padding: isShortLandscape ? '6px 8px' : '8px 10px', fontSize: 11 }}
+                  style={{ padding: isShortLandscape ? '6px 10px' : '7px 14px', fontSize: 10.5 }}
                 >
-                  {active ? 'LAUNCH NOW »' : 'SELECT'}
+                  {active ? 'RACE NOW →' : 'SELECT'}
                 </button>
               </div>
             </div>

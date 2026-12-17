@@ -472,7 +472,7 @@ export const SettingsScreen: React.FC = () => {
                       key={cm.id}
                       type="button"
                       onClick={() => updateSettings({ defaultCameraMode: cm.id })}
-                      className={(s.defaultCameraMode ?? 0) === cm.id ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
+                      className={(s.defaultCameraMode ?? 1) === cm.id ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
                       style={{ padding: '9px 8px', fontSize: 11 }}
                     >
                       {cm.label}

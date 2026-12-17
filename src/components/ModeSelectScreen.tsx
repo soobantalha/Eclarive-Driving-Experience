@@ -16,6 +16,7 @@ import { ENVIRONMENT_ORDER, ENVIRONMENTS } from '../data/environments';
 import { GAME_MODES } from '../data/modes';
 import { useGameStore } from '../state/useGameStore';
 import { EnvironmentId, TimeOfDaySetting, WeatherType } from '../types/game';
+import { KineticTile } from './KineticTile';
 
 const MODE_VISUALS: Record<
   string,
@@ -137,15 +138,15 @@ export const ModeSelectScreen: React.FC = () => {
 
       {/* Responsive AAA Grid Mode Selector (Matches Reference DRIVING MODES — No Vertical Voids!) */}
       <div
-        className="custom-scroll"
+        className="custom-scroll ec-animate-in"
         style={{
           flex: 1,
           minHeight: 0,
           display: 'grid',
           gridTemplateColumns: isShortLandscape
-            ? 'repeat(4, minmax(175px, 1fr))'
-            : 'repeat(auto-fit, minmax(255px, 1fr))',
-          gap: isShortLandscape ? 7 : 12,
+            ? 'repeat(4, minmax(168px, 1fr))'
+            : 'repeat(auto-fit, minmax(230px, 1fr))',
+          gap: isShortLandscape ? 8 : 11,
           alignContent: 'start',
           paddingRight: 4,
         }}
@@ -156,39 +157,34 @@ export const ModeSelectScreen: React.FC = () => {
           const bestDist = save.modeBestDistance[m.id] ?? 0;
 
           return (
-            <div
+            <KineticTile
               key={m.id}
+              accentColor={`${vis.stripe}38`}
+              tiltMax={4}
               onClick={() =>
                 click(() => {
                   setSelectedMode(m.id);
                   analyticsClient.trackEvent('game_mode_selected', { mode: m.id });
                 })
               }
-              className="aaa-frame"
               style={{
-                cursor: 'pointer',
                 background: active
-                  ? `linear-gradient(145deg, ${vis.stripe}26 0%, rgba(10,14,24,0.92) 70%)`
+                  ? `linear-gradient(145deg, ${vis.stripe}28 0%, rgba(10,14,24,0.92) 70%)`
                   : 'rgba(10, 14, 24, 0.78)',
                 border: active ? '2px solid #D4BC91' : '1px solid rgba(174,183,197,0.18)',
                 boxShadow: active ? '0 0 24px rgba(212,188,145,0.24)' : '0 10px 24px rgba(0,0,0,0.45)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                overflow: 'hidden',
-                padding: isShortLandscape ? '10px 11px' : '14px 16px',
-                gap: isShortLandscape ? 6 : 10,
+                padding: isShortLandscape ? '10px 11px' : '14px 15px',
               }}
             >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: isShortLandscape ? 5 : 8 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: isShortLandscape ? 8 : 12, height: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <div
                       style={{
-                        width: isShortLandscape ? 32 : 40,
-                        height: isShortLandscape ? 32 : 40,
-                        borderRadius: 8,
-                        background: 'rgba(8, 10, 15, 0.75)',
+                        width: isShortLandscape ? 32 : 42,
+                        height: isShortLandscape ? 32 : 42,
+                        borderRadius: 9,
+                        background: 'rgba(8, 10, 15, 0.78)',
                         border: `1px solid ${vis.stripe}66`,
                         display: 'grid',
                         placeItems: 'center',
@@ -210,8 +206,9 @@ export const ModeSelectScreen: React.FC = () => {
                       fontSize: 10.5,
                       fontWeight: 800,
                       padding: '2px 7px',
+                      borderRadius: 6,
                       background: 'rgba(212,188,145,0.14)',
-                      border: '1px solid rgba(212,188,145,0.35)',
+                      border: '1px solid rgba(212,188,145,0.38)',
                       color: '#F4E3C2',
                       flexShrink: 0,
                     }}
@@ -220,32 +217,28 @@ export const ModeSelectScreen: React.FC = () => {
                   </span>
                 </div>
 
-                <p className="ec-landscape-hide" style={{ margin: 0, fontSize: 12, color: '#94A3B8', lineHeight: 1.45 }}>
-                  {m.description}
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 8, borderTop: '1px solid rgba(174,183,197,0.12)' }}>
-                <div style={{ fontSize: 10.5, color: '#AEB7C5' }}>
-                  BEST <strong className="font-display tabular-nums" style={{ color: '#F4F3EF' }}>{bestDist.toLocaleString()} M</strong>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 8, borderTop: '1px solid rgba(174,183,197,0.12)' }}>
+                  <div style={{ fontSize: 10.5, color: '#AEB7C5' }}>
+                    BEST <strong className="font-display tabular-nums" style={{ color: '#F4F3EF' }}>{bestDist.toLocaleString()} M</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className={active ? 'aaa-btn-gold' : 'aaa-btn-slate'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      click(() => {
+                        setSelectedMode(m.id);
+                        if (m.id === 'career') setScreen('career');
+                        else startGame(m.id);
+                      }, 760);
+                    }}
+                    style={{ padding: isShortLandscape ? '6px 10px' : '7px 14px', fontSize: 10.5 }}
+                  >
+                    {active ? 'RACE NOW →' : 'SELECT'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className={active ? 'aaa-btn-gold' : 'aaa-btn-slate'}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    click(() => {
-                      setSelectedMode(m.id);
-                      if (m.id === 'career') setScreen('career');
-                      else startGame(m.id);
-                    }, 760);
-                  }}
-                  style={{ padding: isShortLandscape ? '6px 10px' : '7px 14px', fontSize: 10.5 }}
-                >
-                  {active ? 'RACE NOW →' : 'SELECT'}
-                </button>
               </div>
-            </div>
+            </KineticTile>
           );
         })}
       </div>

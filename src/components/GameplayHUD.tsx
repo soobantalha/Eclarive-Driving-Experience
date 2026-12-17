@@ -193,6 +193,20 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
   return (
     <div className="safe-pad" style={{ position: 'fixed', inset: 0, zIndex: 15, pointerEvents: 'none' }}>
+      {hud.nitroActive && (
+        <div
+          aria-hidden="true"
+          className="ec-nitro-vignette"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'radial-gradient(ellipse 85% 85% at 50% 50%, transparent 56%, rgba(245, 158, 11, 0.22) 85%, rgba(0, 229, 255, 0.28) 100%)',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+
       {showSpeedLines && (
         <div
           className="speed-lines-overlay"
@@ -267,6 +281,36 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         {/* Top-Left */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxWidth: isShortLandscape ? 165 : isPortraitMobile ? 132 : 240, order: 1 }}>
           {hud.isOpenWorld && minimapVisible && <MinimapHUD onOpenMap={() => setWorldMapOpen(true)} />}
+
+          {!hud.isOpenWorld && minimapVisible && !isShortLandscape && !isPortraitMobile && (
+            <div
+              className="aaa-frame"
+              style={{
+                width: 112,
+                height: 74,
+                padding: 6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 6,
+                background: 'rgba(8, 12, 22, 0.72)',
+              }}
+            >
+              <svg width="52" height="58" viewBox="0 0 52 58">
+                <path d="M12 56 L18 4 M26 56 L26 4 M40 56 L34 4" stroke="rgba(140,228,236,0.3)" strokeWidth="1.2" strokeDasharray="4 4" />
+                <path d="M7 56 L14 4 M45 56 L38 4" stroke="#D4BC91" strokeWidth="1.8" strokeOpacity="0.65" />
+                <polygon points="26,38 31,49 26,46 21,49" fill="#8CE4EC" />
+                <circle cx="26" cy="14" r="3" fill="#F59E0B" />
+              </svg>
+              <div style={{ textAlign: 'right', lineHeight: 1.15 }}>
+                <div className="font-display" style={{ fontSize: 8, color: '#D4BC91', letterSpacing: '0.12em' }}>RADAR</div>
+                <div className="font-display tabular-nums" style={{ fontSize: 12, fontWeight: 800, color: '#F4F3EF', marginTop: 2 }}>
+                  {(hud.distanceMeters / 1000).toFixed(1)}
+                </div>
+                <div style={{ fontSize: 8.5, color: '#94A3B8' }}>KM</div>
+              </div>
+            </div>
+          )}
 
           <div
             className="aaa-frame"
@@ -619,10 +663,11 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           </div>
         </div>
 
-        {/* Right Pod: Dual Circular Speedo & RPM Tach */}
+        {/* Right Pod: Drift/Combo Chip + Dual Circular Speedo Needle & RPM Tach */}
         <div
           style={{
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'flex-end',
             gap: 6,
             marginTop: isShortLandscape ? 44 : 0,
@@ -630,10 +675,30 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             transformOrigin: 'top right',
           }}
         >
+          {(hud.isDrifting || hud.nearMissCombo > 1) && (
+            <div
+              className="aaa-frame"
+              style={{
+                padding: '4px 10px',
+                borderColor: '#F59E0B',
+                background: 'linear-gradient(90deg, rgba(245,158,11,0.22), rgba(10,14,24,0.88))',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <Zap size={11} color="#FDE68A" fill="#FDE68A" />
+              <span className="font-display" style={{ fontSize: 10.5, fontWeight: 800, color: '#FDE68A', letterSpacing: '0.08em' }}>
+                {hud.isDrifting ? 'DRIFT' : 'COMBO'} {hud.nearMissCombo > 1 ? `×${hud.nearMissCombo}` : 'ACTIVE'}
+              </span>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6 }}>
           {isMoto && (
             <div className="aaa-frame" style={{ padding: '5px 8px', textAlign: 'center', minWidth: 48 }}>
               <div className="font-display" style={{ fontSize: 8, color: '#AEB7C5' }}>LEAN</div>
-              <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#FF2A6D' }}>
+              <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#FF4D79' }}>
                 {Math.abs(hud.leanAngleDeg)}°
               </div>
             </div>
@@ -642,10 +707,11 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           <div
             className="aaa-frame ec-hud-tacho"
             style={{
-              padding: '7px 12px',
+              padding: '8px 13px',
               display: 'flex',
               flexDirection: 'column',
-              gap: 3,
+              gap: 4,
+              borderColor: hud.nitroActive ? '#F59E0B' : 'rgba(212,188,145,0.42)',
             }}
           >
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
@@ -656,29 +722,30 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                   <span
                     key={thresh}
                     style={{
-                      width: 12,
-                      height: 3,
+                      width: 13,
+                      height: 3.5,
+                      borderRadius: 2,
                       background: active ? col : 'rgba(255,255,255,0.12)',
-                      boxShadow: active ? `0 0 6px ${col}` : 'none',
+                      boxShadow: active ? `0 0 8px ${col}` : 'none',
                     }}
                   />
                 );
               })}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ textAlign: 'center' }}>
-                <div className="font-display" style={{ fontSize: 8, color: '#AEB7C5', letterSpacing: '0.14em' }}>GEAR</div>
+                <div className="font-display" style={{ fontSize: 8, color: '#D4BC91', letterSpacing: '0.14em' }}>GEAR</div>
                 <div
                   className="font-display tabular-nums"
-                  style={{ fontSize: 22, fontWeight: 800, color: hud.isDrifting ? '#F59E0B' : '#00E5FF' }}
+                  style={{ fontSize: 23, fontWeight: 800, color: hud.isDrifting ? '#F59E0B' : '#8CE4EC' }}
                 >
                   {hud.isDrifting ? 'D' : hud.gear === 0 ? 'R' : hud.gear}
                 </div>
               </div>
 
-              <div style={{ position: 'relative', width: 96, height: 86, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="104" height="104" viewBox="0 0 108 108" style={{ position: 'absolute', inset: -6, transform: 'rotate(140deg)' }}>
+              <div style={{ position: 'relative', width: 100, height: 90, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="108" height="108" viewBox="0 0 108 108" style={{ position: 'absolute', inset: -6, transform: 'rotate(140deg)' }}>
                   <circle
                     cx="54"
                     cy="54"
@@ -704,8 +771,8 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                     cy="54"
                     r={spdR}
                     fill="none"
-                    stroke="rgba(0,229,255,0.16)"
-                    strokeWidth="4"
+                    stroke="rgba(140,228,236,0.16)"
+                    strokeWidth="3.5"
                     strokeDasharray={`${spdCirc} ${2 * Math.PI * spdR}`}
                   />
                   <circle
@@ -714,12 +781,38 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                     r={spdR}
                     fill="none"
                     stroke={spdColor}
-                    strokeWidth="4"
+                    strokeWidth="3.5"
                     strokeDasharray={`${spdCirc - spdDash} ${2 * Math.PI * spdR}`}
                   />
                 </svg>
 
-                <div style={{ textAlign: 'center', lineHeight: 1, marginTop: 4 }}>
+                {/* Animated Motorsport Speedometer Needle */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transform: `rotate(${-128 + speedRatio * 256}deg)`,
+                    transition: 'transform 0.08s linear',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: 2.5,
+                      height: 36,
+                      borderRadius: 99,
+                      background: `linear-gradient(180deg, ${hud.nitroActive ? '#F59E0B' : '#FF4D79'} 0%, transparent 90%)`,
+                      transform: 'translateY(-19px)',
+                      boxShadow: `0 0 8px ${hud.nitroActive ? '#F59E0B' : '#FF4D79'}`,
+                    }}
+                  />
+                </div>
+
+                <div style={{ textAlign: 'center', lineHeight: 1, marginTop: 6, position: 'relative', zIndex: 2 }}>
                   <div
                     className="font-display tabular-nums"
                     style={{ fontSize: 23, fontWeight: 800, color: hud.nitroActive ? '#F59E0B' : '#FFFFFF' }}
@@ -732,6 +825,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </div>

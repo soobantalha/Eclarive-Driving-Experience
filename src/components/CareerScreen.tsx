@@ -198,14 +198,9 @@ export const CareerScreen: React.FC = () => {
                       </div>
                     </div>
 
-                    <div style={{ fontSize: 12, color: '#00E5FF', fontWeight: 600 }}>
-                      {lvl.objective.label}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#AEB7C5', marginTop: 2 }}>
-                      {env.name} • {lvl.trafficDensity.toUpperCase()} Traffic
-                      {lvl.twoWayTraffic ? ' • Two-Way' : ''}
-                      {lvl.hasTunnels ? ' • Tunnels' : ''}
-                      {lvl.hasBridges ? ' • Bridges' : ''}
+                    <div style={{ fontSize: 11.5, color: '#00E5FF', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span>{lvl.objective.label}</span>
+                      <span style={{ color: '#94A3B8', fontWeight: 500 }}>• {env.name}</span>
                     </div>
                   </div>
 

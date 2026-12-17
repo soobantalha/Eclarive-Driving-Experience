@@ -214,11 +214,16 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
     scene.add(pylonGroup);
 
     const pointer = { x: 0, y: 0 };
+    let scrollNorm = 0;
     const onPointerMove = (e: PointerEvent) => {
       pointer.x = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       pointer.y = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
     };
+    const onScroll = () => {
+      scrollNorm = Math.min(1, Math.max(0, window.scrollY / Math.max(1, window.innerHeight)));
+    };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     const onResize = () => {
       if (!el) return;
@@ -236,20 +241,27 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
       last = now;
 
       if (!prefersReduced) {
-        tex.roadMap.offset.y -= dt * 1.65;
+        tex.roadMap.offset.y -= dt * (1.65 + scrollNorm * 1.4);
         tex.wetRoadRoughnessMap.offset.y = tex.roadMap.offset.y;
         pylonGroup.position.z = (pylonGroup.position.z + dt * 24) % 19.5;
         if (rigRef.current) {
           for (const w of rigRef.current.wheels) {
-            w.rotation.x -= dt * 18;
+            w.rotation.x -= dt * (18 + scrollNorm * 12);
           }
         }
         const tSec = now * 0.00035;
-        const targetCamX = 3.25 + Math.sin(tSec) * 0.28 + pointer.x * 0.48;
-        const targetCamY = 1.48 + Math.cos(tSec * 0.8) * 0.08 + pointer.y * -0.18;
+        const targetCamX = 3.25 + Math.sin(tSec) * 0.28 + pointer.x * 0.52 + scrollNorm * 1.65;
+        const targetCamY = 1.48 + Math.cos(tSec * 0.8) * 0.08 + pointer.y * -0.2 + scrollNorm * 0.55;
+        const targetCamZ = 4.65 - scrollNorm * 0.85;
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, dt * 3);
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, dt * 3);
-        camera.lookAt(-0.42, 0.58, -0.35);
+        camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, dt * 3);
+        const targetFov = 38 + scrollNorm * 10;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 3.5);
+          camera.updateProjectionMatrix();
+        }
+        camera.lookAt(-0.42 + scrollNorm * 0.35, 0.58, -0.35);
       }
 
       renderer.render(scene, camera);
@@ -259,6 +271,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       skyGeo.dispose();
       skyMat.dispose();

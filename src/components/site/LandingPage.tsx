@@ -163,7 +163,21 @@ export const LandingPage: React.FC = () => {
             position: 'absolute',
             inset: 0,
             background:
-              'linear-gradient(90deg, rgba(6,8,14,0.92) 0%, rgba(6,8,14,0.68) 40%, rgba(6,8,14,0.12) 65%, rgba(6,8,14,0.65) 100%), linear-gradient(180deg, rgba(6,8,14,0.52) 0%, rgba(6,8,14,0.12) 45%, transparent 74%, rgba(8,10,15,0.98) 100%)',
+              'radial-gradient(ellipse 62% 52% at 18% 42%, rgba(212,188,145,0.13) 0%, transparent 60%), radial-gradient(ellipse 46% 38% at 78% 22%, rgba(140,228,236,0.08) 0%, transparent 65%), linear-gradient(90deg, rgba(5,7,12,0.95) 0%, rgba(6,8,14,0.72) 38%, rgba(6,8,14,0.12) 66%, rgba(6,8,14,0.68) 100%), linear-gradient(180deg, rgba(5,7,12,0.62) 0%, rgba(6,8,14,0.12) 45%, transparent 72%, rgba(8,10,15,1) 100%)',
+            pointerEvents: 'none',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 1,
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(212,188,145,0.48) 28%, rgba(140,228,236,0.52) 50%, rgba(212,188,145,0.48) 72%, transparent 100%)',
+            zIndex: 6,
             pointerEvents: 'none',
           }}
         />
@@ -187,37 +201,60 @@ export const LandingPage: React.FC = () => {
             transition: 'opacity 0.08s linear',
           }}
         >
-          <div style={{ maxWidth: 560, flex: '1 1 310px' }}>
-            <div
-              className="font-display"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 7,
-                padding: '4px 12px',
-                borderRadius: 999,
-                background: 'rgba(12, 16, 26, 0.7)',
-                border: '1px solid rgba(212, 188, 145, 0.36)',
-                backdropFilter: 'blur(14px)',
-                fontSize: 10,
-                fontWeight: 700,
-                letterSpacing: '0.2em',
-                color: '#D4BC91',
-                marginBottom: 14,
-              }}
-            >
-              <Crown size={11} color="#D4BC91" />
-              SOOBAN TALHA TECHNOLOGIES PRESENTS
+          <div style={{ maxWidth: 580, flex: '1 1 320px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 18 }}>
+              <img
+                src="/eclarive-logo.png"
+                alt="ÉCLARIVE Official Crest"
+                className="ec-float-slow"
+                style={{
+                  height: 'clamp(52px, 6.2vw, 76px)',
+                  width: 'auto',
+                  objectFit: 'contain',
+                  filter: 'drop-shadow(0 8px 26px rgba(212, 188, 145, 0.34)) drop-shadow(0 0 14px rgba(140, 228, 236, 0.22))',
+                  pointerEvents: 'none',
+                  userSelect: 'none',
+                }}
+              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div
+                  className="font-display"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 9.5,
+                    fontWeight: 700,
+                    letterSpacing: '0.24em',
+                    color: '#D4BC91',
+                  }}
+                >
+                  <Crown size={11} color="#D4BC91" />
+                  SOOBAN TALHA TECHNOLOGIES
+                </div>
+                <span
+                  className="font-display"
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 600,
+                    letterSpacing: '0.28em',
+                    color: '#8CE4EC',
+                  }}
+                >
+                  PRESENTS • VERSION 1.0
+                </span>
+              </div>
             </div>
 
             <h1
               className="font-editorial ec-champagne-text"
               style={{
-                fontSize: 'clamp(42px, 6.2vw, 82px)',
+                fontSize: 'clamp(44px, 6.6vw, 88px)',
                 fontWeight: 600,
-                lineHeight: 0.94,
-                letterSpacing: '0.01em',
-                margin: '0 0 14px',
+                lineHeight: 0.92,
+                letterSpacing: '0.015em',
+                margin: '0 0 16px',
+                filter: 'drop-shadow(0 12px 32px rgba(0, 0, 0, 0.65))',
               }}
             >
               BEYOND
@@ -227,15 +264,44 @@ export const LandingPage: React.FC = () => {
 
             <p
               style={{
-                fontSize: 'clamp(14px, 1.45vw, 16.5px)',
-                lineHeight: 1.55,
+                fontSize: 'clamp(14.5px, 1.45vw, 17px)',
+                lineHeight: 1.58,
                 color: '#CBD5E1',
-                margin: '0 0 26px',
-                maxWidth: 430,
+                margin: '0 0 24px',
+                maxWidth: 440,
               }}
             >
               Discover the machine. Master the road. Define your journey.
             </p>
+
+            {/* Luxury Telemetry Micro-Bar */}
+            <div
+              className="font-display"
+              style={{
+                display: 'inline-flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '8px 16px',
+                padding: '7px 14px',
+                marginBottom: 24,
+                borderRadius: 999,
+                background: 'rgba(10, 14, 22, 0.62)',
+                border: '1px solid rgba(212, 188, 145, 0.22)',
+                backdropFilter: 'blur(16px)',
+                fontSize: 9.5,
+                fontWeight: 700,
+                letterSpacing: '0.18em',
+                color: '#AEB7C5',
+              }}
+            >
+              <span><strong style={{ color: '#F4F3EF' }}>{VEHICLES.length}</strong> MACHINES</span>
+              <span style={{ color: 'rgba(212,188,145,0.4)' }}>•</span>
+              <span><strong style={{ color: '#F4F3EF' }}>10</strong> WORLDS</span>
+              <span style={{ color: 'rgba(212,188,145,0.4)' }}>•</span>
+              <span><strong style={{ color: '#F4F3EF' }}>{CAREER_LEVELS.length}</strong> STAGES</span>
+              <span style={{ color: 'rgba(212,188,145,0.4)' }}>•</span>
+              <span style={{ color: '#8CE4EC' }}>REAL-TIME 3D</span>
+            </div>
 
             {/* Uncluttered 2 Primary Hero CTAs */}
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -369,13 +435,27 @@ export const LandingPage: React.FC = () => {
             gap: 24,
           }}
         >
-          <div>
-            <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.24em', color: '#D4BC91', marginBottom: 6 }}>
-              THE ÉCLARIVE MANIFESTO
+          <div style={{ display: 'flex', alignItems: 'center', gap: 22, flexWrap: 'wrap' }}>
+            <img
+              src="/eclarive-logo.png"
+              alt=""
+              aria-hidden="true"
+              style={{
+                height: 52,
+                width: 'auto',
+                objectFit: 'contain',
+                opacity: 0.92,
+                filter: 'drop-shadow(0 4px 20px rgba(212, 188, 145, 0.25))',
+              }}
+            />
+            <div>
+              <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.24em', color: '#D4BC91', marginBottom: 6 }}>
+                THE ÉCLARIVE MANIFESTO
+              </div>
+              <h2 className="font-editorial ec-champagne-text" style={{ fontSize: 'clamp(28px, 3.6vw, 44px)', margin: 0, lineHeight: 1.04 }}>
+                A DRIVING EXPERIENCE WITHOUT LIMITS.
+              </h2>
             </div>
-            <h2 className="font-editorial ec-champagne-text" style={{ fontSize: 'clamp(28px, 3.6vw, 44px)', margin: 0, lineHeight: 1.04 }}>
-              A DRIVING EXPERIENCE WITHOUT LIMITS.
-            </h2>
           </div>
           <p style={{ maxWidth: 440, margin: 0, fontSize: 14, lineHeight: 1.6, color: '#94A3B8' }}>
             {VEHICLES.length} iconic cars &amp; motorcycles, 10 dynamic horizons, and {CAREER_LEVELS.length} progressive stages engineered for instant browser performance.

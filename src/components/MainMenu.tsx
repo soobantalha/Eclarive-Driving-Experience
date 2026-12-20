@@ -290,8 +290,18 @@ export const MainMenu: React.FC = () => {
         {/* Center Crest (desktop only) */}
         <div
           className="aaa-frame ec-hide-narrow ec-landscape-hide"
-          style={{ padding: '6px 16px', display: 'flex', alignItems: 'center', gap: 8 }}
+          style={{ padding: '5px 16px', display: 'flex', alignItems: 'center', gap: 10 }}
         >
+          <img
+            src="/eclarive-logo.png"
+            alt="ÉCLARIVE Crest"
+            style={{
+              height: 22,
+              width: 'auto',
+              objectFit: 'contain',
+              filter: 'drop-shadow(0 2px 10px rgba(212, 188, 145, 0.3))',
+            }}
+          />
           <span className="font-display ec-champagne-text" style={{ fontSize: 14, fontWeight: 800, letterSpacing: '0.2em' }}>
             ÉCLARIVE
           </span>

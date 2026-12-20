@@ -5,3 +5,5 @@ dist
 !.env.example
 .vercel
 *.tsbuildinfo
+
+*.mp4

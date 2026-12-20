@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 
 interface EclariveLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -13,8 +13,7 @@ export const EclariveLogo: React.FC<EclariveLogoProps> = ({
   showTagline = false,
   taglineText = 'BEYOND EVERY HORIZON.',
 }) => {
-  const uid = useId().replace(/:/g, '');
-  const iconSize = size === 'sm' ? 28 : size === 'md' ? 36 : size === 'lg' ? 50 : 66;
+  const iconHeight = size === 'sm' ? 28 : size === 'md' ? 38 : size === 'lg' ? 54 : 76;
   const fontSize =
     size === 'sm'
       ? 17
@@ -26,51 +25,19 @@ export const EclariveLogo: React.FC<EclariveLogoProps> = ({
 
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: size === 'sm' ? 10 : 14 }}>
-      <svg
-        width={iconSize}
-        height={iconSize}
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
-        style={{ flexShrink: 0 }}
-      >
-        <defs>
-          <linearGradient id={`ec-bg-${uid}`} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#1B202B" />
-            <stop offset="100%" stopColor="#080A0F" />
-          </linearGradient>
-          <linearGradient id={`ec-arc-${uid}`} x1="10" y1="48" x2="54" y2="14" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#6387FF" />
-            <stop offset="52%" stopColor="#8CE4EC" />
-            <stop offset="100%" stopColor="#D4BC91" />
-          </linearGradient>
-        </defs>
-        <rect width="64" height="64" rx="15" fill={`url(#ec-bg-${uid})`} />
-        <rect
-          x="1.2"
-          y="1.2"
-          width="61.6"
-          height="61.6"
-          rx="13.8"
-          stroke={`url(#ec-arc-${uid})`}
-          strokeOpacity="0.45"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M12 42C21 27 43 27 52 42"
-          stroke={`url(#ec-arc-${uid})`}
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M19 47C26 37 38 37 45 47"
-          stroke="#D4BC91"
-          strokeOpacity="0.7"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
-        <path d="M32 13L40.5 27L32 23.2L23.5 27L32 13Z" fill={`url(#ec-arc-${uid})`} />
-      </svg>
+      <img
+        src="/eclarive-logo.png"
+        alt="ÉCLARIVE Crest"
+        style={{
+          height: iconHeight,
+          width: 'auto',
+          flexShrink: 0,
+          objectFit: 'contain',
+          filter: 'drop-shadow(0 4px 16px rgba(212, 188, 145, 0.28)) drop-shadow(0 0 8px rgba(140, 228, 236, 0.16))',
+          userSelect: 'none',
+          pointerEvents: 'none',
+        }}
+      />
 
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

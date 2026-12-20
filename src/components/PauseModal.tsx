@@ -44,6 +44,19 @@ export const PauseModal: React.FC = () => {
         className="aaa-frame ec-modal-scroll"
         style={{ width: '100%', maxWidth: 440, maxHeight: '94vh', overflowY: 'auto', padding: 'clamp(14px, 2.6vw, 24px)', textAlign: 'center', borderColor: 'rgba(212, 188, 145, 0.48)' }}
       >
+        <img
+          src="/eclarive-logo.png"
+          alt="ÉCLARIVE Crest"
+          className="ec-landscape-hide"
+          style={{
+            height: 44,
+            width: 'auto',
+            objectFit: 'contain',
+            margin: '0 auto 6px',
+            display: 'block',
+            filter: 'drop-shadow(0 4px 16px rgba(212, 188, 145, 0.32))',
+          }}
+        />
         <div className="font-display ec-landscape-hide" style={{ fontSize: 10, letterSpacing: '0.26em', color: '#D4BC91' }}>
           {t.brand.name} • {t.brand.version}
         </div>

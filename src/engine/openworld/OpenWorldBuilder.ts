@@ -453,23 +453,7 @@ export class OpenWorldBuilder {
     rand: () => number
   ) {
     if (region === 'lumiere_city') {
-      const w = 12 + rand() * 14;
-      const d = 12 + rand() * 14;
-      const h = 22 + rand() * 58;
-      const isGlass = rand() > 0.45;
-      const bldg = new THREE.Mesh(this.boxGeo, isGlass ? this.glassTowerMat : this.buildingMat);
-      bldg.scale.set(w, h, d);
-      bldg.position.set(x, y + h * 0.5, z);
-      bldg.castShadow = true;
-      group.add(bldg);
-
-      // Rooftop crown or podium detail for skyline variety
-      if (h > 48) {
-        const spire = new THREE.Mesh(this.cylGeo, this.steelMat);
-        spire.scale.set(0.35, 10, 0.35);
-        spire.position.set(x, y + h + 5, z);
-        group.add(spire);
-      }
+      this.addCityBuilding(group, x, y, z, rand);
     } else if (region === 'silverstone_suburbs') {
       if (rand() > 0.32) {
         // Detached house with pitched roof
@@ -556,6 +540,109 @@ export class OpenWorldBuilder {
         boom.position.set(x + 7, y + 25, z);
         group.add(mast, boom);
       }
+    }
+  }
+
+  /**
+   * ÉCLARIVE 1.1 — Multi-part metropolitan architecture.
+   * Replaces single scaled boxes with four seeded archetypes:
+   *   0: Glass curtain-wall skyscraper (podium, tower, facade fins, crown, spire)
+   *   1: Concrete office block (setback tiers, floor ledges, illuminated lobby)
+   *   2: Grand hotel (podium awning, slim tower, roof sign, rooftop plant)
+   *   3: Residential tower (stepped balconies, warm window strips)
+   */
+  private addCityBuilding(
+    group: THREE.Group,
+    x: number,
+    y: number,
+    z: number,
+    rand: () => number
+  ) {
+    const w = 12 + rand() * 12;
+    const d = 12 + rand() * 12;
+    const archetype = Math.floor(rand() * 4);
+    const rot = rand() > 0.5 ? 0 : Math.PI / 2;
+
+    const placeBox = (
+      sx: number,
+      sy: number,
+      sz: number,
+      ox: number,
+      oy: number,
+      oz: number,
+      mat: THREE.Material,
+      shadow = false
+    ) => {
+      const m = new THREE.Mesh(this.boxGeo, mat);
+      m.scale.set(sx, sy, sz);
+      m.position.set(x + ox, y + oy, z + oz);
+      m.rotation.y = rot;
+      if (shadow) m.castShadow = true;
+      group.add(m);
+      return m;
+    };
+
+    // Shared podium / street plinth
+    const podiumH = 4 + rand() * 5;
+    placeBox(w + 3.4, podiumH, d + 3.4, 0, podiumH * 0.5, 0, this.concreteMat, true);
+    // Ground-floor illuminated retail strip
+    placeBox(w + 3.5, 0.32, d + 1.2, 0, podiumH * 0.68, 0, this.lampBulbMat);
+
+    if (archetype === 0) {
+      // Glass curtain-wall skyscraper
+      const h = 38 + rand() * 56;
+      placeBox(w, h, d, 0, podiumH + h * 0.5, 0, this.glassTowerMat, true);
+      // Vertical facade fins break up the glass volume
+      const fins = 4;
+      for (let f = 0; f < fins; f++) {
+        const t = (f / (fins - 1) - 0.5) * (w - 1.4);
+        placeBox(0.5, h * 0.96, d + 0.5, t, podiumH + h * 0.5, 0, this.steelMat);
+      }
+      // Stepped crown
+      placeBox(w * 0.72, 5.5, d * 0.72, 0, podiumH + h + 2.75, 0, this.steelMat);
+      const spire = new THREE.Mesh(this.cylGeo, this.steelMat);
+      spire.scale.set(0.34, 14 + rand() * 8, 0.34);
+      spire.position.set(x, y + podiumH + h + 11, z);
+      group.add(spire);
+      // Aircraft warning beacon
+      const tip = new THREE.Mesh(this.boxGeo, this.lampBulbMat);
+      tip.scale.set(0.5, 0.5, 0.5);
+      tip.position.set(x, y + podiumH + h + 20, z);
+      group.add(tip);
+    } else if (archetype === 1) {
+      // Concrete office block with setback tiers and floor ledges
+      const h1 = 22 + rand() * 18;
+      const h2 = 12 + rand() * 22;
+      placeBox(w, h1, d, 0, podiumH + h1 * 0.5, 0, this.buildingMat, true);
+      placeBox(w * 0.78, h2, d * 0.78, 0, podiumH + h1 + h2 * 0.5, 0, this.buildingMat, true);
+      for (let l = 1; l <= 4; l++) {
+        placeBox(w + 0.7, 0.34, d + 0.7, 0, podiumH + (h1 / 5) * l, 0, this.concreteMat);
+      }
+      // Rooftop mechanical plant
+      placeBox(w * 0.42, 3.2, d * 0.42, 0, podiumH + h1 + h2 + 1.6, 0, this.steelMat, true);
+    } else if (archetype === 2) {
+      // Grand hotel: broad podium, slim tower, illuminated rooftop sign
+      const podiumExtra = 5 + rand() * 4;
+      placeBox(w + 5, podiumExtra, d + 5, 0, podiumH + podiumExtra * 0.5, 0, this.houseWallMat, true);
+      const h = 24 + rand() * 30;
+      placeBox(w * 0.62, h, d * 0.62, 0, podiumH + podiumExtra + h * 0.5, 0, this.glassTowerMat, true);
+      // Canopy over the entrance
+      placeBox(w * 0.5, 0.4, 4.2, 0, podiumH + podiumExtra + 3.2, (d + 5) * 0.5 + 1.8, this.steelMat);
+      // Rooftop sign frame
+      const sign = placeBox(w * 0.5, 2.6, 0.7, 0, podiumH + podiumExtra + h + 2.4, 0, this.lampBulbMat);
+      sign.castShadow = false;
+      placeBox(w * 0.62, 0.5, d * 0.62, 0, podiumH + podiumExtra + h + 0.3, 0, this.steelMat);
+    } else {
+      // Residential tower with stepped balcony slabs and warm window strips
+      const h = 26 + rand() * 34;
+      placeBox(w * 0.86, h, d * 0.86, 0, podiumH + h * 0.5, 0, this.houseWallMat, true);
+      placeBox(w, 0.5, d, 0, podiumH + h + 0.2, 0, this.concreteMat);
+      for (let b = 0; b < 3; b++) {
+        const by = podiumH + h * (0.3 + b * 0.22);
+        placeBox(w + 1.6, 0.28, d + 1.6, 0, by, 0, this.concreteMat);
+        placeBox(w * 0.88, 0.55, d * 0.88, 0, by + 0.5, 0, this.lampBulbMat);
+      }
+      placeBox(w * 0.34, 2.2, d * 0.34, 0, podiumH + h + 1.3, 0, this.steelMat);
     }
   }
 

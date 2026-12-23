@@ -31,7 +31,7 @@ export const ContactPage: React.FC = () => {
 
     const body = `Name: ${trimName}\nEmail: ${trimEmail}\n\n${trimMsg}`;
     const mailtoUrl = `mailto:soobantalhatechnologies@gmail.com?subject=${encodeURIComponent(
-      `[ÉCLARIVE v1.0] ${trimSub}`
+      `[ÉCLARIVE v1.1] ${trimSub}`
     )}&body=${encodeURIComponent(body)}`;
 
     window.location.href = mailtoUrl;

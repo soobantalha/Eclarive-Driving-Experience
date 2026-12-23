@@ -66,7 +66,7 @@ export const EclariveLogo: React.FC<EclariveLogoProps> = ({
                 color: '#D4BC91',
               }}
             >
-              V1.0
+              V1.1
             </span>
           )}
         </div>

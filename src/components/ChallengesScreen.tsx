@@ -53,7 +53,7 @@ export const ChallengesScreen: React.FC = () => {
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.24em', color: '#D4BC91' }}>
+          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.24em', color: '#F5B53F' }}>
             MILESTONES &amp; DAILY EVENTS
           </div>
           <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 2.8vw, 26px)', letterSpacing: '0.06em' }}>
@@ -71,7 +71,7 @@ export const ChallengesScreen: React.FC = () => {
             gap: 8,
           }}
         >
-          <Trophy size={14} color="#D4BC91" />
+          <Trophy size={14} color="#F5B53F" />
           <span className="font-display tabular-nums" style={{ fontSize: 12.5, fontWeight: 700, color: '#F4F3EF' }}>
             {unlockedCount} / {ACHIEVEMENTS.length} UNLOCKED
           </span>
@@ -107,10 +107,10 @@ export const ChallengesScreen: React.FC = () => {
               flexShrink: 0,
             }}
           >
-            <Flame size={22} color="#D4BC91" />
+            <Flame size={22} color="#F5B53F" />
           </div>
           <div>
-            <div className="font-display" style={{ fontSize: 10.5, letterSpacing: '0.2em', color: '#D4BC91', marginBottom: 4 }}>
+            <div className="font-display" style={{ fontSize: 10.5, letterSpacing: '0.2em', color: '#F5B53F', marginBottom: 4 }}>
               DAILY HIGHWAY CHALLENGE • {todayKey}
             </div>
             <h3 className="font-display" style={{ margin: '0 0 4px', fontSize: 'clamp(17px, 2.2vw, 21px)', color: '#F4F3EF' }}>
@@ -194,7 +194,7 @@ export const ChallengesScreen: React.FC = () => {
                   flexShrink: 0,
                 }}
               >
-                {unlocked ? <Trophy size={18} color="#D4BC91" /> : <Award size={18} color="#64748B" />}
+                {unlocked ? <Trophy size={18} color="#F5B53F" /> : <Award size={18} color="#64748B" />}
               </div>
 
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -224,7 +224,7 @@ export const ChallengesScreen: React.FC = () => {
                     style={{
                       width: unlocked ? '100%' : '14%',
                       height: '100%',
-                      background: unlocked ? 'linear-gradient(90deg, #D4BC91, #2DD4A8)' : 'rgba(140,228,236,0.35)',
+                      background: unlocked ? 'linear-gradient(90deg, #F5B53F, #2DD4A8)' : 'rgba(140,228,236,0.35)',
                     }}
                   />
                 </div>

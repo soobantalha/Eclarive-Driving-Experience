@@ -23,6 +23,8 @@ import {
 
 const SAVE_KEY = 'eclarive_save_v1';
 const LEGACY_SAVE_KEY = 'velocity_x_save_v1';
+/** V1.1 schema marker. The storage key stays the same so V1.0 saves are never lost. */
+export const SAVE_SCHEMA_VERSION = '1.1.0';
 
 const VALID_ROUTES: SiteRoute[] = [
   '/',
@@ -95,11 +97,12 @@ const DEFAULT_SETTINGS: GameSettings = {
 const DEFAULT_PROFILE: PlayerProfile = {
   driverName: '',
   analyticsConsent: 'pending',
-  analyticsConsentVersion: '1.0',
+  analyticsConsentVersion: '1.1',
   analyticsConsentTimestamp: null,
 };
 
 const DEFAULT_SAVE: SaveData = {
+  saveVersion: SAVE_SCHEMA_VERSION,
   credits: 2200,
   xp: 0,
   playerLevel: 1,
@@ -209,6 +212,7 @@ function loadSaveData(): SaveData {
     return {
       ...DEFAULT_SAVE,
       ...parsed,
+      saveVersion: SAVE_SCHEMA_VERSION,
       selectedCarId: selectedId,
       unlockedCars: mergedUnlocked,
       xp,
@@ -234,6 +238,7 @@ function loadSaveData(): SaveData {
       profile: {
         ...DEFAULT_PROFILE,
         ...(parsed.profile ?? {}),
+        analyticsConsentVersion: '1.1',
       },
       recentRuns: parsed.recentRuns ?? [],
       carColors: { ...DEFAULT_SAVE.carColors, ...(parsed.carColors ?? {}) },
@@ -246,7 +251,7 @@ function loadSaveData(): SaveData {
 
 function persistSaveData(data: SaveData) {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, saveVersion: SAVE_SCHEMA_VERSION }));
   } catch {
     // Ignore storage quota errors gracefully
   }
@@ -526,7 +531,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       profile: {
         driverName: clean,
         analyticsConsent: consent,
-        analyticsConsentVersion: '1.0',
+        analyticsConsentVersion: '1.1',
         analyticsConsentTimestamp: new Date().toISOString(),
       },
     };
@@ -553,7 +558,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       profile: {
         ...save.profile,
         analyticsConsent: consent,
-        analyticsConsentVersion: '1.0',
+        analyticsConsentVersion: '1.1',
         analyticsConsentTimestamp: new Date().toISOString(),
       },
     };

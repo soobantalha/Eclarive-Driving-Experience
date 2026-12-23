@@ -42,7 +42,7 @@ class EclariveAnalyticsClient {
     const bikeKm = (save.motorcycleDistanceMeters / 1000).toFixed(2);
     return {
       displayName: sanitizeDisplayName(save.profile.driverName) || 'Driver',
-      consentVersion: save.profile.analyticsConsentVersion || '1.0',
+      consentVersion: save.profile.analyticsConsentVersion || '1.1',
       mode: state.selectedMode,
       vehicle: save.selectedCarId,
       favouriteVehicle: favVehicle,

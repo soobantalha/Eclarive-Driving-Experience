@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -28,19 +28,6 @@ const MEDAL_STARS: Record<MedalTier, number> = {
 export const CareerScreen: React.FC = () => {
   const { save, setScreen, startCareerLevel } = useGameStore();
   const [selectedChapter, setSelectedChapter] = useState(1);
-  const [isNarrow, setIsNarrow] = useState(
-    typeof window !== 'undefined' ? window.innerWidth < 760 : false
-  );
-
-  useEffect(() => {
-    const sync = () => setIsNarrow(window.innerWidth < 760);
-    window.addEventListener('resize', sync);
-    window.addEventListener('orientationchange', sync);
-    return () => {
-      window.removeEventListener('resize', sync);
-      window.removeEventListener('orientationchange', sync);
-    };
-  }, []);
 
   const click = (fn: () => void, pitch = 660) => {
     audioManager.playUiClick(pitch);
@@ -49,71 +36,32 @@ export const CareerScreen: React.FC = () => {
 
   const chapterLevels = CAREER_LEVELS.filter((l) => l.chapter === selectedChapter);
   const chapterMeta = CAREER_CHAPTERS.find((c) => c.chapter === selectedChapter) ?? CAREER_CHAPTERS[0];
+  const clearedInChapter = chapterLevels.filter((l) => save.completedLevels.includes(l.id)).length;
 
   return (
-    <div
-      className="safe-pad ec-landscape-compact-pad"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 30,
-        background:
-          'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(212,188,145,0.12), transparent 55%), rgba(7, 10, 18, 0.78)',
-        backdropFilter: 'blur(18px)',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: 'clamp(10px, 2.5vw, 26px)',
-        gap: 12,
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-        <button
-          className="aaa-btn-slate"
-          onClick={() => click(() => setScreen('menu'))}
-          style={{ padding: '8px 16px', fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <ArrowLeft size={15} />
-          MENU
+    <div className="e11-screen e11-screen--dim" style={{ zIndex: 30 }}>
+      <div className="e11-topbar">
+        <button className="e11-btn e11-btn--ghost" onClick={() => click(() => setScreen('menu'))}>
+          <ArrowLeft size={15} /> MENU
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display ec-landscape-hide" style={{ fontSize: 10, letterSpacing: '0.22em', color: '#D4BC91' }}>
-            CAREER — {CAREER_CHAPTERS.length} CHAPTERS &amp; {CAREER_LEVELS.length} STAGES
+          <div className="e11-kicker">
+            CAREER · {CAREER_CHAPTERS.length} CHAPTERS · {CAREER_LEVELS.length} STAGES
           </div>
-          <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(16px, 2.8vw, 24px)' }}>
-            HIGHWAY CAMPAIGN ({save.completedLevels.length}/{CAREER_LEVELS.length})
+          <h2 className="e11-title" style={{ fontSize: 'clamp(24px, 3.4vw, 36px)' }}>
+            HIGHWAY CAMPAIGN
           </h2>
         </div>
 
-        <div className="aaa-frame" style={{ padding: '6px 12px', fontSize: 11.5 }}>
-          Driver Lv.<strong className="font-display" style={{ color: '#D4BC91' }}> {save.playerLevel}</strong> • {save.xp} XP
+        <div className="e11-chip e11-chip--amber">
+          DRIVER LV.{save.playerLevel} • {save.xp.toLocaleString()} XP • {save.completedLevels.length}/{CAREER_LEVELS.length} CLEARED
         </div>
       </div>
 
-      {/* Reference Two-Column Split: Left Chapters Rail + Right Chapter Stages */}
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'grid',
-          gridTemplateColumns: isNarrow ? '1fr' : '250px minmax(0, 1fr)',
-          gridTemplateRows: isNarrow ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)',
-          gap: 12,
-        }}
-      >
-        {/* Left Chapter Selector Rail */}
-        <div
-          className="custom-scroll"
-          style={{
-            display: 'flex',
-            flexDirection: isNarrow ? 'row' : 'column',
-            gap: 8,
-            overflowX: isNarrow ? 'auto' : 'hidden',
-            overflowY: isNarrow ? 'hidden' : 'auto',
-            paddingBottom: isNarrow ? 4 : 0,
-          }}
-        >
+      <div className="e11-career-split">
+        {/* Chapter rail */}
+        <div className="e11-chapter-rail custom-scroll">
           {CAREER_CHAPTERS.map((ch) => {
             const active = ch.chapter === selectedChapter;
             const doneCount = CAREER_LEVELS.filter(
@@ -122,44 +70,43 @@ export const CareerScreen: React.FC = () => {
             return (
               <button
                 key={ch.chapter}
+                type="button"
                 onClick={() => click(() => setSelectedChapter(ch.chapter), 700)}
-                className={`aaa-nav-rail-btn ${active ? 'is-active' : ''}`}
-                style={{
-                  padding: isNarrow ? '8px 14px' : '11px 14px',
-                  textAlign: 'left',
-                  whiteSpace: isNarrow ? 'nowrap' : 'normal',
-                  flexShrink: 0,
-                }}
+                className={`e11-chapter ${active ? 'is-active' : ''}`}
               >
-                <div className="font-display" style={{ fontSize: 10, color: active ? '#F6E2BC' : '#8CE4EC', letterSpacing: '0.14em' }}>
-                  CHAPTER {String(ch.chapter).padStart(2, '0')} • {doneCount}/{CAREER_LEVELS.filter((l) => l.chapter === ch.chapter).length}
-                </div>
-                <div className="font-display" style={{ fontSize: 12.5, fontWeight: 700, marginTop: 2 }}>
-                  {ch.title.split('—')[1]?.trim()}
-                </div>
+                <span className="e11-chapter__num">{String(ch.chapter).padStart(2, '0')}</span>
+                <span style={{ minWidth: 0 }}>
+                  <span className="e11-chapter__title">{ch.title.split('—')[1]?.trim() ?? ch.title}</span>
+                  <span className="e11-chapter__meta">{doneCount}/5 CLEARED</span>
+                </span>
               </button>
             );
           })}
         </div>
 
-        {/* Right Selected Chapter Stage List */}
-        <div
-          className="aaa-frame game-carbon-pattern custom-scroll"
-          style={{ padding: 'clamp(12px, 2vw, 20px)', display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, borderBottom: '1px solid rgba(140,228,236,0.16)', paddingBottom: 8 }}>
+        {/* Selected chapter */}
+        <div className="e11-panel" style={{ padding: 'clamp(12px, 2vw, 18px)', display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+              paddingBottom: 8,
+              borderBottom: '1px solid var(--e11-line)',
+            }}
+          >
             <div>
-              <div className="font-display" style={{ fontSize: 13.5, fontWeight: 800, color: '#F59E0B' }}>
+              <div className="e11-display" style={{ fontSize: 19, fontWeight: 800, letterSpacing: '0.05em', color: 'var(--e11-amber)' }}>
                 {chapterMeta.title}
               </div>
-              <div style={{ fontSize: 11.5, color: '#AEB7C5' }}>{chapterMeta.subtitle}</div>
+              <div style={{ fontSize: 11.5, color: 'var(--e11-mute)' }}>{chapterMeta.subtitle}</div>
             </div>
-            <span className="font-display" style={{ fontSize: 11, color: '#00E5FF' }}>
-              {chapterLevels.filter((l) => save.completedLevels.includes(l.id)).length}/5 CLEARED
-            </span>
+            <span className="e11-chip e11-chip--ice">{clearedInChapter}/5 CLEARED</span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <div className="e11-stage-list custom-scroll">
             {chapterLevels.map((lvl) => {
               const unlocked =
                 lvl.unlockAfterLevelId === null || save.completedLevels.includes(lvl.unlockAfterLevelId);
@@ -171,36 +118,27 @@ export const CareerScreen: React.FC = () => {
               return (
                 <div
                   key={lvl.id}
-                  className={completed ? 'aaa-frame' : 'aaa-frame'}
-                  style={{
-                    padding: '12px 15px',
-                    opacity: unlocked ? 1 : 0.56,
-                    borderLeft: `3px solid ${completed ? '#10B981' : unlocked ? '#FF2A6D' : 'rgba(174,183,197,0.22)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 12,
-                  }}
+                  className={`e11-stage ${completed ? 'is-done' : ''} ${unlocked ? '' : 'is-locked'}`}
                 >
-                  <div style={{ flex: 1, minWidth: 210 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                      <span className="font-display" style={{ fontSize: 11, color: '#F59E0B', fontWeight: 800 }}>
-                        STAGE {String(lvl.id).padStart(2, '0')}
+                  <div style={{ flex: 1, minWidth: 200 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span className="e11-stage__num">STAGE {String(lvl.id).padStart(2, '0')}</span>
+                      <span className="e11-stage__title">{lvl.title}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        {lvl.vehicleRestriction === 'motorcycle' && <Bike size={13} color="var(--e11-red)" />}
+                        {lvl.vehicleRestriction === 'car' && <Car size={13} color="var(--e11-ice)" />}
+                        {lvl.weather === 'rain' && <CloudRain size={13} color="var(--e11-ice)" />}
+                        {lvl.timeOfDay === 'night' ? (
+                          <Moon size={13} color="var(--e11-violet)" />
+                        ) : (
+                          <Sun size={13} color="var(--e11-amber)" />
+                        )}
+                        {completed && <CheckCircle2 size={14} color="var(--e11-green)" />}
                       </span>
-                      <strong className="font-display" style={{ fontSize: 15 }}>{lvl.title}</strong>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                        {lvl.vehicleRestriction === 'motorcycle' && <Bike size={13} color="#FF2A6D" />}
-                        {lvl.vehicleRestriction === 'car' && <Car size={13} color="#00E5FF" />}
-                        {lvl.weather === 'rain' && <CloudRain size={13} color="#8CE4EC" />}
-                        {lvl.timeOfDay === 'night' ? <Moon size={13} color="#9271E8" /> : <Sun size={13} color="#F59E0B" />}
-                        {completed && <CheckCircle2 size={14} color="#10B981" />}
-                      </div>
                     </div>
 
-                    <div style={{ fontSize: 11.5, color: '#00E5FF', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span>{lvl.objective.label}</span>
-                      <span style={{ color: '#94A3B8', fontWeight: 500 }}>• {env.name}</span>
+                    <div className="e11-stage__obj">
+                      {lvl.objective.label} <span>• {env.name}</span>
                     </div>
                   </div>
 
@@ -211,31 +149,23 @@ export const CareerScreen: React.FC = () => {
                           <Star
                             key={s}
                             size={13}
-                            color={s <= stars ? '#F59E0B' : 'rgba(174,183,197,0.25)'}
-                            fill={s <= stars ? '#F59E0B' : 'none'}
+                            color={s <= stars ? 'var(--e11-amber)' : 'rgba(154,165,177,0.25)'}
+                            fill={s <= stars ? 'var(--e11-amber)' : 'none'}
                           />
                         ))}
                       </div>
-                      <span className="font-display" style={{ fontSize: 10.5, color: '#D4BC91', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                        <Award size={12} color="#F59E0B" />
-                        +{lvl.rewards.credits} VC
+                      <span className="e11-display" style={{ fontSize: 11, color: 'var(--e11-amber)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <Award size={12} /> +{lvl.rewards.credits} VC
                       </span>
                     </div>
 
                     <button
-                      className={unlocked ? 'aaa-btn-gold' : 'aaa-btn-slate'}
+                      className={`e11-btn e11-btn--sm ${unlocked ? 'e11-btn--primary' : ''}`}
                       disabled={!unlocked}
                       onClick={() => click(() => startCareerLevel(lvl.id), 760)}
-                      style={{
-                        padding: '8px 16px',
-                        fontSize: 11,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                      }}
                     >
-                      {unlocked ? <Play size={12} fill="#080A0F" /> : <Lock size={12} />}
-                      {unlocked ? 'RACE »' : `NEED LV.${lvl.unlockAfterLevelId}`}
+                      {unlocked ? <Play size={12} fill="#0a0c0f" /> : <Lock size={12} />}
+                      {unlocked ? 'RACE' : `NEED LV.${lvl.unlockAfterLevelId}`}
                     </button>
                   </div>
                 </div>

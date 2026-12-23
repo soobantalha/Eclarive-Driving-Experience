@@ -52,7 +52,7 @@ export const HowToPlayScreen: React.FC = () => {
         }}
       >
         <div className="aaa-frame" style={{ padding: 18 }}>
-          <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#00e5ff', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#6fe3ee', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Gamepad2 size={18} />
             DESKTOP CONTROLS
           </h3>
@@ -67,7 +67,7 @@ export const HowToPlayScreen: React.FC = () => {
               ['ESC or P', 'Pause Game'],
             ].map(([k, v]) => (
               <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 10px', borderRadius: 8, background: 'rgba(255,255,255,0.04)' }}>
-                <kbd className="font-display" style={{ color: '#D4BC91', fontSize: 12 }}>{k}</kbd>
+                <kbd className="font-display" style={{ color: '#F5B53F', fontSize: 12 }}>{k}</kbd>
                 <span style={{ color: '#AEB7C5' }}>{v}</span>
               </div>
             ))}
@@ -85,7 +85,7 @@ export const HowToPlayScreen: React.FC = () => {
         </div>
 
         <div className="aaa-frame" style={{ padding: 18 }}>
-          <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#D4BC91', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <h3 className="font-display" style={{ margin: '0 0 12px', fontSize: 15, color: '#F5B53F', display: 'flex', alignItems: 'center', gap: 8 }}>
             <Zap size={18} />
             OVERTAKES & CAREER MEDALS
           </h3>

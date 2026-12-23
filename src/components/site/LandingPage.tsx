@@ -47,14 +47,18 @@ import { HeroScene3D } from './HeroScene3D';
 import { SiteFooter } from './SiteFooter';
 import { SiteNavbar } from './SiteNavbar';
 
-const FLEET_TABS: { id: 'hypercar' | 'supercar' | 'sports' | 'luxury' | 'offroad' | 'motorcycles'; label: string }[] = [
-  { id: 'hypercar', label: 'HYPERCARS (12)' },
-  { id: 'supercar', label: 'SUPERCARS (12)' },
-  { id: 'sports', label: 'SPORTS (10)' },
-  { id: 'luxury', label: 'LUXURY (9)' },
-  { id: 'offroad', label: 'OFF-ROAD (9)' },
-  { id: 'motorcycles', label: 'BIKES (12)' },
-];
+const FLEET_TABS: { id: 'hypercar' | 'supercar' | 'sports' | 'luxury' | 'offroad' | 'motorcycles'; label: string }[] =
+  ([
+    ['hypercar', 'HYPERCARS'],
+    ['supercar', 'SUPERCARS'],
+    ['sports', 'SPORTS'],
+    ['luxury', 'LUXURY'],
+    ['offroad', 'OFF-ROAD'],
+    ['motorcycles', 'BIKES'],
+  ] as const).map(([id, label]) => ({
+    id,
+    label: `${label} (${id === 'motorcycles' ? MOTORCYCLES.length : VEHICLES.filter((v) => v.category === id).length})`,
+  }));
 
 const FEATURE_WORLDS: { id: EnvironmentId; label: string; grad: string; accent: string }[] = [
   { id: 'mountain', label: 'MOUNTAINS', grad: 'linear-gradient(150deg, #1E3A5F 0%, #0D1628 65%, #070A12 100%)', accent: '#8CE4EC' },
@@ -241,7 +245,7 @@ export const LandingPage: React.FC = () => {
                     color: '#8CE4EC',
                   }}
                 >
-                  PRESENTS • VERSION 1.0
+                  PRESENTS • VERSION 1.1.0
                 </span>
               </div>
             </div>

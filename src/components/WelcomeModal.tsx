@@ -23,53 +23,34 @@ export const WelcomeModal: React.FC = () => {
     }
     audioManager.playUiClick(760);
     audioManager.startMusic();
-    // Directly enter the game without any secondary screen or checkbox
     setDriverEntry(cleaned, 'accepted');
     analyticsClient.onConsentGranted();
     analyticsClient.trackEvent('visitor_started_game');
   };
 
   return (
-    <div
-      className="safe-pad"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 70,
-        background:
-          'radial-gradient(circle at 28% 22%, rgba(255,42,109,0.16), transparent 55%), radial-gradient(circle at 75% 78%, rgba(0,229,255,0.14), transparent 55%), rgba(6,9,17,0.92)',
-        backdropFilter: 'blur(20px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-      }}
-    >
-      <div
-        className="aaa-frame-crimson game-carbon-pattern"
-        style={{
-          width: '100%',
-          maxWidth: 460,
-          padding: 'clamp(26px, 4.5vw, 38px)',
-        }}
-      >
-        <div style={{ marginBottom: 20 }}>
+    <div className="e11-screen e11-screen--modal" style={{ zIndex: 70 }} role="dialog" aria-modal="true" aria-label="Driver sign in">
+      <div className="e11-panel e11-panel--accent e11-panel--cut e11-modal e11-modal--sm">
+        <div style={{ marginBottom: 18 }}>
           <EclariveLogo size="md" showVersion />
         </div>
 
-        <h1 className="font-display ec-champagne-text" style={{ fontSize: 'clamp(24px, 4vw, 31px)', margin: '0 0 8px' }}>
-          What should we call you?
+        <div className="e11-kicker" style={{ marginBottom: 6 }}>
+          DRIVER PROFILE
+        </div>
+        <h1 className="e11-title" style={{ fontSize: 'clamp(28px, 4.4vw, 38px)', marginBottom: 8 }}>
+          WHAT SHOULD WE CALL YOU?
         </h1>
 
-        <p style={{ fontSize: 13.5, lineHeight: 1.55, color: '#AEB7C5', margin: '0 0 20px' }}>
-          Enter your driver callsign to launch straight into the cockpit.
+        <p style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--e11-mute)', margin: '0 0 20px' }}>
+          Enter your driver callsign to launch straight into the cockpit. No email, password or account is needed.
         </p>
 
-        <div style={{ marginBottom: 20 }}>
+        <div style={{ marginBottom: 18 }}>
           <label
             htmlFor="driver-name-input"
-            className="font-display"
-            style={{ display: 'block', fontSize: 10.5, letterSpacing: '0.2em', color: '#00E5FF', marginBottom: 8 }}
+            className="e11-display"
+            style={{ display: 'block', fontSize: 11, letterSpacing: '0.2em', color: 'var(--e11-ice)', marginBottom: 8 }}
           >
             DRIVER CALLSIGN
           </label>
@@ -87,43 +68,29 @@ export const WelcomeModal: React.FC = () => {
             }}
             placeholder="Enter driver name..."
             autoFocus
+            className="e11-field-input"
             style={{
-              width: '100%',
               padding: '13px 15px',
-              background: 'rgba(6, 9, 17, 0.94)',
-              border: `1px solid ${error ? '#FF2A6D' : 'rgba(0, 229, 255, 0.42)'}`,
-              color: '#F4F3EF',
-              fontSize: 15.5,
-              outline: 'none',
+              fontSize: 16,
+              borderColor: error ? 'var(--e11-red)' : 'rgba(111, 227, 238, 0.4)',
+              fontFamily: 'var(--e11-display)',
+              letterSpacing: '0.06em',
             }}
           />
           {error && (
-            <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#FF9BB8' }}>
+            <div role="alert" style={{ marginTop: 8, fontSize: 12.5, color: '#ff9aa4' }}>
               {error}
             </div>
           )}
         </div>
 
-        <button
-          type="button"
-          className="aaa-btn-crimson"
-          onClick={handleEnter}
-          style={{
-            width: '100%',
-            padding: '15px 22px',
-            fontSize: 15,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-          }}
-        >
-          <Play size={16} fill="#ffffff" />
-          ENTER THE EXPERIENCE »
+        <button type="button" className="e11-btn e11-btn--primary e11-btn--lg" onClick={handleEnter} style={{ width: '100%' }}>
+          <Play size={17} fill="#0a0c0f" />
+          ENTER THE COCKPIT
         </button>
 
-        <p style={{ fontSize: 11, color: '#64748B', margin: '12px 0 0', textAlign: 'center', lineHeight: 1.45 }}>
-          Callsign &amp; driving activity help improve ÉCLARIVE. Manage telemetry anytime in Settings.
+        <p style={{ fontSize: 11, color: 'var(--e11-dim)', margin: '12px 0 0', textAlign: 'center', lineHeight: 1.45 }}>
+          Privacy-first: callsign only. Optional telemetry can be switched off in Settings at any time.
         </p>
       </div>
     </div>

@@ -176,20 +176,20 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
   const rpmColor =
     rpmRatio > 0.86
-      ? '#FF4D79'
+      ? '#FF6B78'
       : hudTheme === 'sim'
-      ? '#F59E0B'
+      ? '#F5B53F'
       : hudTheme === 'sport'
       ? '#10B981'
-      : '#D4BC91';
+      : '#F5B53F';
   const spdColor =
     hud.nitroActive
-      ? '#F59E0B'
+      ? '#F5B53F'
       : hudTheme === 'sim'
       ? '#F4F3EF'
       : hudTheme === 'sport'
-      ? '#D4BC91'
-      : '#00E5FF';
+      ? '#F5B53F'
+      : '#6FE3EE';
 
   return (
     <div className="safe-pad" style={{ position: 'fixed', inset: 0, zIndex: 15, pointerEvents: 'none' }}>
@@ -246,8 +246,8 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                     width: 11,
                     height: 11,
                     borderRadius: '50%',
-                    background: isGo ? '#10B981' : isLit ? '#FF2A6D' : 'rgba(255,255,255,0.12)',
-                    boxShadow: isGo ? '0 0 10px #10B981' : isLit ? '0 0 10px #FF2A6D' : 'none',
+                    background: isGo ? '#10B981' : isLit ? '#FF4B5C' : 'rgba(255,255,255,0.12)',
+                    boxShadow: isGo ? '0 0 10px #10B981' : isLit ? '0 0 10px #FF4B5C' : 'none',
                   }}
                 />
               );
@@ -298,12 +298,12 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             >
               <svg width="52" height="58" viewBox="0 0 52 58">
                 <path d="M12 56 L18 4 M26 56 L26 4 M40 56 L34 4" stroke="rgba(140,228,236,0.3)" strokeWidth="1.2" strokeDasharray="4 4" />
-                <path d="M7 56 L14 4 M45 56 L38 4" stroke="#D4BC91" strokeWidth="1.8" strokeOpacity="0.65" />
+                <path d="M7 56 L14 4 M45 56 L38 4" stroke="#F5B53F" strokeWidth="1.8" strokeOpacity="0.65" />
                 <polygon points="26,38 31,49 26,46 21,49" fill="#8CE4EC" />
-                <circle cx="26" cy="14" r="3" fill="#F59E0B" />
+                <circle cx="26" cy="14" r="3" fill="#F5B53F" />
               </svg>
               <div style={{ textAlign: 'right', lineHeight: 1.15 }}>
-                <div className="font-display" style={{ fontSize: 8, color: '#D4BC91', letterSpacing: '0.12em' }}>RADAR</div>
+                <div className="font-display" style={{ fontSize: 8, color: '#F5B53F', letterSpacing: '0.12em' }}>RADAR</div>
                 <div className="font-display tabular-nums" style={{ fontSize: 12, fontWeight: 800, color: '#F4F3EF', marginTop: 2 }}>
                   {(hud.distanceMeters / 1000).toFixed(1)}
                 </div>
@@ -339,7 +339,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           {save.settings.showFps && (
             <div
               className="aaa-frame font-display tabular-nums"
-              style={{ alignSelf: 'flex-start', padding: '3px 8px', fontSize: 10, color: hud.fps >= 50 ? '#10B981' : '#F59E0B' }}
+              style={{ alignSelf: 'flex-start', padding: '3px 8px', fontSize: 10, color: hud.fps >= 50 ? '#10B981' : '#F5B53F' }}
             >
               {hud.fps} FPS
             </div>
@@ -361,13 +361,13 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         >
           {(hud.activeLevel || hud.activeMission) && (
             <div className="aaa-frame" style={{ width: '100%', padding: isShortLandscape ? '4px 10px' : '7px 14px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: isShortLandscape ? 9 : 10, color: '#F59E0B', marginBottom: 3, gap: 6 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: isShortLandscape ? 9 : 10, color: '#F5B53F', marginBottom: 3, gap: 6 }}>
                 <span className="font-display" style={{ letterSpacing: '0.1em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {hud.activeLevel
                     ? `STAGE ${String(hud.activeLevel.id).padStart(2, '0')} • ${hud.activeLevel.title.toUpperCase()}`
                     : hud.activeMission!.title.toUpperCase()}
                 </span>
-                <span className="font-display tabular-nums" style={{ color: '#00E5FF', flexShrink: 0 }}>
+                <span className="font-display tabular-nums" style={{ color: '#6FE3EE', flexShrink: 0 }}>
                   {hud.activeLevel
                     ? `${hud.activeLevel.progress}/${hud.activeLevel.target} ${hud.activeLevel.unit}`
                     : `${hud.activeMission!.progress}/${hud.activeMission!.target} ${hud.activeMission!.unit}`}
@@ -383,7 +383,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                         : (hud.activeMission!.progress / Math.max(1, hud.activeMission!.target)) * 100
                     )}%`,
                     height: '100%',
-                    background: 'linear-gradient(90deg, #FF2A6D, #00E5FF)',
+                    background: 'linear-gradient(90deg, #FF4B5C, #6FE3EE)',
                     transition: 'width 0.15s ease',
                   }}
                 />
@@ -415,10 +415,10 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               className="aaa-frame"
               style={{
                 padding: isShortLandscape ? '2px 10px' : '4px 14px',
-                borderColor: hud.timeRemaining <= 12 ? '#FF2A6D' : 'rgba(245,158,11,0.45)',
+                borderColor: hud.timeRemaining <= 12 ? '#FF4B5C' : 'rgba(245,158,11,0.45)',
               }}
             >
-              <span className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 14 : 19, fontWeight: 800, color: hud.timeRemaining <= 12 ? '#FF2A6D' : '#F59E0B' }}>
+              <span className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 14 : 19, fontWeight: 800, color: hud.timeRemaining <= 12 ? '#FF4B5C' : '#F5B53F' }}>
                 {hud.timeRemaining}s
               </span>
             </div>
@@ -426,7 +426,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
           {hud.lowSpeedWarningTimer !== null && (
             <div className="aaa-frame-crimson" style={{ padding: '4px 12px' }}>
-              <div className="font-display" style={{ fontSize: 11, color: '#FF9BB8' }}>
+              <div className="font-display" style={{ fontSize: 11, color: '#FF9AA4' }}>
                 STAY ABOVE {isMph ? '100 MPH' : '160 KM/H'} ({hud.lowSpeedWarningTimer}s)
               </div>
             </div>
@@ -446,14 +446,14 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
           {hud.discoveryBanner && visibleDiscoveryId === hud.discoveryBanner.id && (
             <div className="aaa-frame" style={{ padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Compass size={13} color="#F59E0B" />
+              <Compass size={13} color="#F5B53F" />
               <span className="font-display" style={{ fontSize: 11 }}>{hud.discoveryBanner.name}</span>
             </div>
           )}
 
           {hud.missionCompletedToast && visibleMissionToastId === hud.missionCompletedToast.id && (
-            <div className="aaa-frame" style={{ padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 6, borderColor: '#F59E0B' }}>
-              <Sparkles size={12} color="#F59E0B" />
+            <div className="aaa-frame" style={{ padding: '5px 12px', display: 'flex', alignItems: 'center', gap: 6, borderColor: '#F5B53F' }}>
+              <Sparkles size={12} color="#F5B53F" />
               <span className="font-display" style={{ fontSize: 11 }}>
                 {hud.missionCompletedToast.title.toUpperCase()} (+{hud.missionCompletedToast.rewardVc} VC)
               </span>
@@ -482,7 +482,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               title="Change Camera (C)"
               aria-label="Change Camera"
             >
-              <Camera size={12} color="#00E5FF" />
+              <Camera size={12} color="#6FE3EE" />
               {!isPortraitMobile && <span>{hud.cameraLabel.split(' ')[0].toUpperCase()}</span>}
             </button>
 
@@ -493,7 +493,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               title="Cycle HUD Instrument Style"
               aria-label="Cycle HUD Style"
             >
-              <Gauge size={11} color="#F59E0B" />
+              <Gauge size={11} color="#F5B53F" />
               {!isPortraitMobile && <span>{hudTheme.toUpperCase()}</span>}
             </button>
 
@@ -508,7 +508,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                 title="World Map (M)"
                 aria-label="World Map"
               >
-                <MapIcon size={13} color="#00E5FF" />
+                <MapIcon size={13} color="#6FE3EE" />
               </button>
             )}
 
@@ -541,7 +541,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               title="Pause (Esc)"
               aria-label="Pause"
             >
-              <Pause size={14} color="#D4BC91" />
+              <Pause size={14} color="#F5B53F" />
             </button>
           </div>
 
@@ -553,12 +553,12 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               minWidth: isShortLandscape || isPortraitMobile ? 96 : 128,
             }}
           >
-            <div className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 14 : 18, fontWeight: 800, color: '#F59E0B', lineHeight: 1.05 }}>
+            <div className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 14 : 18, fontWeight: 800, color: '#F5B53F', lineHeight: 1.05 }}>
               {hud.score.toLocaleString()}
             </div>
             <div style={{ fontSize: isShortLandscape ? 9 : 10.5, color: '#AEB7C5', marginTop: 2 }}>
               <strong className="tabular-nums" style={{ color: '#F4F3EF' }}>{hud.distanceMeters.toLocaleString()}m</strong> • PASS{' '}
-              <strong className="tabular-nums" style={{ color: '#00E5FF' }}>{hud.nearMissCount}</strong>
+              <strong className="tabular-nums" style={{ color: '#6FE3EE' }}>{hud.nearMissCount}</strong>
             </div>
           </div>
         </div>
@@ -574,15 +574,15 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             left: '50%',
             transform: 'translateX(-50%)',
             padding: '8px 16px',
-            borderColor: '#F59E0B',
+            borderColor: '#F5B53F',
             display: 'flex',
             alignItems: 'center',
             gap: 10,
           }}
         >
-          <Trophy size={16} color="#F59E0B" />
+          <Trophy size={16} color="#F5B53F" />
           <div>
-            <div className="font-display" style={{ fontSize: 11, color: '#F59E0B' }}>
+            <div className="font-display" style={{ fontSize: 11, color: '#F5B53F' }}>
               ACHIEVEMENT: {achievementToast.title.toUpperCase()}
             </div>
             <div style={{ fontSize: 10, color: '#AEB7C5' }}>+{achievementToast.rewardCredits} VC</div>
@@ -630,21 +630,21 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             <div style={{ marginBottom: 5 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, marginBottom: 2 }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#AEB7C5' }}>
-                  <Shield size={10} color={hud.integrity > 40 ? '#10B981' : '#FF2A6D'} />
+                  <Shield size={10} color={hud.integrity > 40 ? '#10B981' : '#FF4B5C'} />
                   {isMoto ? 'RIDER' : 'CHASSIS'}
                 </span>
                 <span className="font-display tabular-nums">{hud.integrity}%</span>
               </div>
               <div style={{ height: 4, background: 'rgba(255,255,255,0.1)' }}>
-                <div style={{ width: `${hud.integrity}%`, height: '100%', background: hud.integrity > 40 ? '#10B981' : '#FF2A6D' }} />
+                <div style={{ width: `${hud.integrity}%`, height: '100%', background: hud.integrity > 40 ? '#10B981' : '#FF4B5C' }} />
               </div>
             </div>
           )}
 
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 9.5, marginBottom: 2 }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#00E5FF' }}>
-                <Flame size={10} color={hud.nitroActive ? '#F59E0B' : '#00E5FF'} />
+              <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#6FE3EE' }}>
+                <Flame size={10} color={hud.nitroActive ? '#F5B53F' : '#6FE3EE'} />
                 NITRO
               </span>
               <span className="font-display tabular-nums">{hud.nitro}%</span>
@@ -655,8 +655,8 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                   width: `${hud.nitro}%`,
                   height: '100%',
                   background: hud.nitroActive
-                    ? 'linear-gradient(90deg, #F59E0B, #FFFFFF)'
-                    : 'linear-gradient(90deg, #FF2A6D, #00E5FF)',
+                    ? 'linear-gradient(90deg, #F5B53F, #FFFFFF)'
+                    : 'linear-gradient(90deg, #FF4B5C, #6FE3EE)',
                 }}
               />
             </div>
@@ -680,7 +680,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               className="aaa-frame"
               style={{
                 padding: '4px 10px',
-                borderColor: '#F59E0B',
+                borderColor: '#F5B53F',
                 background: 'linear-gradient(90deg, rgba(245,158,11,0.22), rgba(10,14,24,0.88))',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -698,7 +698,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           {isMoto && (
             <div className="aaa-frame" style={{ padding: '5px 8px', textAlign: 'center', minWidth: 48 }}>
               <div className="font-display" style={{ fontSize: 8, color: '#AEB7C5' }}>LEAN</div>
-              <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#FF4D79' }}>
+              <div className="font-display tabular-nums" style={{ fontSize: 14, fontWeight: 800, color: '#FF6B78' }}>
                 {Math.abs(hud.leanAngleDeg)}°
               </div>
             </div>
@@ -711,13 +711,13 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               display: 'flex',
               flexDirection: 'column',
               gap: 4,
-              borderColor: hud.nitroActive ? '#F59E0B' : 'rgba(212,188,145,0.42)',
+              borderColor: hud.nitroActive ? '#F5B53F' : 'rgba(212,188,145,0.42)',
             }}
           >
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
               {[0.25, 0.4, 0.55, 0.7, 0.82, 0.92].map((thresh, idx) => {
                 const active = rpmRatio >= thresh;
-                const col = idx >= 4 ? '#FF4D79' : idx >= 2 ? '#F59E0B' : '#D4BC91';
+                const col = idx >= 4 ? '#FF6B78' : idx >= 2 ? '#F5B53F' : '#F5B53F';
                 return (
                   <span
                     key={thresh}
@@ -735,10 +735,10 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ textAlign: 'center' }}>
-                <div className="font-display" style={{ fontSize: 8, color: '#D4BC91', letterSpacing: '0.14em' }}>GEAR</div>
+                <div className="font-display" style={{ fontSize: 8, color: '#F5B53F', letterSpacing: '0.14em' }}>GEAR</div>
                 <div
                   className="font-display tabular-nums"
-                  style={{ fontSize: 23, fontWeight: 800, color: hud.isDrifting ? '#F59E0B' : '#8CE4EC' }}
+                  style={{ fontSize: 23, fontWeight: 800, color: hud.isDrifting ? '#F5B53F' : '#8CE4EC' }}
                 >
                   {hud.isDrifting ? 'D' : hud.gear === 0 ? 'R' : hud.gear}
                 </div>
@@ -805,9 +805,9 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                       width: 2.5,
                       height: 36,
                       borderRadius: 99,
-                      background: `linear-gradient(180deg, ${hud.nitroActive ? '#F59E0B' : '#FF4D79'} 0%, transparent 90%)`,
+                      background: `linear-gradient(180deg, ${hud.nitroActive ? '#F5B53F' : '#FF6B78'} 0%, transparent 90%)`,
                       transform: 'translateY(-19px)',
-                      boxShadow: `0 0 8px ${hud.nitroActive ? '#F59E0B' : '#FF4D79'}`,
+                      boxShadow: `0 0 8px ${hud.nitroActive ? '#F5B53F' : '#FF6B78'}`,
                     }}
                   />
                 </div>
@@ -815,7 +815,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                 <div style={{ textAlign: 'center', lineHeight: 1, marginTop: 6, position: 'relative', zIndex: 2 }}>
                   <div
                     className="font-display tabular-nums"
-                    style={{ fontSize: 23, fontWeight: 800, color: hud.nitroActive ? '#F59E0B' : '#FFFFFF' }}
+                    style={{ fontSize: 23, fontWeight: 800, color: hud.nitroActive ? '#F5B53F' : '#FFFFFF' }}
                   >
                     {displaySpeed}
                   </div>

@@ -334,6 +334,8 @@ export interface RunSummary {
 }
 
 export interface SaveData {
+  /** Schema version of the persisted save. V1.0 saves migrate in place. */
+  saveVersion?: string;
   credits: number;
   xp: number;
   playerLevel: number;

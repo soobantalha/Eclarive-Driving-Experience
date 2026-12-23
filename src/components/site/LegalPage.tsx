@@ -48,7 +48,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
         ? [
             {
               heading: '1. License & Interactive Entertainment',
-              body: 'ÉCLARIVE Version 1.0 is published by Sooban Talha Technologies for personal, non-commercial browser entertainment. All fictional vehicle designs, procedural 3D worlds, branding, and code remain the intellectual property of Sooban Talha Technologies.',
+              body: 'ÉCLARIVE Version 1.1 is published by Sooban Talha Technologies for personal, non-commercial browser entertainment. All fictional vehicle designs, procedural 3D worlds, branding, and code remain the intellectual property of Sooban Talha Technologies.',
             },
             {
               heading: '2. Availability & Browser Requirements',
@@ -98,7 +98,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
           </button>
 
           <div className="font-display" style={{ fontSize: 12, letterSpacing: '0.22em', color: '#22d3ee', marginBottom: 8 }}>
-            ÉCLARIVE VERSION 1.0 • SOOBAN TALHA TECHNOLOGIES
+            ÉCLARIVE VERSION 1.1.0 • SOOBAN TALHA TECHNOLOGIES
           </div>
           <h1 className="font-display ec-gradient-text" style={{ fontSize: 'clamp(30px, 4.5vw, 46px)', margin: '0 0 28px' }}>
             {title}

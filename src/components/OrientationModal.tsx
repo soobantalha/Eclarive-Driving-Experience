@@ -56,13 +56,13 @@ export const OrientationModal: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#00E5FF',
+            color: '#6FE3EE',
           }}
         >
           <RotateCw size={24} />
         </div>
 
-        <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.22em', color: '#00E5FF' }}>
+        <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.22em', color: '#6FE3EE' }}>
           DISPLAY & ORIENTATION
         </div>
         <h3 className="font-display" style={{ margin: '6px 0 8px', fontSize: 20 }}>

@@ -128,7 +128,7 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({ onOpenMap }) => {
             bottom: 6,
             right: 8,
             fontSize: 9.5,
-            color: '#00E5FF',
+            color: '#6FE3EE',
             letterSpacing: '0.12em',
             background: 'rgba(3,5,10,0.85)',
             border: '1px solid rgba(0,229,255,0.3)',

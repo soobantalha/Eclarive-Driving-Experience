@@ -187,7 +187,7 @@ export const GarageScreen: React.FC = () => {
             MENU
           </button>
           <div>
-            <div className="font-display ec-landscape-hide" style={{ fontSize: 9.5, letterSpacing: '0.2em', color: '#00E5FF' }}>
+            <div className="font-display ec-landscape-hide" style={{ fontSize: 9.5, letterSpacing: '0.2em', color: '#6FE3EE' }}>
               ÉCLARIVE SHOWROOM & COLLECTION
             </div>
             <h2 className="font-display" style={{ margin: 0, fontSize: isShortLandscape ? 15 : 'clamp(16px, 2.2vw, 21px)', letterSpacing: '0.06em' }}>
@@ -198,9 +198,9 @@ export const GarageScreen: React.FC = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div className="aaa-frame" style={{ padding: isShortLandscape ? '5px 10px' : '8px 13px', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Coins size={15} color="#F59E0B" />
+            <Coins size={15} color="#F5B53F" />
             <span className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 12.5 : 14, fontWeight: 700 }}>
-              {save.credits.toLocaleString()} <span style={{ color: '#00E5FF', fontSize: 10.5 }}>VC</span>
+              {save.credits.toLocaleString()} <span style={{ color: '#6FE3EE', fontSize: 10.5 }}>VC</span>
             </span>
           </div>
 
@@ -313,14 +313,14 @@ export const GarageScreen: React.FC = () => {
                   fontSize: 9.5,
                   padding: '2px 7px',
                   background: 'rgba(255, 42, 109, 0.24)',
-                  border: '1px solid #FF2A6D',
-                  color: '#FF9BB8',
+                  border: '1px solid #FF4B5C',
+                  color: '#FF9AA4',
                   fontWeight: 800,
                 }}
               >
                 CLASS {vehicle.performanceClass}
               </span>
-              <span className="font-display" style={{ fontSize: 10, letterSpacing: '0.14em', color: '#00E5FF' }}>
+              <span className="font-display" style={{ fontSize: 10, letterSpacing: '0.14em', color: '#6FE3EE' }}>
                 {vehicle.categoryLabel.toUpperCase()}
               </span>
             </div>
@@ -492,19 +492,19 @@ export const GarageScreen: React.FC = () => {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7, marginBottom: 10 }}>
                   <div className="aaa-frame" style={{ padding: '8px 9px' }}>
                     <div style={{ fontSize: 9, color: '#AEB7C5' }}>SIM. TOP SPEED</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#00E5FF', marginTop: 2 }}>
+                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#6FE3EE', marginTop: 2 }}>
                       {displayTopSpeed}
                     </div>
                   </div>
                   <div className="aaa-frame" style={{ padding: '8px 9px' }}>
                     <div style={{ fontSize: 9, color: '#AEB7C5' }}>SIM. OUTPUT</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#F59E0B', marginTop: 2 }}>
+                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#F5B53F', marginTop: 2 }}>
                       {simPowerPs} PS
                     </div>
                   </div>
                   <div className="aaa-frame" style={{ padding: '8px 9px' }}>
                     <div style={{ fontSize: 9, color: '#AEB7C5' }}>0–100 KM/H</div>
-                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#FF2A6D', marginTop: 2 }}>
+                    <div className="font-display tabular-nums" style={{ fontSize: 13.5, fontWeight: 800, color: '#FF4B5C', marginTop: 2 }}>
                       {simZero100}s
                     </div>
                   </div>
@@ -512,16 +512,16 @@ export const GarageScreen: React.FC = () => {
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11, color: '#C8D0DC', marginBottom: 10, padding: '6px 10px', background: 'rgba(8,10,16,0.65)', border: '1px solid rgba(212,188,145,0.22)' }}>
                   <span>{vehicle.drivetrain ?? (vehicle.kind === 'motorcycle' ? '2WD' : 'AWD')} • {vehicle.stats.massKg} KG</span>
-                  <strong className="font-display tabular-nums" style={{ color: '#D4BC91' }}>
+                  <strong className="font-display tabular-nums" style={{ color: '#F5B53F' }}>
                     {vehicle.price === 0 ? 'STARTER (FREE)' : `${vehicle.price.toLocaleString()} VC`}
                   </strong>
                 </div>
 
                 {[
-                  { label: 'Top Speed Index', val: effective.topSpeedRating, color: '#00E5FF' },
-                  { label: 'Acceleration', val: effective.accelRating, color: '#FF2A6D' },
+                  { label: 'Top Speed Index', val: effective.topSpeedRating, color: '#6FE3EE' },
+                  { label: 'Acceleration', val: effective.accelRating, color: '#FF4B5C' },
                   { label: 'Handling & Agility', val: effective.handlingRating, color: '#9271E8' },
-                  { label: 'Braking Response', val: effective.brakingRating, color: '#F59E0B' },
+                  { label: 'Braking Response', val: effective.brakingRating, color: '#F5B53F' },
                 ].map((bar) => (
                   <div key={bar.label} style={{ marginBottom: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 3 }}>
@@ -586,7 +586,7 @@ export const GarageScreen: React.FC = () => {
                           className="aaa-frame"
                           style={{
                             padding: 7,
-                            borderColor: active ? '#FF2A6D' : 'rgba(174,183,197,0.16)',
+                            borderColor: active ? '#FF4B5C' : 'rgba(174,183,197,0.16)',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
@@ -677,7 +677,7 @@ export const GarageScreen: React.FC = () => {
                     <div key={key} className="aaa-frame" style={{ padding: 10 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
                         <strong className="font-display" style={{ fontSize: 12 }}>{info.label}</strong>
-                        <span className="font-display" style={{ fontSize: 11, color: '#F59E0B', fontWeight: 700 }}>
+                        <span className="font-display" style={{ fontSize: 11, color: '#F5B53F', fontWeight: 700 }}>
                           LV.{lvl}/5
                         </span>
                       </div>
@@ -690,7 +690,7 @@ export const GarageScreen: React.FC = () => {
                               style={{
                                 flex: 1,
                                 height: 5,
-                                background: s <= lvl ? '#00E5FF' : 'rgba(255,255,255,0.1)',
+                                background: s <= lvl ? '#6FE3EE' : 'rgba(255,255,255,0.1)',
                               }}
                             />
                           ))}
@@ -728,7 +728,7 @@ export const GarageScreen: React.FC = () => {
                         textAlign: 'left',
                         cursor: 'pointer',
                         color: '#F4F3EF',
-                        border: active ? '1.5px solid #D4BC91' : '1px solid rgba(174,183,197,0.18)',
+                        border: active ? '1.5px solid #F5B53F' : '1px solid rgba(174,183,197,0.18)',
                         background: active
                           ? 'linear-gradient(135deg, rgba(212,188,145,0.16), rgba(11,15,25,0.9))'
                           : 'rgba(10,14,24,0.76)',
@@ -736,8 +736,8 @@ export const GarageScreen: React.FC = () => {
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                        <span className="font-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#D4BC91', fontWeight: 700 }}>
-                          {item.kind === 'motorcycle' ? <Bike size={12} color="#8CE4EC" /> : <Car size={12} color="#D4BC91" />}
+                        <span className="font-display" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 10, color: '#F5B53F', fontWeight: 700 }}>
+                          {item.kind === 'motorcycle' ? <Bike size={12} color="#8CE4EC" /> : <Car size={12} color="#F5B53F" />}
                           CLASS {item.performanceClass}
                         </span>
                         {selected ? (
@@ -745,7 +745,7 @@ export const GarageScreen: React.FC = () => {
                             ACTIVE
                           </span>
                         ) : !unlocked ? (
-                          <span style={{ fontSize: 9.5, color: '#F59E0B', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                          <span style={{ fontSize: 9.5, color: '#F5B53F', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                             <Lock size={10} />
                             {item.price > 0 ? `${item.price.toLocaleString()} VC` : 'STAGE'}
                           </span>

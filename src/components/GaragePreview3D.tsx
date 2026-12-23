@@ -161,7 +161,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
 
     const champagneRing = new THREE.Mesh(
       new THREE.RingGeometry(3.16, 3.24, 64),
-      new THREE.MeshBasicMaterial({ color: '#D4BC91', side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: '#F5B53F', side: THREE.DoubleSide })
     );
     champagneRing.rotation.x = -Math.PI / 2;
     champagneRing.position.y = 0.008;

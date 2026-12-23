@@ -55,7 +55,7 @@ export const StatisticsScreen: React.FC = () => {
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.24em', color: '#D4BC91' }}>
+          <div className="font-display" style={{ fontSize: 10, letterSpacing: '0.24em', color: '#F5B53F' }}>
             TELEMETRY &amp; DRIVER DOSSIER
           </div>
           <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(18px, 2.8vw, 26px)', letterSpacing: '0.06em' }}>
@@ -93,7 +93,7 @@ export const StatisticsScreen: React.FC = () => {
                 width: 48,
                 height: 48,
                 borderRadius: 10,
-                background: 'linear-gradient(135deg, #F6E2BC, #D4BC91 55%, #9B7E4E)',
+                background: 'linear-gradient(135deg, #FFD37A, #F5B53F 55%, #9B7E4E)',
                 color: '#080A0F',
                 display: 'grid',
                 placeItems: 'center',
@@ -118,12 +118,12 @@ export const StatisticsScreen: React.FC = () => {
           </div>
 
           <div style={{ minWidth: 210, flex: '0 1 280px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#D4BC91', marginBottom: 5 }} className="font-display">
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#F5B53F', marginBottom: 5 }} className="font-display">
               <span>EXPERIENCE PROGRESS</span>
               <span className="tabular-nums">{save.xp.toLocaleString()} / {nextLevelXp.toLocaleString()} XP</span>
             </div>
             <div style={{ height: 6, borderRadius: 99, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-              <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #D4BC91, #8CE4EC)' }} />
+              <div style={{ width: `${xpPct}%`, height: '100%', background: 'linear-gradient(90deg, #F5B53F, #8CE4EC)' }} />
             </div>
           </div>
         </div>
@@ -132,11 +132,11 @@ export const StatisticsScreen: React.FC = () => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
           {[
             { label: 'PEAK VELOCITY', value: `${save.bestSpeedKmh} KM/H`, icon: <Gauge size={16} color="#8CE4EC" />, accent: '#8CE4EC' },
-            { label: 'BEST SINGLE RUN', value: `${save.bestDistance.toLocaleString()} M`, icon: <Route size={16} color="#D4BC91" />, accent: '#D4BC91' },
+            { label: 'BEST SINGLE RUN', value: `${save.bestDistance.toLocaleString()} M`, icon: <Route size={16} color="#F5B53F" />, accent: '#F5B53F' },
             { label: 'TOTAL DISTANCE', value: `${(save.totalDistance / 1000).toFixed(2)} KM`, icon: <Route size={16} color="#6387FF" />, accent: '#6387FF' },
-            { label: 'FAVOURITE MACHINE', value: favVehicle.name, icon: favVehicle.kind === 'motorcycle' ? <Bike size={16} color="#D4BC91" /> : <Car size={16} color="#D4BC91" />, accent: '#D4BC91' },
+            { label: 'FAVOURITE MACHINE', value: favVehicle.name, icon: favVehicle.kind === 'motorcycle' ? <Bike size={16} color="#F5B53F" /> : <Car size={16} color="#F5B53F" />, accent: '#F5B53F' },
             { label: 'NEAR-MISS PASSES', value: save.totalNearMisses.toLocaleString(), icon: <Trophy size={16} color="#2DD4A8" />, accent: '#2DD4A8' },
-            { label: 'COLLECTION OWNED', value: `${save.unlockedCars.length} VEHICLES`, icon: <Crown size={16} color="#F59E0B" />, accent: '#F59E0B' },
+            { label: 'COLLECTION OWNED', value: `${save.unlockedCars.length} VEHICLES`, icon: <Crown size={16} color="#F5B53F" />, accent: '#F5B53F' },
           ].map((card) => (
             <div
               key={card.label}
@@ -160,7 +160,7 @@ export const StatisticsScreen: React.FC = () => {
 
         {/* Cars vs Motorcycles Split */}
         <div className="aaa-frame" style={{ padding: 16, borderColor: 'rgba(140,228,236,0.28)', background: 'rgba(10, 14, 24, 0.8)' }}>
-          <div className="font-display" style={{ fontSize: 10.5, letterSpacing: '0.18em', color: '#D4BC91', marginBottom: 10 }}>
+          <div className="font-display" style={{ fontSize: 10.5, letterSpacing: '0.18em', color: '#F5B53F', marginBottom: 10 }}>
             CARS VS MOTORCYCLES TELEMETRY SPLIT
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 8, color: '#E2E8F0' }}>
@@ -168,8 +168,8 @@ export const StatisticsScreen: React.FC = () => {
             <span>Motorcycles: {(save.motorcycleDistanceMeters / 1000).toFixed(2)} km ({bikePct}%)</span>
           </div>
           <div style={{ height: 8, borderRadius: 99, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', display: 'flex' }}>
-            <div style={{ width: `${carPct}%`, background: 'linear-gradient(90deg, #D4BC91, #F59E0B)', height: '100%' }} />
-            <div style={{ width: `${bikePct}%`, background: 'linear-gradient(90deg, #00E5FF, #6387FF)', height: '100%' }} />
+            <div style={{ width: `${carPct}%`, background: 'linear-gradient(90deg, #F5B53F, #F5B53F)', height: '100%' }} />
+            <div style={{ width: `${bikePct}%`, background: 'linear-gradient(90deg, #6FE3EE, #6387FF)', height: '100%' }} />
           </div>
         </div>
 
@@ -198,7 +198,7 @@ export const StatisticsScreen: React.FC = () => {
                   }}
                 >
                   <strong className="font-display" style={{ color: '#F4F3EF' }}>
-                    {getVehicleById(r.vehicleId).name} <span style={{ color: '#D4BC91', fontSize: 11 }}>({r.mode.toUpperCase()})</span>
+                    {getVehicleById(r.vehicleId).name} <span style={{ color: '#F5B53F', fontSize: 11 }}>({r.mode.toUpperCase()})</span>
                   </strong>
                   <span className="tabular-nums" style={{ color: '#AEB7C5' }}>
                     {r.distanceMeters.toLocaleString()} m • {r.maxSpeedKmh} km/h • {r.nearMisses} passes • {r.score.toLocaleString()} pts

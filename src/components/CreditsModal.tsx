@@ -88,7 +88,7 @@ export const CreditsModal: React.FC = () => {
         </p>
 
         <div className="font-display" style={{ fontSize: 11, color: '#64748b', letterSpacing: '0.16em' }}>
-          ÉCLARIVE VERSION 1.0 • ALL RECORDS SAVED LOCALLY
+          ÉCLARIVE VERSION 1.1.0 • ALL RECORDS SAVED LOCALLY
         </div>
       </div>
     </div>

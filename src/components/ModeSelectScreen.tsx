@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   ArrowLeft,
   Flag,
@@ -16,274 +16,160 @@ import { ENVIRONMENT_ORDER, ENVIRONMENTS } from '../data/environments';
 import { GAME_MODES } from '../data/modes';
 import { useGameStore } from '../state/useGameStore';
 import { EnvironmentId, TimeOfDaySetting, WeatherType } from '../types/game';
-import { KineticTile } from './KineticTile';
 
-const MODE_VISUALS: Record<
-  string,
-  { icon: React.ReactNode; grad: string; stripe: string }
-> = {
-  career: {
-    icon: <Flag size={26} color="#D4BC91" />,
-    grad: 'linear-gradient(175deg, rgba(212,188,145,0.22) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#D4BC91',
-  },
-  endless: {
-    icon: <InfinityIcon size={26} color="#6387FF" />,
-    grad: 'linear-gradient(175deg, rgba(99,135,255,0.25) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#6387FF',
-  },
-  open_world: {
-    icon: <Globe size={26} color="#8CE4EC" />,
-    grad: 'linear-gradient(175deg, rgba(140,228,236,0.22) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#8CE4EC',
-  },
-  time_attack: {
-    icon: <Timer size={26} color="#F5B700" />,
-    grad: 'linear-gradient(175deg, rgba(245,183,0,0.2) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#F5B700',
-  },
-  high_speed: {
-    icon: <Gauge size={26} color="#FF2A6D" />,
-    grad: 'linear-gradient(175deg, rgba(255,42,109,0.24) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#FF2A6D',
-  },
-  zen: {
-    icon: <Sparkles size={26} color="#10B981" />,
-    grad: 'linear-gradient(175deg, rgba(16,185,129,0.22) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#10B981',
-  },
-  night_drive: {
-    icon: <Moon size={26} color="#9271E8" />,
-    grad: 'linear-gradient(175deg, rgba(146,113,232,0.25) 0%, rgba(17,21,29,0.96) 58%)',
-    stripe: '#9271E8',
-  },
+const MODE_VISUALS: Record<string, { icon: React.ReactNode; accent: string }> = {
+  career: { icon: <Flag size={18} />, accent: '#f5b53f' },
+  endless: { icon: <InfinityIcon size={18} />, accent: '#6fe3ee' },
+  open_world: { icon: <Globe size={18} />, accent: '#3fe0a0' },
+  time_attack: { icon: <Timer size={18} />, accent: '#ffd37a' },
+  high_speed: { icon: <Gauge size={18} />, accent: '#ff4b5c' },
+  zen: { icon: <Sparkles size={18} />, accent: '#8ad8b0' },
+  night_drive: { icon: <Moon size={18} />, accent: '#a58bff' },
 };
 
 export const ModeSelectScreen: React.FC = () => {
   const { selectedMode, setSelectedMode, save, updateSettings, setScreen, startGame } =
     useGameStore();
 
-  const [isShortLandscape, setIsShortLandscape] = useState(
-    typeof window !== 'undefined' ? window.innerHeight <= 500 && window.innerWidth > window.innerHeight : false
-  );
-
-  useEffect(() => {
-    const sync = () =>
-      setIsShortLandscape(window.innerHeight <= 500 && window.innerWidth > window.innerHeight);
-    window.addEventListener('resize', sync);
-    window.addEventListener('orientationchange', sync);
-    return () => {
-      window.removeEventListener('resize', sync);
-      window.removeEventListener('orientationchange', sync);
-    };
-  }, []);
-
   const click = (fn: () => void, pitch = 660) => {
     audioManager.playUiClick(pitch);
     fn();
   };
 
+  const launch = (modeId: typeof selectedMode) => {
+    if (modeId === 'career') {
+      setScreen('career');
+    } else {
+      startGame(modeId);
+    }
+  };
+
   return (
-    <div
-      className="safe-pad ec-landscape-compact-pad"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 25,
-        background:
-          'radial-gradient(ellipse 90% 55% at 50% 0%, rgba(212,188,145,0.12), transparent 55%), rgba(7, 10, 18, 0.78)',
-        backdropFilter: 'blur(16px)',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: isShortLandscape ? '8px 14px' : 'clamp(12px, 2.5vw, 26px)',
-        gap: isShortLandscape ? 8 : 14,
-      }}
-    >
-      {/* Top Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <button
-          type="button"
-          className="aaa-btn-slate"
-          onClick={() => click(() => setScreen('menu'))}
-          style={{ padding: isShortLandscape ? '7px 14px' : '9px 18px', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <ArrowLeft size={15} />
-          MENU
+    <div className="e11-screen e11-screen--dim">
+      <div className="e11-topbar">
+        <button className="e11-btn e11-btn--ghost" onClick={() => click(() => setScreen('menu'))}>
+          <ArrowLeft size={15} /> MENU
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display ec-landscape-hide" style={{ fontSize: 10, color: '#D4BC91', letterSpacing: '0.24em' }}>
-            CHOOSE YOUR EXPERIENCE
-          </div>
-          <h2 className="font-display" style={{ margin: 0, fontSize: isShortLandscape ? 16 : 'clamp(18px, 3vw, 26px)', letterSpacing: '0.06em' }}>
+          <div className="e11-kicker">CHOOSE YOUR EXPERIENCE</div>
+          <h2 className="e11-title" style={{ fontSize: 'clamp(24px, 3.4vw, 36px)' }}>
             DRIVING MODES
           </h2>
         </div>
 
         <button
-          type="button"
-          className="aaa-btn-gold"
-          onClick={() =>
-            click(() => {
-              if (selectedMode === 'career') setScreen('career');
-              else startGame(selectedMode);
-            }, 780)
-          }
-          style={{ padding: isShortLandscape ? '7px 16px' : '10px 24px', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 6 }}
+          className="e11-btn e11-btn--primary"
+          onClick={() => click(() => launch(selectedMode), 780)}
         >
-          <Play size={13} fill="#080A0F" />
-          LAUNCH MODE
+          <Play size={14} fill="#0a0c0f" />
+          {selectedMode === 'career' ? 'OPEN CAREER' : 'LAUNCH MODE'}
         </button>
       </div>
 
-      {/* Responsive AAA Grid Mode Selector (Matches Reference DRIVING MODES — No Vertical Voids!) */}
-      <div
-        className="custom-scroll ec-animate-in"
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'grid',
-          gridTemplateColumns: isShortLandscape
-            ? 'repeat(4, minmax(168px, 1fr))'
-            : 'repeat(auto-fit, minmax(230px, 1fr))',
-          gap: isShortLandscape ? 8 : 11,
-          alignContent: 'start',
-          paddingRight: 4,
-        }}
-      >
+      <div className="e11-mode-grid custom-scroll">
         {GAME_MODES.map((m) => {
           const active = selectedMode === m.id;
           const vis = MODE_VISUALS[m.id] ?? MODE_VISUALS.endless;
           const bestDist = save.modeBestDistance[m.id] ?? 0;
 
           return (
-            <KineticTile
+            <div
               key={m.id}
-              accentColor={`${vis.stripe}38`}
-              tiltMax={4}
+              role="button"
+              tabIndex={0}
+              aria-pressed={active}
+              aria-label={`${m.name}. ${m.description}`}
+              className={`e11-mode-card ${active ? 'is-active' : ''}`}
+              style={{ ['--mode-accent' as string]: vis.accent }}
               onClick={() =>
                 click(() => {
                   setSelectedMode(m.id);
                   analyticsClient.trackEvent('game_mode_selected', { mode: m.id });
                 })
               }
-              style={{
-                background: active
-                  ? `linear-gradient(145deg, ${vis.stripe}28 0%, rgba(10,14,24,0.92) 70%)`
-                  : 'rgba(10, 14, 24, 0.78)',
-                border: active ? '2px solid #D4BC91' : '1px solid rgba(174,183,197,0.18)',
-                boxShadow: active ? '0 0 24px rgba(212,188,145,0.24)' : '0 10px 24px rgba(0,0,0,0.45)',
-                padding: isShortLandscape ? '10px 11px' : '14px 15px',
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  click(() => {
+                    setSelectedMode(m.id);
+                    analyticsClient.trackEvent('game_mode_selected', { mode: m.id });
+                  });
+                }
               }}
+              onDoubleClick={() => click(() => launch(m.id), 780)}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: isShortLandscape ? 8 : 12, height: '100%' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div
-                      style={{
-                        width: isShortLandscape ? 32 : 42,
-                        height: isShortLandscape ? 32 : 42,
-                        borderRadius: 9,
-                        background: 'rgba(8, 10, 15, 0.78)',
-                        border: `1px solid ${vis.stripe}66`,
-                        display: 'grid',
-                        placeItems: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {vis.icon}
-                    </div>
-                    <div>
-                      <div className="font-display" style={{ fontSize: isShortLandscape ? 12.5 : 14.5, fontWeight: 800, color: '#F4F3EF', letterSpacing: '0.04em' }}>
-                        {m.name}
-                      </div>
-                      <div style={{ fontSize: 10.5, color: vis.stripe, fontWeight: 700 }}>{m.tagline}</div>
-                    </div>
+              <div>
+                <div className="e11-mode-card__top">
+                  <span className="e11-mode-card__icon">{vis.icon}</span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="e11-mode-card__name">{m.name}</div>
+                    <div className="e11-mode-card__tag">{m.tagline}</div>
                   </div>
-                  <span
-                    className="font-display tabular-nums"
-                    style={{
-                      fontSize: 10.5,
-                      fontWeight: 800,
-                      padding: '2px 7px',
-                      borderRadius: 6,
-                      background: 'rgba(212,188,145,0.14)',
-                      border: '1px solid rgba(212,188,145,0.38)',
-                      color: '#F4E3C2',
-                      flexShrink: 0,
-                    }}
-                  >
-                    {m.scoreMultiplier}X
+                  <span className="e11-chip" style={{ color: vis.accent, borderColor: `${vis.accent}66` }}>
+                    {m.scoreMultiplier}×
                   </span>
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingTop: 8, borderTop: '1px solid rgba(174,183,197,0.12)' }}>
-                  <div style={{ fontSize: 10.5, color: '#AEB7C5' }}>
-                    BEST <strong className="font-display tabular-nums" style={{ color: '#F4F3EF' }}>{bestDist.toLocaleString()} M</strong>
-                  </div>
-                  <button
-                    type="button"
-                    className={active ? 'aaa-btn-gold' : 'aaa-btn-slate'}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      click(() => {
-                        setSelectedMode(m.id);
-                        if (m.id === 'career') setScreen('career');
-                        else startGame(m.id);
-                      }, 760);
-                    }}
-                    style={{ padding: isShortLandscape ? '6px 10px' : '7px 14px', fontSize: 10.5 }}
-                  >
-                    {active ? 'RACE NOW →' : 'SELECT'}
-                  </button>
-                </div>
+                <p className="e11-mode-card__desc" style={{ margin: '8px 0 0' }}>
+                  {m.description}
+                </p>
               </div>
-            </KineticTile>
+
+              <div className="e11-mode-card__foot">
+                <span>
+                  BEST <strong>{bestDist.toLocaleString()} M</strong>
+                </span>
+                <button
+                  type="button"
+                  className={`e11-btn e11-btn--sm ${active ? 'e11-btn--primary' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    click(() => {
+                      setSelectedMode(m.id);
+                      launch(m.id);
+                    }, 760);
+                  }}
+                >
+                  {active ? 'RACE' : 'SELECT'}
+                </button>
+              </div>
+            </div>
           );
         })}
       </div>
 
-      {/* Route & Atmosphere Configurator */}
-      <div
-        className="aaa-frame"
-        style={{
-          padding: isShortLandscape ? '7px 10px' : 12,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 8,
-          flexShrink: 0,
-        }}
-      >
+      {/* ROUTE & ATMOSPHERE CONFIGURATOR */}
+      <div className="e11-panel e11-config-strip">
         <div>
-          <label className="font-display" style={{ display: 'block', fontSize: 9, color: '#00E5FF', letterSpacing: '0.1em', marginBottom: 3 }}>
-            ROUTE BIOME
-          </label>
+          <label htmlFor="mode-env">ROUTE BIOME</label>
           <select
+            id="mode-env"
+            className="e11-select"
             value={save.settings.startingEnvironment}
             onChange={(e) =>
               updateSettings({ startingEnvironment: e.target.value as EnvironmentId | 'cycle' })
             }
-            style={{ width: '100%', padding: '5px 8px', background: '#080C16', color: '#F4F3EF', border: '1px solid rgba(140,228,236,0.24)', fontSize: 11.5 }}
           >
             <option value="cycle">All 10 (Dynamic)</option>
             {ENVIRONMENT_ORDER.map((id) => (
-              <option key={id} value={id}>{ENVIRONMENTS[id].name}</option>
+              <option key={id} value={id}>
+                {ENVIRONMENTS[id].name}
+              </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="font-display" style={{ display: 'block', fontSize: 9, color: '#00E5FF', letterSpacing: '0.1em', marginBottom: 3 }}>
-            TIME OF DAY
-          </label>
+          <label htmlFor="mode-tod">TIME OF DAY</label>
           <select
+            id="mode-tod"
+            className="e11-select"
             value={save.settings.timeOfDay}
             disabled={selectedMode === 'night_drive'}
             onChange={(e) => updateSettings({ timeOfDay: e.target.value as TimeOfDaySetting })}
-            style={{ width: '100%', padding: '5px 8px', background: '#080C16', color: '#F4F3EF', border: '1px solid rgba(140,228,236,0.24)', fontSize: 11.5 }}
           >
-            <option value="cycle">Dynamic Day/Night</option>
-            <option value="dawn">Sunrise / Dawn</option>
+            <option value="cycle">Dynamic Day / Night</option>
+            <option value="dawn">Dawn</option>
             <option value="day">Daylight</option>
             <option value="sunset">Sunset</option>
             <option value="night">Midnight</option>
@@ -291,13 +177,12 @@ export const ModeSelectScreen: React.FC = () => {
         </div>
 
         <div>
-          <label className="font-display" style={{ display: 'block', fontSize: 9, color: '#00E5FF', letterSpacing: '0.1em', marginBottom: 3 }}>
-            WEATHER
-          </label>
+          <label htmlFor="mode-weather">WEATHER</label>
           <select
+            id="mode-weather"
+            className="e11-select"
             value={save.settings.weather}
             onChange={(e) => updateSettings({ weather: e.target.value as WeatherType })}
-            style={{ width: '100%', padding: '5px 8px', background: '#080C16', color: '#F4F3EF', border: '1px solid rgba(140,228,236,0.24)', fontSize: 11.5 }}
           >
             <option value="auto">Dynamic Weather</option>
             <option value="clear">Clear Skies</option>

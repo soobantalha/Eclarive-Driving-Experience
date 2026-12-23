@@ -147,7 +147,7 @@ export const SettingsScreen: React.FC = () => {
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="font-display ec-landscape-hide" style={{ fontSize: 9.5, letterSpacing: '0.22em', color: '#FF2A6D' }}>
+          <div className="font-display ec-landscape-hide" style={{ fontSize: 9.5, letterSpacing: '0.22em', color: '#FF4B5C' }}>
             SYSTEM CONFIGURATION
           </div>
           <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(17px, 2.8vw, 24px)' }}>
@@ -220,7 +220,7 @@ export const SettingsScreen: React.FC = () => {
         >
           {activeTab === 'graphics' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#00E5FF' }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
                 GRAPHICS & RENDERING QUALITY
               </h3>
 
@@ -243,7 +243,7 @@ export const SettingsScreen: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
                   <span>Resolution Scale</span>
-                  <strong style={{ color: '#00E5FF' }}>{Math.round((s.resolutionScale ?? 1) * 100)}%</strong>
+                  <strong style={{ color: '#6FE3EE' }}>{Math.round((s.resolutionScale ?? 1) * 100)}%</strong>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                   {([0.75, 1, 1.25] as const).map((scale) => (
@@ -263,7 +263,7 @@ export const SettingsScreen: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
                   <span>Frame Rate Limit</span>
-                  <strong style={{ color: '#F59E0B' }}>{s.fpsLimit ?? 60} FPS</strong>
+                  <strong style={{ color: '#F5B53F' }}>{s.fpsLimit ?? 60} FPS</strong>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
                   {([30, 60, 120] as const).map((limit) => (
@@ -305,7 +305,7 @@ export const SettingsScreen: React.FC = () => {
 
           {activeTab === 'audio' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#00E5FF' }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
                 AUDIO MIXER & ACOUSTICS
               </h3>
 
@@ -325,7 +325,7 @@ export const SettingsScreen: React.FC = () => {
                 <div key={sl.key}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
                     <span>{sl.label}</span>
-                    <strong style={{ color: '#F59E0B' }}>{Math.round(sl.val * 100)}%</strong>
+                    <strong style={{ color: '#F5B53F' }}>{Math.round(sl.val * 100)}%</strong>
                   </div>
                   <input
                     type="range"
@@ -344,14 +344,14 @@ export const SettingsScreen: React.FC = () => {
 
           {activeTab === 'controls' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#00E5FF' }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
                 DRIVING & TOUCH CONTROLS
               </h3>
 
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
                   <span>Steering Sensitivity</span>
-                  <strong style={{ color: '#00E5FF' }}>{s.steeringSensitivity.toFixed(2)}x</strong>
+                  <strong style={{ color: '#6FE3EE' }}>{s.steeringSensitivity.toFixed(2)}x</strong>
                 </div>
                 <input
                   type="range"
@@ -411,7 +411,7 @@ export const SettingsScreen: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
                   <span>Touch Control Scale</span>
-                  <strong style={{ color: '#F59E0B' }}>{Math.round((s.controlScale ?? 1) * 100)}%</strong>
+                  <strong style={{ color: '#F5B53F' }}>{Math.round((s.controlScale ?? 1) * 100)}%</strong>
                 </div>
                 <input
                   type="range"
@@ -428,7 +428,7 @@ export const SettingsScreen: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
                   <span>Touch Control Opacity</span>
-                  <strong style={{ color: '#00E5FF' }}>{Math.round((s.controlOpacity ?? 0.92) * 100)}%</strong>
+                  <strong style={{ color: '#6FE3EE' }}>{Math.round((s.controlOpacity ?? 0.92) * 100)}%</strong>
                 </div>
                 <input
                   type="range"
@@ -452,7 +452,7 @@ export const SettingsScreen: React.FC = () => {
 
           {activeTab === 'camera' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#00E5FF' }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
                 CAMERA RIG & PERSPECTIVE
               </h3>
 
@@ -484,7 +484,7 @@ export const SettingsScreen: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
                   <span>Field of View (FOV)</span>
-                  <strong style={{ color: '#F59E0B' }}>{s.cameraFov ?? 64}°</strong>
+                  <strong style={{ color: '#F5B53F' }}>{s.cameraFov ?? 64}°</strong>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                   {([55, 64, 75, 85] as const).map((fov) => (
@@ -511,7 +511,7 @@ export const SettingsScreen: React.FC = () => {
 
           {activeTab === 'gameplay' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#00E5FF' }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
                 GAMEPLAY, TRAFFIC & HUD STYLE
               </h3>
 
@@ -591,7 +591,7 @@ export const SettingsScreen: React.FC = () => {
 
           {activeTab === 'general' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#F59E0B' }}>
+              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#F5B53F' }}>
                 GENERAL, DISPLAY & PROFILE
               </h3>
 
@@ -620,7 +620,7 @@ export const SettingsScreen: React.FC = () => {
                   onClick={handleLandscapeRequest}
                   style={{ padding: '9px 16px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
-                  <Maximize2 size={14} color="#00E5FF" />
+                  <Maximize2 size={14} color="#6FE3EE" />
                   LANDSCAPE / FULLSCREEN
                 </button>
                 <button
@@ -629,7 +629,7 @@ export const SettingsScreen: React.FC = () => {
                   onClick={() => click(() => setCreditsOpen(true))}
                   style={{ padding: '9px 16px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
-                  <Info size={14} color="#F59E0B" />
+                  <Info size={14} color="#F5B53F" />
                   CREDITS & DEVELOPER INFO
                 </button>
               </div>
@@ -677,7 +677,7 @@ export const SettingsScreen: React.FC = () => {
                     SAVE
                   </button>
                 </div>
-                {nameSavedMsg && <div style={{ fontSize: 12, color: '#00E5FF', marginTop: 5 }}>{nameSavedMsg}</div>}
+                {nameSavedMsg && <div style={{ fontSize: 12, color: '#6FE3EE', marginTop: 5 }}>{nameSavedMsg}</div>}
               </div>
 
               <ConsoleSwitch
@@ -704,7 +704,7 @@ export const SettingsScreen: React.FC = () => {
                         : 'Analytics disabled locally.'
                     );
                   }}
-                  style={{ padding: '9px 12px', fontSize: 11, color: '#D4BC91', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  style={{ padding: '9px 12px', fontSize: 11, color: '#F5B53F', display: 'inline-flex', alignItems: 'center', gap: 6 }}
                 >
                   <Shield size={13} />
                   DISABLE ANALYTICS
@@ -717,7 +717,7 @@ export const SettingsScreen: React.FC = () => {
                     style={{
                       padding: '9px 14px',
                       fontSize: 11,
-                      color: '#FF9BB8',
+                      color: '#FF9AA4',
                       borderColor: 'rgba(255,42,109,0.45)',
                       display: 'inline-flex',
                       alignItems: 'center',

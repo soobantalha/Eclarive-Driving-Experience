@@ -145,7 +145,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             style={{ padding: '4px 9px', fontSize: 9.5, borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4 }}
             onClick={handleLandscapeTap}
           >
-            <Maximize2 size={10} color="#D4BC91" />
+            <Maximize2 size={10} color="#F5B53F" />
             LANDSCAPE
           </button>
         </div>
@@ -199,12 +199,12 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                 <circle cx="50" cy="50" r="41" fill="none" stroke="#AEB7C5" strokeWidth="8.5" />
                 <circle cx="50" cy="50" r="41" fill="none" stroke="#181D27" strokeWidth="5.5" strokeDasharray="34 6" />
                 {/* Champagne 12-o'clock center stripe */}
-                <rect x="46.5" y="5" width="7" height="9" rx="2" fill="#D4BC91" />
+                <rect x="46.5" y="5" width="7" height="9" rx="2" fill="#F5B53F" />
                 {/* 3 Spokes */}
                 <rect x="12" y="46" width="76" height="8" rx="3" fill="#2A3242" />
                 <rect x="46" y="50" width="8" height="39" rx="3" fill="#2A3242" />
                 {/* Center Horn Hub */}
-                <circle cx="50" cy="50" r="14" fill="#11151D" stroke="#D4BC91" strokeWidth="2.5" />
+                <circle cx="50" cy="50" r="14" fill="#11151D" stroke="#F5B53F" strokeWidth="2.5" />
                 <path d="M50 42 L55 54 L50 51.5 L45 54 Z" fill="#8CE4EC" />
               </svg>
             </div>
@@ -221,7 +221,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                   background: leftPressed
                     ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.92))'
                     : 'radial-gradient(circle, rgba(20,27,44,0.72), rgba(7,10,18,0.88))',
-                  border: leftPressed ? '2px solid #F6E2BC' : '1.5px solid rgba(212,188,145,0.5)',
+                  border: leftPressed ? '2px solid #FFD37A' : '1.5px solid rgba(212,188,145,0.5)',
                   boxShadow: leftPressed
                     ? '0 0 20px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
                     : '0 6px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.16)',
@@ -253,7 +253,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                 }}
                 aria-label="Steer Left"
               >
-                <ArrowLeft size={22} color={leftPressed ? '#F6E2BC' : '#E2E8F0'} />
+                <ArrowLeft size={22} color={leftPressed ? '#FFD37A' : '#E2E8F0'} />
               </button>
               <button
                 type="button"
@@ -264,7 +264,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                   background: rightPressed
                     ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.92))'
                     : 'radial-gradient(circle, rgba(20,27,44,0.72), rgba(7,10,18,0.88))',
-                  border: rightPressed ? '2px solid #F6E2BC' : '1.5px solid rgba(212,188,145,0.5)',
+                  border: rightPressed ? '2px solid #FFD37A' : '1.5px solid rgba(212,188,145,0.5)',
                   boxShadow: rightPressed
                     ? '0 0 20px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
                     : '0 6px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.16)',
@@ -296,7 +296,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                 }}
                 aria-label="Steer Right"
               >
-                <ArrowRight size={22} color={rightPressed ? '#F6E2BC' : '#E2E8F0'} />
+                <ArrowRight size={22} color={rightPressed ? '#FFD37A' : '#E2E8F0'} />
               </button>
             </div>
           )}
@@ -304,7 +304,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
           {controlScheme === 'tilt' && (
             <div
               className="aaa-frame font-display"
-              style={{ padding: '10px 14px', fontSize: 11, color: '#00E5FF' }}
+              style={{ padding: '10px 14px', fontSize: 11, color: '#6FE3EE' }}
             >
               GYRO TILT STEERING ACTIVE
             </div>
@@ -322,7 +322,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                 height: isShortLandscape ? 46 : 48,
                 borderRadius: '50%',
                 background: nitroPressed
-                  ? 'radial-gradient(circle, #F59E0B, #B45309)'
+                  ? 'radial-gradient(circle, #F5B53F, #B45309)'
                   : 'radial-gradient(circle, rgba(245,158,11,0.34), rgba(14,19,32,0.9))',
                 border: '1.5px solid rgba(245,158,11,0.85)',
                 boxShadow: nitroPressed
@@ -417,7 +417,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               background: brakePressed
                 ? 'linear-gradient(180deg, rgba(229,72,101,0.5), rgba(20,14,22,0.94))'
                 : 'linear-gradient(180deg, rgba(32,38,52,0.86), rgba(10,13,22,0.92))',
-              border: brakePressed ? '2px solid #FF4D79' : '1.5px solid rgba(229, 72, 101, 0.72)',
+              border: brakePressed ? '2px solid #FF6B78' : '1.5px solid rgba(229, 72, 101, 0.72)',
               boxShadow: brakePressed
                 ? '0 0 18px rgba(229,72,101,0.5)'
                 : '0 6px 16px rgba(0,0,0,0.55), inset 0 2px 0 rgba(255,255,255,0.16)',
@@ -452,7 +452,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               onTouchInput({ brake: false });
             }}
           >
-            <span style={{ width: '65%', height: 2.5, borderRadius: 99, background: '#FF4D79' }} />
+            <span style={{ width: '65%', height: 2.5, borderRadius: 99, background: '#FF6B78' }} />
             <span>BRAKE</span>
           </button>
 
@@ -467,7 +467,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               background: gasPressed
                 ? 'linear-gradient(180deg, rgba(212,188,145,0.48), rgba(14,19,30,0.96))'
                 : 'linear-gradient(180deg, rgba(36,44,62,0.86), rgba(9,12,20,0.92))',
-              border: gasPressed ? '2px solid #F6E2BC' : '1.5px solid rgba(212, 188, 145, 0.78)',
+              border: gasPressed ? '2px solid #FFD37A' : '1.5px solid rgba(212, 188, 145, 0.78)',
               boxShadow: gasPressed
                 ? '0 0 20px rgba(212,188,145,0.52)'
                 : '0 6px 18px rgba(0,0,0,0.58), inset 0 2px 0 rgba(255,255,255,0.2)',

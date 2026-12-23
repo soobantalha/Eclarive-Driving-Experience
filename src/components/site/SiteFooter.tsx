@@ -100,7 +100,7 @@ export const SiteFooter: React.FC = () => {
       >
         <span>{t.footer.rights}</span>
         <span className="font-display" style={{ letterSpacing: '0.14em', color: '#D4BC91' }}>
-          ÉCLARIVE • VERSION 1.0
+          ÉCLARIVE 1.1 • BEYOND EVERY HORIZON
         </span>
       </div>
     </footer>

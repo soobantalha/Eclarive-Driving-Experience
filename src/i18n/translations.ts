@@ -148,7 +148,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
     brand: {
       name: 'ÉCLARIVE',
       tagline: 'BEYOND EVERY HORIZON.',
-      version: 'VERSION 1.0',
+      version: 'VERSION 1.1',
       byDev: 'A GAME BY SOOBAN TALHA TECHNOLOGIES',
       devName: 'SOOBAN TALHA TECHNOLOGIES',
     },
@@ -163,7 +163,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
       language: 'Language',
     },
     hero: {
-      eyebrow: 'ÉCLARIVE VERSION 1.0 • SOOBAN TALHA TECHNOLOGIES',
+      eyebrow: 'ÉCLARIVE VERSION 1.1 • SOOBAN TALHA TECHNOLOGIES',
       headline: 'BEYOND EVERY HORIZON.',
       subcopy:
         'Discover the freedom of endless driving. Explore extraordinary landscapes, experience the open road, and create your own journey.',
@@ -201,7 +201,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
       glimpseTitle: 'A glimpse of gameplay.',
       glimpseBody:
         'Switch between Dynamic Chase, Low Hood, and Far Cinematic cameras across five distinct driving modes—from relaxed Zen cruises to relentless High Speed Challenges.',
-      finalEyebrow: 'VERSION 1.0 IS LIVE',
+      finalEyebrow: 'VERSION 1.1 IS LIVE',
       finalTitle: 'The open road awaits.',
       finalBody:
         'No account required. No downloads. Launch directly in your browser on desktop or mobile and drive beyond every horizon.',
@@ -218,13 +218,13 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
         'To bring technology, creativity and the excitement of driving together in one accessible, thoughtfully engineered digital experience.',
       developerLabel: 'DEVELOPER',
       founderEyebrow: 'A MESSAGE FROM THE FOUNDER',
-      founderTitle: 'Version 1.0',
+      founderTitle: 'Version 1.1',
       founderQuote1: 'Every great experience begins with an idea.',
       founderQuote2:
         'ÉCLARIVE represents our ambition to bring technology, creativity and the excitement of driving together in one accessible digital experience.',
       founderQuote3:
         'We believe that great products are built through attention to detail, thoughtful engineering and continuous improvement.',
-      founderQuote4: 'Version 1.0 is the beginning of this journey.',
+      founderQuote4: 'Version 1.1 is the beginning of this journey.',
       founderQuote5: 'Thank you for being part of it.',
       signatureRole: 'Founder',
       signatureCompany: 'Sooban Talha Technologies',
@@ -300,7 +300,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
     brand: {
       name: 'ÉCLARIVE',
       tagline: 'AU-DELÀ DE CHAQUE HORIZON.',
-      version: 'VERSION 1.0',
+      version: 'VERSION 1.1',
       byDev: 'UN JEU DE SOOBAN TALHA TECHNOLOGIES',
       devName: 'SOOBAN TALHA TECHNOLOGIES',
     },
@@ -315,7 +315,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
       language: 'Langue',
     },
     hero: {
-      eyebrow: 'ÉCLARIVE VERSION 1.0 • SOOBAN TALHA TECHNOLOGIES',
+      eyebrow: 'ÉCLARIVE VERSION 1.1 • SOOBAN TALHA TECHNOLOGIES',
       headline: 'BEYOND EVERY HORIZON.',
       subcopy:
         'Découvrez la liberté de la conduite infinie. Explorez des paysages extraordinaires, ressentez la route ouverte et créez votre propre voyage.',
@@ -353,7 +353,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
       glimpseTitle: 'Un aperçu du jeu.',
       glimpseBody:
         'Basculez entre trois caméras et cinq modes de jeu : Route Infinie, Contre-la-Montre, Haute Vitesse, Conduite Zen et Nuit.',
-      finalEyebrow: 'VERSION 1.0 DISPONIBLE',
+      finalEyebrow: 'VERSION 1.1 DISPONIBLE',
       finalTitle: 'La route ouverte vous attend.',
       finalBody:
         'Aucun compte requis. Lancez immédiatement dans votre navigateur sur ordinateur ou mobile.',
@@ -370,7 +370,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
         'Créer des expériences numériques accessibles qui inspirent l’exploration, procurent du plaisir et unissent technologie et créativité.',
       developerLabel: 'DÉVELOPPEUR',
       founderEyebrow: 'MESSAGE DU FONDATEUR',
-      founderTitle: 'À propos de la Version 1.0',
+      founderTitle: 'À propos de la Version 1.1',
       founderQuote1: 'Chaque grande expérience commence par une idée.',
       founderQuote2:
         'ÉCLARIVE est né d’une vision simple : créer une expérience de conduite captivante où chacun peut explorer de superbes environnements, profiter de la liberté de la route ouverte et dépasser les frontières habituelles.',
@@ -453,7 +453,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
     brand: {
       name: 'ÉCLARIVE',
       tagline: 'हर क्षितिज के पार।',
-      version: 'VERSION 1.0',
+      version: 'VERSION 1.1',
       byDev: 'SOOBAN TALHA TECHNOLOGIES द्वारा निर्मित गेम',
       devName: 'SOOBAN TALHA TECHNOLOGIES',
     },
@@ -468,7 +468,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
       language: 'भाषा',
     },
     hero: {
-      eyebrow: 'ÉCLARIVE VERSION 1.0 • SOOBAN TALHA TECHNOLOGIES',
+      eyebrow: 'ÉCLARIVE VERSION 1.1 • SOOBAN TALHA TECHNOLOGIES',
       headline: 'BEYOND EVERY HORIZON.',
       subcopy:
         'अंतहीन ड्राइविंग की आज़ादी का अनुभव करें। अद्भुत परिदृश्यों की सैर करें, खुली सड़क महसूस करें और अपनी यात्रा खुद रचें।',
@@ -506,7 +506,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
       glimpseTitle: 'गेमप्ले की झलक।',
       glimpseBody:
         'तीन कैमरा व्यू और पाँच अलग गेम मोड—एंडलेस ड्राइव, टाइम अटैक, हाई स्पीड चैलेंज, ज़ेन ड्राइव और नाइट ड्राइव।',
-      finalEyebrow: 'VERSION 1.0 लाइव है',
+      finalEyebrow: 'VERSION 1.1 लाइव है',
       finalTitle: 'खुली सड़क आपका इंतज़ार कर रही है।',
       finalBody: 'बिना अकाउंट और बिना डाउनलोड के सीधे अपने ब्राउज़र में खेलना शुरू करें।',
     },
@@ -522,7 +522,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationTree> = {
         'ऐसे सुलभ डिजिटल अनुभव बनाना जो अन्वेषण को प्रेरित करें, आनंद दें और तकनीक व रचनात्मकता को साथ लाएँ।',
       developerLabel: 'डेवलपर',
       founderEyebrow: 'संस्थापक का संदेश',
-      founderTitle: 'Version 1.0 पर एक संदेश',
+      founderTitle: 'Version 1.1 पर एक संदेश',
       founderQuote1: 'हर महान अनुभव एक विचार से शुरू होता है।',
       founderQuote2:
         'ÉCLARIVE की शुरुआत एक सरल दृष्टिकोण से हुई: एक ऐसा रोमांचक ड्राइविंग अनुभव बनाना जहाँ खिलाड़ी सुंदर वातावरण देख सकें, खुली सड़क की आज़ादी का आनंद ले सकें और परिचित सीमाओं से आगे बढ़ सकें।',

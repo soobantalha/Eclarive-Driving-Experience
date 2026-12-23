@@ -61,7 +61,7 @@ export const LeaderboardScreen: React.FC = () => {
           }}
         >
           {[
-            { label: 'BEST SINGLE DISTANCE', value: `${save.bestDistance.toLocaleString()} m`, color: '#00e5ff' },
+            { label: 'BEST SINGLE DISTANCE', value: `${save.bestDistance.toLocaleString()} m`, color: '#6fe3ee' },
             { label: 'HIGHEST SCORE', value: save.bestScore.toLocaleString(), color: '#1e6bff' },
             { label: 'PEAK SPEED', value: `${save.bestSpeedKmh} KM/H`, color: '#ff6a00' },
             { label: 'CAREER DISTANCE', value: `${(save.totalDistance / 1000).toFixed(2)} km`, color: '#00d47e' },
@@ -142,7 +142,7 @@ export const LeaderboardScreen: React.FC = () => {
                     }}
                   >
                     <div>
-                      <strong style={{ color: '#00e5ff' }}>{run.mode.replace('_', ' ').toUpperCase()}</strong>
+                      <strong style={{ color: '#6fe3ee' }}>{run.mode.replace('_', ' ').toUpperCase()}</strong>
                       <div style={{ color: '#8ea0bc' }}>
                         {run.maxSpeedKmh} km/h • {run.nearMisses} near misses
                       </div>
@@ -161,7 +161,7 @@ export const LeaderboardScreen: React.FC = () => {
         {/* Achievements */}
         <div className="glass-panel" style={{ padding: 18, borderRadius: 14 }}>
           <h3 className="font-display" style={{ margin: '0 0 14px', fontSize: 15, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Award size={18} color="#00e5ff" />
+            <Award size={18} color="#6fe3ee" />
             ACHIEVEMENTS ({save.unlockedAchievements.length} / {ACHIEVEMENTS.length})
           </h3>
           <div

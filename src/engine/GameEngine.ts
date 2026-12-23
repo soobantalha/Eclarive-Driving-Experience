@@ -14,6 +14,7 @@ import { OpenWorldPhysics } from './openworld/OpenWorldPhysics';
 import { OpenWorldTraffic } from './openworld/OpenWorldTraffic';
 import { roadGraph } from './openworld/RoadGraphRuntime';
 import { getStudioEnvMap, getTextureBundle } from './ProceduralTextures';
+import { RenderPipeline } from './RenderPipeline';
 import { RoadWorldManager } from './RoadWorldManager';
 import { TrafficManager } from './TrafficManager';
 import {
@@ -25,9 +26,15 @@ import { CAMERA_LABELS, ControlInput, VehiclePhysics } from './VehiclePhysics';
 
 export class GameEngine {
   private renderer: THREE.WebGLRenderer;
+  private pipeline: RenderPipeline;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private container: HTMLElement;
+
+  // Quality / adaptive performance state
+  private appliedQualityKey = '';
+  private adaptiveScale = 1;
+  private adaptiveTimer = 0;
 
   private envManager: EnvironmentManager;
   private roadManager: RoadWorldManager;
@@ -98,11 +105,12 @@ export class GameEngine {
     this.renderer = new THREE.WebGLRenderer({
       antialias: quality !== 'low',
       powerPreference: 'high-performance',
+      stencil: false,
     });
-    this.applyQualitySettings(quality, useGameStore.getState().save.settings.shadowsEnabled);
     this.renderer.setSize(container.clientWidth, container.clientHeight);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -116,6 +124,13 @@ export class GameEngine {
       Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
       0.15,
       1250
+    );
+    this.pipeline = new RenderPipeline(this.renderer, this.scene, this.camera);
+    this.applyQualitySettings(
+      quality,
+      useGameStore.getState().save.settings.shadowsEnabled,
+      useGameStore.getState().save.settings.resolutionScale ?? 1,
+      useGameStore.getState().save.settings.reflectionsEnabled ?? true
     );
 
     const shadows = useGameStore.getState().save.settings.shadowsEnabled && quality !== 'low';
@@ -146,18 +161,29 @@ export class GameEngine {
     resolutionScale = 1,
     reflectionsEnabled = true
   ) {
+    const w = Math.max(1, this.container.clientWidth);
+    const h = Math.max(1, this.container.clientHeight);
+    const key = `${quality}|${shadowsEnabled}|${resolutionScale}|${reflectionsEnabled}|${this.adaptiveScale.toFixed(2)}|${w}x${h}`;
+    if (key === this.appliedQualityKey) return;
+    this.appliedQualityKey = key;
+
     const dpr = window.devicePixelRatio || 1;
     const cap = quality === 'low' ? 1 : quality === 'medium' ? 1.25 : quality === 'high' ? 1.65 : 2;
-    this.renderer.setPixelRatio(Math.min(dpr, cap) * resolutionScale);
+    const effectivePixelRatio = Math.min(dpr, cap) * resolutionScale * this.adaptiveScale;
+    this.renderer.setPixelRatio(effectivePixelRatio);
+    this.renderer.setSize(w, h);
     this.renderer.shadowMap.enabled = shadowsEnabled && quality !== 'low';
     this.renderer.shadowMap.type =
       quality === 'ultra' || quality === 'high' ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+    this.renderer.toneMappingExposure =
+      quality === 'ultra' ? 1.02 : quality === 'low' ? 1.12 : 1.06;
     if (this.scene && this.studioEnvMap) {
       this.scene.environment = reflectionsEnabled ? this.studioEnvMap : null;
     }
     if (this.envManager) {
       this.envManager.setShadowsEnabled(this.renderer.shadowMap.enabled);
     }
+    this.pipeline.setQuality(quality, effectivePixelRatio, w, h);
   }
 
   public setTouchInput(partial: Partial<ControlInput>) {
@@ -266,7 +292,8 @@ export class GameEngine {
     const h = Math.max(1, this.container.clientHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
+    // The quality key includes viewport size, so the next frame re-sizes renderer + composer.
+    this.appliedQualityKey = '';
   };
 
   private onKeyDown = (e: KeyboardEvent) => {
@@ -500,6 +527,20 @@ export class GameEngine {
     this.syncPlayerVehicleMesh();
 
     const settings = state.save.settings;
+
+    // Adaptive resolution: hold a stable frame rate by nudging internal resolution.
+    this.adaptiveTimer += dt;
+    if (this.adaptiveTimer >= 1.5) {
+      this.adaptiveTimer = 0;
+      if (!document.hidden) {
+        if (this.currentFps > 0 && this.currentFps < 44 && this.adaptiveScale > 0.68) {
+          this.adaptiveScale = Math.max(0.68, this.adaptiveScale - 0.1);
+        } else if (this.currentFps > 57 && this.adaptiveScale < 1) {
+          this.adaptiveScale = Math.min(1, this.adaptiveScale + 0.05);
+        }
+      }
+    }
+
     this.applyQualitySettings(
       settings.graphicsQuality,
       settings.shadowsEnabled,
@@ -509,7 +550,7 @@ export class GameEngine {
 
     if (isPlaying && (state.paused || state.worldMapOpen || state.missionsOpen)) {
       audioManager.setDrivingActive(false);
-      this.renderer.render(this.scene, this.camera);
+      this.pipeline.render();
       return;
     }
 
@@ -550,15 +591,20 @@ export class GameEngine {
         region
       );
 
-      telem = this.openPhysics.update(
-        dt,
-        input,
-        vehSpec,
-        upgrades,
-        settings.steeringSensitivity,
-        this.envManager.getRoadGripMultiplier(),
-        isDemoMode
-      );
+      // Semi-fixed sub-stepping keeps handling stable at any frame rate.
+      const owSubSteps = Math.min(4, Math.max(1, Math.ceil(dt / (1 / 120))));
+      const owSubDt = dt / owSubSteps;
+      for (let s = 0; s < owSubSteps; s++) {
+        telem = this.openPhysics.update(
+          owSubDt,
+          input,
+          vehSpec,
+          upgrades,
+          settings.steeringSensitivity,
+          this.envManager.getRoadGripMultiplier(),
+          isDemoMode
+        );
+      }
 
       speedKmh = Math.abs(this.openPhysics.speedMps) * 3.6;
 
@@ -716,15 +762,19 @@ export class GameEngine {
         state.selectedMode
       );
 
-      telem = this.physics.update(
-        dt,
-        input,
-        vehSpec,
-        upgrades,
-        settings.steeringSensitivity,
-        this.envManager.getRoadGripMultiplier(),
-        false
-      );
+      const hwSubSteps = Math.min(4, Math.max(1, Math.ceil(dt / (1 / 120))));
+      const hwSubDt = dt / hwSubSteps;
+      for (let s = 0; s < hwSubSteps; s++) {
+        telem = this.physics.update(
+          hwSubDt,
+          input,
+          vehSpec,
+          upgrades,
+          settings.steeringSensitivity,
+          this.envManager.getRoadGripMultiplier(),
+          false
+        );
+      }
 
       speedKmh = this.physics.speedMps * 3.6;
 
@@ -1126,12 +1176,13 @@ export class GameEngine {
       });
     }
 
-    this.renderer.render(this.scene, this.camera);
+    this.pipeline.render();
   };
 
   public dispose() {
     this.disposed = true;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.pipeline.dispose();
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('orientationchange', this.onResize);
     window.visualViewport?.removeEventListener('resize', this.onResize);

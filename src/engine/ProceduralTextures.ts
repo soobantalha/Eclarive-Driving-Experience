@@ -322,7 +322,7 @@ export function getTextureBundle(): TextureBundle {
   sctx.fillText('ÉCLARIVE  //  EXPRESSWAY', 256, 56);
   sctx.fillStyle = '#D4BC91';
   sctx.font = '600 18px "Manrope", sans-serif';
-  sctx.fillText('BEYOND EVERY HORIZON  •  VERSION 1.0', 256, 94);
+  sctx.fillText('BEYOND EVERY HORIZON  •  VERSION 1.1', 256, 94);
   const gantrySignMap = new THREE.CanvasTexture(sCanvas);
   gantrySignMap.colorSpace = THREE.SRGBColorSpace;
 

@@ -151,11 +151,14 @@ export class RoadWorldManager {
     this.sharedGroundGeo.rotateX(-Math.PI / 2);
     this.sharedOceanGeo.rotateX(-Math.PI / 2);
 
-    this.roadMat = new THREE.MeshStandardMaterial({
+    this.roadMat = new THREE.MeshPhysicalMaterial({
       map: tex.roadMap,
       roughnessMap: tex.roadRoughnessMap,
-      roughness: 0.72,
-      metalness: 0.18,
+      roughness: 0.58,
+      metalness: 0.26,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: 1.6,
     });
     applyWetAsphaltShader(this.roadMat, 0.55);
 
@@ -164,8 +167,9 @@ export class RoadWorldManager {
       emissiveMap: tex.buildingEmissiveMap,
       emissive: new THREE.Color('#FFE0B5'),
       emissiveIntensity: 0.52,
-      roughness: 0.22,
-      metalness: 0.65,
+      roughness: 0.18,
+      metalness: 0.72,
+      envMapIntensity: 1.5,
     });
 
     this.oceanMat = new THREE.MeshStandardMaterial({
@@ -351,14 +355,30 @@ export class RoadWorldManager {
         const w = 9 + ((seed * 7 + i * 3) % 8);
         const d = 10 + ((seed * 5 + i * 4) % 6);
         const h = 22 + ((seed * 13 + i * 11 + (side > 0 ? 7 : 0)) % 36);
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.buildingMat);
         const xPos = side * (25 + w * 0.5 + ((seed + i) % 3) * 6);
-        tower.position.set(xPos, h * 0.5 - 1.5, z);
-
-        // Champagne crown trim
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.45, d + 0.4), beaconMat);
-        crown.position.set(xPos, h - 1.4, z);
-        g.add(tower, crown);
+        // Street podium with deeper footprint
+        const podium = new THREE.Mesh(new THREE.BoxGeometry(w + 5, 4.4, d + 5), this.buildingMat);
+        podium.position.set(xPos, 0.6, z);
+        podium.castShadow = true;
+        // Main shaft with curtain-wall facade
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.buildingMat);
+        tower.position.set(xPos, h * 0.5 + 2.6, z);
+        tower.castShadow = true;
+        // Glass setback crown
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(w * 0.72, h * 0.28, d * 0.72), glassFinMat);
+        upper.position.set(xPos, h * 1.14 + 2.6, z);
+        // Vertical structural fins break up the facade
+        for (let f = -1; f <= 1; f++) {
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(0.35, h * 0.94, d + 0.5), this.steelMat);
+          fin.position.set(xPos + f * w * 0.33, h * 0.5 + 2.6, z);
+          g.add(fin);
+        }
+        // Champagne crown trim and rooftop mast
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.74, 0.4, d * 0.74), beaconMat);
+        crown.position.set(xPos, h * 1.28 + 2.6, z);
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.32, 10, 6), this.steelMat);
+        mast.position.set(xPos, h * 1.28 + 7.8, z);
+        g.add(podium, tower, upper, crown, mast);
       }
 
       // Coastal boulevard palms flanking outer barrier

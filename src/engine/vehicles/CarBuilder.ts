@@ -722,6 +722,16 @@ export function buildSculptedCar(
   frontLip.position.set(0, isSuv ? 0.35 : 0.21, -L * 0.462);
   bodyGroup.add(frontLip);
 
+  // Twin chrome intake slats and rear badge bar for a finished showroom face
+  for (let gt = 0; gt < 2; gt++) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(W * 0.58, 0.018, 0.05), mats.chrome);
+    slat.position.set(0, (isSuv ? 0.42 : 0.25) + (gt === 0 ? 0.022 : -0.022), -L * 0.492);
+    bodyGroup.add(slat);
+  }
+  const badgeBar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.036, 0.03), mats.chrome);
+  badgeBar.position.set(0, isSuv ? 0.92 : 0.7, L * 0.487);
+  bodyGroup.add(badgeBar);
+
   for (const sx of [-1, 1]) {
     // Vented fender breather behind the front wheel
     const breather = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.1, 0.28), mats.trim);

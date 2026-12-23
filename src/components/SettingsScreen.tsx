@@ -206,7 +206,7 @@ export const SettingsScreen: React.FC = () => {
                       { v: 1, label: '100%' },
                       { v: 1.25, label: '125%' },
                     ],
-                    (v) => updateSettings({ resolutionScale: v })
+                    (v) => updateSettings({ resolutionScale: v as 0.75 | 1 | 1.25 })
                   )}
                 </div>
                 <div className="ev-setrow">
@@ -221,7 +221,7 @@ export const SettingsScreen: React.FC = () => {
                       { v: 60, label: '60' },
                       { v: 120, label: '120' },
                     ],
-                    (v) => updateSettings({ fpsLimit: v })
+                    (v) => updateSettings({ fpsLimit: v as 30 | 60 | 120 })
                   )}
                 </div>
                 <Switch label="SHADOWS" checked={s.shadowsEnabled} onChange={(val) => updateSettings({ shadowsEnabled: val })} />
@@ -364,7 +364,7 @@ export const SettingsScreen: React.FC = () => {
                       { v: 75, label: '75°' },
                       { v: 85, label: '85°' },
                     ],
-                    (v) => updateSettings({ cameraFov: v })
+                    (v) => updateSettings({ cameraFov: v as 55 | 64 | 75 | 85 })
                   )}
                 </div>
                 <Switch label="CAMERA SHAKE" checked={s.cameraShake ?? true} onChange={(val) => updateSettings({ cameraShake: val })} />

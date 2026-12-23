@@ -212,32 +212,69 @@ export function getTextureBundle(): TextureBundle {
 
   // 3. Architectural skyscraper facade & emissive window maps
   const bCanvas = document.createElement('canvas');
-  bCanvas.width = 256;
-  bCanvas.height = 512;
+  bCanvas.width = 512;
+  bCanvas.height = 1024;
   const bctx = bCanvas.getContext('2d')!;
-  bctx.fillStyle = '#141822';
-  bctx.fillRect(0, 0, 256, 512);
 
   const eCanvas = document.createElement('canvas');
-  eCanvas.width = 256;
-  eCanvas.height = 512;
+  eCanvas.width = 512;
+  eCanvas.height = 1024;
   const ectx = eCanvas.getContext('2d')!;
-  ectx.fillStyle = '#000000';
-  ectx.fillRect(0, 0, 256, 512);
 
-  for (let r = 0; r < 20; r++) {
-    for (let c = 0; c < 8; c++) {
-      const wx = 12 + c * 30;
-      const wy = 12 + r * 24;
-      bctx.fillStyle = '#253145';
-      bctx.fillRect(wx, wy, 18, 14);
-      const litRoll = Math.random();
-      if (litRoll > 0.45) {
-        const hue = litRoll > 0.9 ? '#8CE4EC' : litRoll > 0.72 ? '#D4BC91' : '#9EB6DF';
-        ectx.fillStyle = hue;
-        ectx.fillRect(wx + 1, wy + 1, 16, 12);
+  // Concrete-and-glass curtain wall base
+  const facadeGrad = bctx.createLinearGradient(0, 0, 0, 1024);
+  facadeGrad.addColorStop(0, '#2b3448');
+  facadeGrad.addColorStop(0.55, '#1e2636');
+  facadeGrad.addColorStop(1, '#131924');
+  bctx.fillStyle = facadeGrad;
+  bctx.fillRect(0, 0, 512, 1024);
+  ectx.fillStyle = '#000000';
+  ectx.fillRect(0, 0, 512, 1024);
+
+  // 16 window bays x 32 floors with mullions, slab bands, blinds and lit tones
+  const cols = 16;
+  const rows = 32;
+  const cw = 512 / cols;
+  const rh = 1024 / rows;
+  let seed = 20261;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh;
+    bctx.fillStyle = r % 2 === 0 ? '#39445a' : '#2c3547';
+    bctx.fillRect(0, y, 512, 3);
+    ectx.fillStyle = '#000000';
+    ectx.fillRect(0, y, 512, 3);
+    for (let c = 0; c < cols; c++) {
+      const x = c * cw;
+      const pane = bctx.createLinearGradient(x, y, x + cw, y + rh);
+      pane.addColorStop(0, '#355074');
+      pane.addColorStop(0.5, '#1c2a40');
+      pane.addColorStop(1, '#2a3b56');
+      bctx.fillStyle = pane;
+      bctx.fillRect(x + 3, y + 7, cw - 6, rh - 12);
+      bctx.fillStyle = '#3d4a61';
+      bctx.fillRect(x + cw / 2 - 1, y + 7, 2, rh - 12);
+      const lit = rnd();
+      if (lit > 0.42) {
+        const tone = lit > 0.93 ? '#9fe8f2' : lit > 0.75 ? '#ffe2a8' : lit > 0.58 ? '#f7d089' : '#cfdcf5';
+        ectx.fillStyle = tone;
+        ectx.fillRect(x + 4, y + 8, cw - 8, (rh - 14) * (lit > 0.7 ? 1 : 0.55));
+        if (lit > 0.86) {
+          ectx.fillStyle = 'rgba(0,0,0,0.35)';
+          ectx.fillRect(x + 4, y + 8, cw - 8, 4);
+        }
       }
     }
+    bctx.fillStyle = 'rgba(10,14,22,0.6)';
+    bctx.fillRect(0, y + rh - 4, 512, 4);
+  }
+  // Structural piers every four bays
+  for (let c = 0; c <= cols; c += 4) {
+    bctx.fillStyle = '#44506a';
+    bctx.fillRect(c * cw - 2, 0, 5, 1024);
   }
 
   const buildingDayMap = new THREE.CanvasTexture(bCanvas);

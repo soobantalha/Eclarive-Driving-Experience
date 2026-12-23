@@ -795,3 +795,25 @@
     font-size: 9px !important;
   }
 }
+
+/* Garage fleet cards: no photos, premium carbon tiles */
+.ev-vehcard {
+  background:
+    radial-gradient(ellipse 90% 70% at 85% 0%, rgba(111, 227, 238, 0.22) 0%, transparent 60%),
+    linear-gradient(150deg, #1b2432 0%, #0d1219 55%, #070a0e 100%);
+}
+.ev-vehcard::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 7px);
+  pointer-events: none;
+}
+.ev-vehcard::after {
+  background: linear-gradient(180deg, transparent 20%, rgba(4, 6, 10, 0.85) 100%);
+}
+.ev-vehcard.is-on {
+  background:
+    radial-gradient(ellipse 90% 70% at 85% 0%, rgba(245, 181, 63, 0.3) 0%, transparent 60%),
+    linear-gradient(150deg, #262b30 0%, #10141a 60%, #070a0e 100%);
+}

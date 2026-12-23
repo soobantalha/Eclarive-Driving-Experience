@@ -95,17 +95,20 @@ export class OpenWorldBuilder {
       emissiveMap: tex.buildingEmissiveMap,
       emissive: new THREE.Color('#ffffff'),
       emissiveIntensity: 0.25,
-      roughness: 0.35,
-      metalness: 0.45,
+      roughness: 0.26,
+      metalness: 0.56,
+      envMapIntensity: 1.5,
     });
 
     this.glassTowerMat = new THREE.MeshPhysicalMaterial({
-      color: '#1b3152',
+      color: '#24446e',
       emissive: '#0e2444',
       emissiveIntensity: 0.3,
-      roughness: 0.14,
-      metalness: 0.72,
-      clearcoat: 0.9,
+      roughness: 0.1,
+      metalness: 0.78,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.9,
     });
 
     this.concreteMat = new THREE.MeshStandardMaterial({

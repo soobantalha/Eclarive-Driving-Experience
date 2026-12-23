@@ -31,12 +31,12 @@ export function createVehicleMaterials(
   const isObsidian = colorHex.toLowerCase() === '#141720';
   const paint = new THREE.MeshPhysicalMaterial({
     color: colorHex,
-    roughness: isObsidian ? 0.22 : 0.13,
-    metalness: isObsidian ? 0.48 : 0.56,
+    roughness: isObsidian ? 0.18 : 0.08,
+    metalness: isObsidian ? 0.55 : 0.68,
     clearcoat: 1.0,
-    clearcoatRoughness: isObsidian ? 0.1 : 0.04,
-    reflectivity: 0.96,
-    envMapIntensity: 1.9,
+    clearcoatRoughness: 0.025,
+    reflectivity: 1.0,
+    envMapIntensity: 2.35,
   });
 
   const accent = new THREE.MeshPhysicalMaterial({
@@ -58,14 +58,15 @@ export function createVehicleMaterials(
   });
 
   const glass = new THREE.MeshPhysicalMaterial({
-    color: '#0A111D',
-    roughness: 0.04,
-    metalness: 0.16,
+    color: '#2C4058',
+    roughness: 0.02,
+    metalness: 0.55,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.03,
+    clearcoatRoughness: 0.02,
     transparent: true,
-    opacity: 0.74,
-    envMapIntensity: 1.8,
+    opacity: 0.78,
+    reflectivity: 1.0,
+    envMapIntensity: 3.1,
   });
 
   const windscreenClear = new THREE.MeshPhysicalMaterial({
@@ -121,9 +122,9 @@ export function createVehicleMaterials(
 
   const rim = new THREE.MeshStandardMaterial({
     color: rimColor,
-    roughness: rimStyle === 'track_5' ? 0.32 : 0.18,
-    metalness: 0.9,
-    envMapIntensity: 1.45,
+    roughness: rimStyle === 'track_5' ? 0.24 : 0.1,
+    metalness: 0.98,
+    envMapIntensity: 2.1,
   });
 
   const tire = new THREE.MeshStandardMaterial({
@@ -146,9 +147,9 @@ export function createVehicleMaterials(
 
   const headlight = new THREE.MeshStandardMaterial({
     color: '#F8FBFF',
-    emissive: '#DDEEFF',
-    emissiveIntensity: 1.4,
-    roughness: 0.08,
+    emissive: '#E6F2FF',
+    emissiveIntensity: 2.1,
+    roughness: 0.06,
   });
 
   const brakeLight = new THREE.MeshStandardMaterial({

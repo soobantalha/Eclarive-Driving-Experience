@@ -712,6 +712,45 @@ export function buildSculptedCar(
     }
   }
 
+  // 9b. Premium Detail Kit shared by every car (vented fenders, DRL blades, lower aero, fin, handles)
+  const belt = chassisProfile.beltY;
+  const lowerIntake = new THREE.Mesh(new THREE.BoxGeometry(W * 0.64, 0.1, 0.07), mats.trim);
+  lowerIntake.position.set(0, isSuv ? 0.42 : 0.25, -L * 0.487);
+  bodyGroup.add(lowerIntake);
+
+  const frontLip = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, 0.035, 0.2), mats.carbon);
+  frontLip.position.set(0, isSuv ? 0.35 : 0.21, -L * 0.462);
+  bodyGroup.add(frontLip);
+
+  for (const sx of [-1, 1]) {
+    // Vented fender breather behind the front wheel
+    const breather = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.1, 0.28), mats.trim);
+    breather.position.set(sx * (W * 0.443), belt * 0.72, frontZ + wheelRadius * 1.75);
+    breather.rotation.x = -0.12;
+    bodyGroup.add(breather);
+    const breatherBlade = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.022, 0.24), mats.accent);
+    breatherBlade.position.set(sx * (W * 0.452), belt * 0.66, frontZ + wheelRadius * 1.75);
+    breatherBlade.rotation.x = -0.12;
+    bodyGroup.add(breatherBlade);
+
+    // Flush door handle
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.026, 0.2), mats.chrome);
+    handle.position.set(sx * (W * 0.444), belt * 0.86, 0.12);
+    bodyGroup.add(handle);
+
+    // Stretched LED daytime-running blade under each headlight
+    const drl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.016, 0.03), mats.headlight);
+    drl.position.set(sx * (W * 0.335), hlY - 0.045, -L * 0.489);
+    drl.rotation.y = sx * -0.22;
+    bodyGroup.add(drl);
+  }
+
+  // Shark-fin roof antenna
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.075, 0.17), mats.carbon);
+  fin.position.set(0, H * 0.99, L * 0.19);
+  fin.rotation.x = -0.34;
+  bodyGroup.add(fin);
+
   // 10. Interior Cockpit + Steering Wheel
   const { steeringPivot, eyeAnchor } = buildInteriorCockpit(bodyGroup, spec, mats);
 

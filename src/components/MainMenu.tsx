@@ -21,13 +21,7 @@ import {
 import { audioManager } from '../audio/AudioManager';
 import { CAREER_LEVELS } from '../data/levels';
 import { getModeConfig } from '../data/modes';
-import {
-  getEstimatedPowerPs,
-  getVehicleById,
-  getVehicleHighlights,
-  MOTORCYCLES,
-  VEHICLES,
-} from '../data/vehicles';
+import { getEstimatedPowerPs, getVehicleById, VEHICLES } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
 import {
   enterLandscapeFullscreen,
@@ -63,7 +57,6 @@ export const MainMenu: React.FC = () => {
   const modeCfg = getModeConfig(selectedMode);
   const driverName = save.profile.driverName || 'DRIVER';
   const powerPs = getEstimatedPowerPs(vehicle);
-  const highlights = getVehicleHighlights(vehicle).slice(0, 3);
 
   const curLevelXpBase = Math.pow(Math.max(0, save.playerLevel - 1), 2) * 220;
   const nextLevelXp = Math.pow(save.playerLevel, 2) * 220;
@@ -217,15 +210,15 @@ export const MainMenu: React.FC = () => {
       <div className="e11-menu-grid">
         <div className="e11-menu-left">
           <div className="e11-menu-heading">
-            <div className="e11-kicker">SOOBAN TALHA TECHNOLOGIES</div>
-            <h1>
-              BEYOND
-              <br />
-              EVERY
-              <br />
-              HORIZON.
-              <em>ÉCLARIVE 1.1</em>
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+              <img src="/eclarive-logo.png" alt="ÉCLARIVE crest" style={{ height: 52, width: 'auto', filter: 'drop-shadow(0 6px 18px rgba(245,181,63,0.4))' }} />
+              <div>
+                <div style={{ fontFamily: 'var(--e11-display)', fontWeight: 800, fontSize: 'clamp(22px, 3vw, 34px)', lineHeight: 0.9, letterSpacing: '0.04em' }}>
+                  ÉCLARIVE
+                </div>
+                <div className="e11-kicker" style={{ marginBottom: 0 }}>BEYOND EVERY HORIZON · V1.1</div>
+              </div>
+            </div>
           </div>
 
           <nav className="e11-nav custom-scroll" aria-label="Main menu">
@@ -242,11 +235,6 @@ export const MainMenu: React.FC = () => {
                 <span className="e11-nav-item__label">
                   {save.totalRuns > 0 ? 'Continue' : 'Start Engine'}
                 </span>
-                <span className="e11-nav-item__meta">
-                  {selectedMode === 'career'
-                    ? `CAREER · STAGE ${String(activeLevelId).padStart(2, '0')}`
-                    : `${modeCfg.name} · ACTIVE MODE`}
-                </span>
               </span>
               <ChevronRight size={16} className="e11-nav-item__chev" />
             </button>
@@ -262,7 +250,6 @@ export const MainMenu: React.FC = () => {
                 <span className="e11-nav-item__icon">{item.icon}</span>
                 <span className="e11-nav-item__body">
                   <span className="e11-nav-item__label">{item.label}</span>
-                  <span className="e11-nav-item__meta">{item.meta}</span>
                 </span>
                 <ChevronRight size={16} className="e11-nav-item__chev" />
               </button>
@@ -272,51 +259,43 @@ export const MainMenu: React.FC = () => {
 
         {/* RIGHT: ACTIVE MACHINE CARD OVER LIVE 3D SCENE */}
         <div className="e11-menu-right">
-          <div className="e11-machine-card e11-panel--cut">
-            <div className="e11-kicker" style={{ color: 'var(--e11-ice)' }}>
-              ACTIVE MACHINE · CLASS {vehicle.performanceClass}
+          <div className="e11-machine-card e11-panel--cut" style={{ position: 'relative', overflow: 'hidden' }}>
+            <div className="ev-menu-art" aria-hidden="true">
+              <img src={`/art/mode-${selectedMode === 'career' ? 'career' : selectedMode === 'open_world' ? 'openworld' : selectedMode === 'time_attack' ? 'timeattack' : selectedMode === 'high_speed' ? 'highspeed' : selectedMode === 'night_drive' ? 'night' : selectedMode}.jpg`} alt="" />
             </div>
-            <div className="e11-machine-card__name">{vehicle.name}</div>
-            <div style={{ fontSize: 11.5, color: 'var(--e11-mute)', marginBottom: 10 }}>
-              {vehicle.categoryLabel} · {vehicle.stats.massKg} KG · {vehicle.soundProfile.toUpperCase()}
-            </div>
-
-            <div className="e11-machine-card__stat">
-              <span>EST. OUTPUT</span>
-              <strong>{powerPs} PS</strong>
-            </div>
-            <div className="e11-machine-card__stat">
-              <span>BODY STYLE</span>
-              <strong>{vehicle.bodyStyle.replace('_', ' ').toUpperCase()}</strong>
-            </div>
-            {highlights.map((h) => (
-              <div key={h} style={{ fontSize: 11, color: 'var(--e11-mute)', marginTop: 6, lineHeight: 1.4 }}>
-                — {h}
+            <div className="ev-menu-copy">
+              <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8 }}>
+                <span className="ev-tag">CLASS {vehicle.performanceClass}</span>
+                <span className="ev-tag ev-tag--ice">{vehicle.categoryLabel}</span>
               </div>
-            ))}
+              <div className="e11-machine-card__name">{vehicle.name}</div>
 
-            <div style={{ display: 'flex', gap: 6, marginTop: 12, flexWrap: 'wrap' }}>
+              <div className="ev-menu-stats">
+                <div className="ev-stat">
+                  <span>OUTPUT</span>
+                  <strong style={{ color: '#F5B53F' }}>{powerPs} PS</strong>
+                </div>
+                <div className="ev-stat">
+                  <span>TOP SPEED</span>
+                  <strong style={{ color: '#6FE3EE' }}>{vehicle.stats.topSpeed}</strong>
+                </div>
+                <div className="ev-stat">
+                  <span>MASS</span>
+                  <strong>{vehicle.stats.massKg}</strong>
+                </div>
+              </div>
+
               <button
                 className="e11-btn e11-btn--sm e11-btn--ghost"
+                style={{ marginTop: 12 }}
                 onClick={() =>
                   act(() => {
-                    setGarageFilter('car');
+                    setGarageFilter('all');
                     setScreen('garage');
                   })
                 }
               >
-                CARS
-              </button>
-              <button
-                className="e11-btn e11-btn--sm e11-btn--ghost"
-                onClick={() =>
-                  act(() => {
-                    setGarageFilter('motorcycle');
-                    setScreen('garage');
-                  })
-                }
-              >
-                BIKES · {MOTORCYCLES.length}
+                <Sparkles size={12} /> GARAGE · {VEHICLES.length} MACHINES
               </button>
             </div>
           </div>

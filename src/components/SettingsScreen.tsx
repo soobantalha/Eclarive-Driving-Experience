@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   Camera,
@@ -25,29 +25,36 @@ import { enterLandscapeFullscreen } from '../utils/mobileOrientation';
 
 type SettingsTab = 'graphics' | 'audio' | 'controls' | 'camera' | 'gameplay' | 'general';
 
-interface ConsoleSwitchProps {
+const TAB_ART: Record<SettingsTab, string> = {
+  graphics: '/art/world-city.jpg',
+  audio: '/art/mode-night.jpg',
+  controls: '/art/mode-timeattack.jpg',
+  camera: '/art/mode-highspeed.jpg',
+  gameplay: '/art/mode-endless.jpg',
+  general: '/art/mode-zen.jpg',
+};
+
+const Switch: React.FC<{
   label: string;
   desc?: string;
   checked: boolean;
   onChange: (next: boolean) => void;
-}
-
-const ConsoleSwitch: React.FC<ConsoleSwitchProps> = ({ label, desc, checked, onChange }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, gap: 12 }}>
-    <div>
-      <div style={{ color: '#E2E8F0', fontWeight: 600 }}>{label}</div>
-      {desc && <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }}>{desc}</div>}
+}> = ({ label, desc, checked, onChange }) => (
+  <div className="ev-switchrow">
+    <div className="ev-switchrow__label">
+      {label}
+      {desc && <small>{desc}</small>}
     </div>
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       onClick={() => {
         audioManager.playUiClick(checked ? 580 : 740);
         onChange(!checked);
       }}
       className={`aaa-switch ${checked ? 'is-on' : ''}`}
-      aria-label={label}
     >
       <span className="aaa-switch-thumb" />
     </button>
@@ -76,19 +83,6 @@ export const SettingsScreen: React.FC = () => {
   const [nameDraft, setNameDraft] = useState(save.profile.driverName || '');
   const [nameSavedMsg, setNameSavedMsg] = useState<string | null>(null);
   const [deleteMsg, setDeleteMsg] = useState<string | null>(null);
-  const [isNarrow, setIsNarrow] = useState(
-    typeof window !== 'undefined' ? window.innerWidth < 760 : false
-  );
-
-  useEffect(() => {
-    const onResize = () => setIsNarrow(window.innerWidth < 760);
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('orientationchange', onResize);
-    };
-  }, []);
 
   const click = (fn: () => void) => {
     audioManager.playUiClick(650);
@@ -99,13 +93,14 @@ export const SettingsScreen: React.FC = () => {
   const activeHudTheme = s.hudTheme ?? 'neon';
 
   const tabs: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'graphics', label: 'GRAPHICS', icon: <Monitor size={15} /> },
-    { id: 'audio', label: 'AUDIO', icon: <Volume2 size={15} /> },
-    { id: 'controls', label: 'CONTROLS', icon: <Gamepad2 size={15} /> },
-    { id: 'camera', label: 'CAMERA', icon: <Camera size={15} /> },
-    { id: 'gameplay', label: 'GAMEPLAY', icon: <Gauge size={15} /> },
-    { id: 'general', label: 'GENERAL', icon: <Sliders size={15} /> },
+    { id: 'graphics', label: 'GRAPHICS', icon: <Monitor size={14} /> },
+    { id: 'audio', label: 'AUDIO', icon: <Volume2 size={14} /> },
+    { id: 'controls', label: 'CONTROLS', icon: <Gamepad2 size={14} /> },
+    { id: 'camera', label: 'CAMERA', icon: <Camera size={14} /> },
+    { id: 'gameplay', label: 'GAMEPLAY', icon: <Gauge size={14} /> },
+    { id: 'general', label: 'GENERAL', icon: <Sliders size={14} /> },
   ];
+  const activeMeta = tabs.find((tb) => tb.id === activeTab)!;
 
   const handleLandscapeRequest = async () => {
     audioManager.playUiClick(700);
@@ -120,638 +115,408 @@ export const SettingsScreen: React.FC = () => {
     }
   };
 
-  return (
-    <div
-      className="safe-pad ec-landscape-compact-pad"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 45,
-        background: 'rgba(6, 9, 17, 0.95)',
-        backdropFilter: 'blur(18px)',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: 'clamp(10px, 2.5vw, 24px)',
-        gap: 12,
-      }}
-    >
-      {/* Top Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+  const seg = <T extends string | number>(
+    value: T,
+    options: { v: T; label: string }[],
+    onPick: (v: T) => void
+  ) => (
+    <div className="ev-seg">
+      {options.map((o) => (
         <button
-          className="aaa-btn-cyan"
-          onClick={() => click(() => setScreen(runActive ? 'playing' : 'menu'))}
-          style={{ padding: '8px 16px', display: 'flex', alignItems: 'center', gap: 7, fontSize: 12 }}
+          key={String(o.v)}
+          type="button"
+          className={value === o.v ? 'is-on' : ''}
+          onClick={() => click(() => onPick(o.v))}
         >
-          <ArrowLeft size={16} />
-          {t.game.back}
+          {o.label}
         </button>
+      ))}
+    </div>
+  );
 
-        <div style={{ textAlign: 'center' }}>
-          <div className="font-display ec-landscape-hide" style={{ fontSize: 9.5, letterSpacing: '0.22em', color: '#FF4B5C' }}>
-            SYSTEM CONFIGURATION
-          </div>
-          <h2 className="font-display" style={{ margin: 0, fontSize: 'clamp(17px, 2.8vw, 24px)' }}>
-            {t.game.settings}
-          </h2>
+  return (
+    <div className="ev-shell ev-shell--settings">
+      <div className="ev-garage__top">
+        <button className="ev-iconbtn" onClick={() => click(() => setScreen(runActive ? 'playing' : 'menu'))} aria-label={t.game.back}>
+          <ArrowLeft size={16} />
+        </button>
+        <div className="ev-shell__title">
+          {t.game.settings}
+          <small>V1.1</small>
         </div>
-
-        <button
-          className="aaa-btn-cyan"
-          onClick={() => click(() => resetSettings())}
-          style={{ padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 5, fontSize: 11 }}
-        >
-          <RotateCcw size={13} />
-          RESET
+        <div className="ev-garage__spacer" />
+        <button className="ev-btn ev-btn--sm" onClick={() => click(() => resetSettings())}>
+          <RotateCcw size={12} /> RESET
         </button>
       </div>
 
-      {/* Console Two-Column Layout (Sidebar Categories + Structured Option Panel) */}
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'grid',
-          gridTemplateColumns: isNarrow ? '1fr' : '210px minmax(0, 1fr)',
-          gridTemplateRows: isNarrow ? 'auto minmax(0, 1fr)' : 'minmax(0, 1fr)',
-          gap: 12,
-        }}
-      >
-        {/* Left Navigation Tabs */}
-        <div
-          className="custom-scroll"
-          style={{
-            display: 'flex',
-            flexDirection: isNarrow ? 'row' : 'column',
-            gap: 6,
-            overflowX: isNarrow ? 'auto' : 'hidden',
-            overflowY: isNarrow ? 'hidden' : 'auto',
-            paddingBottom: isNarrow ? 4 : 0,
-          }}
-        >
-          {tabs.map((tb) => {
-            const active = activeTab === tb.id;
-            return (
-              <button
-                key={tb.id}
-                onClick={() => click(() => setActiveTab(tb.id))}
-                className={`aaa-nav-rail-btn ${active ? 'is-active' : ''}`}
-                style={{
-                  padding: isNarrow ? '8px 14px' : '11px 16px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 9,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  fontSize: 12,
-                  fontWeight: 800,
-                }}
-              >
-                {tb.icon}
-                <span className="font-display">{tb.label}</span>
-              </button>
-            );
-          })}
+      <div className="ev-body ev-body--row">
+        <div className="ev-rail custom-scroll">
+          {tabs.map((tb) => (
+            <button
+              key={tb.id}
+              type="button"
+              className={`ev-tab ${activeTab === tb.id ? 'is-on' : ''}`}
+              onClick={() => click(() => setActiveTab(tb.id))}
+            >
+              {tb.icon}
+              <span>{tb.label}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Right Options Area */}
-        <div
-          className="aaa-frame game-carbon-pattern custom-scroll"
-          style={{ padding: 'clamp(14px, 2.5vw, 24px)', minHeight: 0 }}
-        >
-          {activeTab === 'graphics' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
-                GRAPHICS & RENDERING QUALITY
-              </h3>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  Render Preset
-                </label>
-                <select
-                  value={s.graphicsQuality}
-                  onChange={(e) => updateSettings({ graphicsQuality: e.target.value as GraphicsQuality })}
-                  style={{ width: '100%', padding: '10px 12px', background: '#080C16', color: '#fff', border: '1px solid rgba(140,228,236,0.28)' }}
-                >
-                  <option value="low">Low (Max Mobile Battery / FPS)</option>
-                  <option value="medium">Medium (Balanced)</option>
-                  <option value="high">High (Recommended)</option>
-                  <option value="ultra">Ultra (Maximum Fidelity)</option>
-                </select>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                  <span>Resolution Scale</span>
-                  <strong style={{ color: '#6FE3EE' }}>{Math.round((s.resolutionScale ?? 1) * 100)}%</strong>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                  {([0.75, 1, 1.25] as const).map((scale) => (
-                    <button
-                      key={scale}
-                      type="button"
-                      onClick={() => updateSettings({ resolutionScale: scale })}
-                      className={(s.resolutionScale ?? 1) === scale ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
-                      style={{ padding: '8px 10px', fontSize: 11.5 }}
-                    >
-                      {Math.round(scale * 100)}%
-                    </button>
-                  ))}
+        <div className="ev-panelbox custom-scroll">
+          <div className="ev-banner" style={{ minHeight: 86 }}>
+            <img src={TAB_ART[activeTab]} alt="" />
+            <div className="ev-banner__body">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="ev-tag ev-tag--gold">{activeMeta.icon}</span>
+                <div className="ev-banner__title" style={{ fontSize: 'clamp(16px, 2vw, 24px)', margin: 0 }}>
+                  {activeMeta.label}
                 </div>
               </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                  <span>Frame Rate Limit</span>
-                  <strong style={{ color: '#F5B53F' }}>{s.fpsLimit ?? 60} FPS</strong>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                  {([30, 60, 120] as const).map((limit) => (
-                    <button
-                      key={limit}
-                      type="button"
-                      onClick={() => updateSettings({ fpsLimit: limit })}
-                      className={(s.fpsLimit ?? 60) === limit ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
-                      style={{ padding: '8px 10px', fontSize: 11.5 }}
-                    >
-                      {limit} FPS
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <ConsoleSwitch
-                label="Dynamic Vehicle & World Shadows"
-                checked={s.shadowsEnabled}
-                onChange={(val) => updateSettings({ shadowsEnabled: val })}
-              />
-              <ConsoleSwitch
-                label="PBR Studio Environment Reflections"
-                checked={s.reflectionsEnabled ?? true}
-                onChange={(val) => updateSettings({ reflectionsEnabled: val })}
-              />
-              <ConsoleSwitch
-                label="High-Speed Nitro Warp Lines"
-                checked={s.speedLines}
-                onChange={(val) => updateSettings({ speedLines: val })}
-              />
-              <ConsoleSwitch
-                label="Show Live FPS Counter"
-                checked={s.showFps}
-                onChange={(val) => updateSettings({ showFps: val })}
-              />
             </div>
-          )}
+          </div>
 
-          {activeTab === 'audio' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
-                AUDIO MIXER & ACOUSTICS
-              </h3>
+          <div className="ev-grid2">
+            {activeTab === 'graphics' && (
+              <>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head"><span>PRESET</span></div>
+                  {seg<GraphicsQuality>(
+                    s.graphicsQuality,
+                    [
+                      { v: 'low', label: 'LOW' },
+                      { v: 'medium', label: 'MEDIUM' },
+                      { v: 'high', label: 'HIGH' },
+                      { v: 'ultra', label: 'ULTRA' },
+                    ],
+                    (v) => updateSettings({ graphicsQuality: v })
+                  )}
+                </div>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head">
+                    <span>RESOLUTION</span>
+                    <b>{Math.round((s.resolutionScale ?? 1) * 100)}%</b>
+                  </div>
+                  {seg<number>(
+                    s.resolutionScale ?? 1,
+                    [
+                      { v: 0.75, label: '75%' },
+                      { v: 1, label: '100%' },
+                      { v: 1.25, label: '125%' },
+                    ],
+                    (v) => updateSettings({ resolutionScale: v })
+                  )}
+                </div>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head">
+                    <span>FPS LIMIT</span>
+                    <b>{s.fpsLimit ?? 60} FPS</b>
+                  </div>
+                  {seg<number>(
+                    s.fpsLimit ?? 60,
+                    [
+                      { v: 30, label: '30' },
+                      { v: 60, label: '60' },
+                      { v: 120, label: '120' },
+                    ],
+                    (v) => updateSettings({ fpsLimit: v })
+                  )}
+                </div>
+                <Switch label="SHADOWS" checked={s.shadowsEnabled} onChange={(val) => updateSettings({ shadowsEnabled: val })} />
+                <Switch label="REFLECTIONS" checked={s.reflectionsEnabled ?? true} onChange={(val) => updateSettings({ reflectionsEnabled: val })} />
+                <Switch label="NITRO LINES" checked={s.speedLines} onChange={(val) => updateSettings({ speedLines: val })} />
+                <Switch label="FPS COUNTER" checked={s.showFps} onChange={(val) => updateSettings({ showFps: val })} />
+              </>
+            )}
 
-              <ConsoleSwitch
-                label="Mute All Game Audio"
-                checked={s.muted}
-                onChange={(val) => updateSettings({ muted: val })}
-              />
+            {activeTab === 'audio' && (
+              <>
+                <Switch label="MUTE ALL" checked={s.muted} onChange={(val) => updateSettings({ muted: val })} />
+                {[
+                  { key: 'masterVolume' as const, label: 'MASTER', val: s.masterVolume },
+                  { key: 'engineVolume' as const, label: 'ENGINE', val: s.engineVolume ?? 0.85 },
+                  { key: 'ambientVolume' as const, label: 'AMBIENCE', val: s.ambientVolume ?? 0.7 },
+                  { key: 'musicVolume' as const, label: 'MUSIC', val: s.musicVolume },
+                  { key: 'sfxVolume' as const, label: 'SFX', val: s.sfxVolume },
+                ].map((sl) => (
+                  <div key={sl.key} className="ev-setrow">
+                    <div className="ev-setrow__head">
+                      <span>{sl.label}</span>
+                      <b>{Math.round(sl.val * 100)}%</b>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={sl.val}
+                      onChange={(e) => updateSettings({ [sl.key]: parseFloat(e.target.value) })}
+                      className="ev-range"
+                    />
+                  </div>
+                ))}
+              </>
+            )}
 
-              {[
-                { key: 'masterVolume' as const, label: 'Master Volume', val: s.masterVolume },
-                { key: 'engineVolume' as const, label: 'Engine & Exhaust Volume', val: s.engineVolume ?? 0.85 },
-                { key: 'ambientVolume' as const, label: 'Road & Wind Ambience Volume', val: s.ambientVolume ?? 0.7 },
-                { key: 'musicVolume' as const, label: 'Music Synth Volume', val: s.musicVolume },
-                { key: 'sfxVolume' as const, label: 'UI, Tire & Overtake SFX Volume', val: s.sfxVolume },
-              ].map((sl) => (
-                <div key={sl.key}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                    <span>{sl.label}</span>
-                    <strong style={{ color: '#F5B53F' }}>{Math.round(sl.val * 100)}%</strong>
+            {activeTab === 'controls' && (
+              <>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head">
+                    <span>SENSITIVITY</span>
+                    <b>{s.steeringSensitivity.toFixed(2)}×</b>
                   </div>
                   <input
                     type="range"
-                    min={0}
-                    max={1}
+                    min={0.5}
+                    max={2.0}
                     step={0.05}
-                    value={sl.val}
-                    onChange={(e) => updateSettings({ [sl.key]: parseFloat(e.target.value) })}
-                    className="vx-slider"
-                    style={{ width: '100%' }}
+                    value={s.steeringSensitivity}
+                    onChange={(e) => updateSettings({ steeringSensitivity: parseFloat(e.target.value) })}
+                    className="ev-range"
                   />
                 </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'controls' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
-                DRIVING & TOUCH CONTROLS
-              </h3>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                  <span>Steering Sensitivity</span>
-                  <strong style={{ color: '#6FE3EE' }}>{s.steeringSensitivity.toFixed(2)}x</strong>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head"><span>MOBILE STEERING</span></div>
+                  {seg<'wheel' | 'arrows' | 'tilt'>(
+                    activeControlMode,
+                    [
+                      { v: 'wheel', label: 'WHEEL' },
+                      { v: 'arrows', label: 'ARROWS' },
+                      { v: 'tilt', label: 'TILT' },
+                    ],
+                    (v) => updateSettings({ mobileControlMode: v, tiltSteering: v === 'tilt' })
+                  )}
                 </div>
-                <input
-                  type="range"
-                  min={0.5}
-                  max={2.0}
-                  step={0.05}
-                  value={s.steeringSensitivity}
-                  onChange={(e) => updateSettings({ steeringSensitivity: parseFloat(e.target.value) })}
-                  className="vx-slider"
-                  style={{ width: '100%' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  Mobile Steering Mode
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                  {([
-                    { id: 'wheel', label: 'Steering Wheel' },
-                    { id: 'arrows', label: 'Split Arrows' },
-                    { id: 'tilt', label: 'Gyro Tilt' },
-                  ] as const).map((mode) => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() =>
-                        updateSettings({
-                          mobileControlMode: mode.id,
-                          tiltSteering: mode.id === 'tilt',
-                        })
-                      }
-                      className={activeControlMode === mode.id ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
-                      style={{ padding: '9px 6px', fontSize: 11 }}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head"><span>TOUCH OVERLAY</span></div>
+                  <select
+                    className="ev-select"
+                    value={s.touchControls}
+                    onChange={(e) => updateSettings({ touchControls: e.target.value as 'auto' | 'on' | 'off' })}
+                  >
+                    <option value="auto">AUTO</option>
+                    <option value="on">ALWAYS ON</option>
+                    <option value="off">OFF</option>
+                  </select>
                 </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  Touch Control Overlay
-                </label>
-                <select
-                  value={s.touchControls}
-                  onChange={(e) => updateSettings({ touchControls: e.target.value as 'auto' | 'on' | 'off' })}
-                  style={{ width: '100%', padding: '10px 12px', background: '#080C16', color: '#fff', border: '1px solid rgba(140,228,236,0.28)' }}
-                >
-                  <option value="auto">Auto-Detect Touch Device</option>
-                  <option value="on">Always On (Phones / Tablets / Preview)</option>
-                  <option value="off">Off (Keyboard / Gamepad Only)</option>
-                </select>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                  <span>Touch Control Scale</span>
-                  <strong style={{ color: '#F5B53F' }}>{Math.round((s.controlScale ?? 1) * 100)}%</strong>
-                </div>
-                <input
-                  type="range"
-                  min={0.8}
-                  max={1.25}
-                  step={0.05}
-                  value={s.controlScale ?? 1}
-                  onChange={(e) => updateSettings({ controlScale: parseFloat(e.target.value) })}
-                  className="vx-slider"
-                  style={{ width: '100%' }}
-                />
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                  <span>Touch Control Opacity</span>
-                  <strong style={{ color: '#6FE3EE' }}>{Math.round((s.controlOpacity ?? 0.92) * 100)}%</strong>
-                </div>
-                <input
-                  type="range"
-                  min={0.45}
-                  max={1.0}
-                  step={0.05}
-                  value={s.controlOpacity ?? 0.92}
-                  onChange={(e) => updateSettings({ controlOpacity: parseFloat(e.target.value) })}
-                  className="vx-slider"
-                  style={{ width: '100%' }}
-                />
-              </div>
-
-              <ConsoleSwitch
-                label="Touch Haptic Vibration"
-                checked={s.vibrationEnabled ?? true}
-                onChange={(val) => updateSettings({ vibrationEnabled: val })}
-              />
-            </div>
-          )}
-
-          {activeTab === 'camera' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
-                CAMERA RIG & PERSPECTIVE
-              </h3>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  Default Starting Camera
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 8 }}>
-                  {([
-                    { id: 0, label: 'Cockpit / Rider' },
-                    { id: 1, label: 'Third-Person' },
-                    { id: 2, label: 'Close Rear' },
-                    { id: 3, label: 'Hood / Bonnet' },
-                    { id: 4, label: 'Cinematic' },
-                  ] as { id: CameraMode; label: string }[]).map((cm) => (
-                    <button
-                      key={cm.id}
-                      type="button"
-                      onClick={() => updateSettings({ defaultCameraMode: cm.id })}
-                      className={(s.defaultCameraMode ?? 1) === cm.id ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
-                      style={{ padding: '9px 8px', fontSize: 11 }}
-                    >
-                      {cm.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, marginBottom: 6 }}>
-                  <span>Field of View (FOV)</span>
-                  <strong style={{ color: '#F5B53F' }}>{s.cameraFov ?? 64}°</strong>
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                  {([55, 64, 75, 85] as const).map((fov) => (
-                    <button
-                      key={fov}
-                      type="button"
-                      onClick={() => updateSettings({ cameraFov: fov })}
-                      className={(s.cameraFov ?? 64) === fov ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
-                      style={{ padding: '8px 6px', fontSize: 11.5 }}
-                    >
-                      {fov}°
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <ConsoleSwitch
-                label="Dynamic High-Speed Camera Shake"
-                checked={s.cameraShake ?? true}
-                onChange={(val) => updateSettings({ cameraShake: val })}
-              />
-            </div>
-          )}
-
-          {activeTab === 'gameplay' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#6FE3EE' }}>
-                GAMEPLAY, TRAFFIC & HUD STYLE
-              </h3>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  Speed & Distance Units
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  {([
-                    { id: 'kmh', label: 'KM/H • METRIC' },
-                    { id: 'mph', label: 'MPH • IMPERIAL' },
-                  ] as const).map((u) => (
-                    <button
-                      key={u.id}
-                      type="button"
-                      onClick={() => updateSettings({ units: u.id })}
-                      className={(s.units ?? 'kmh') === u.id ? 'aaa-btn-crimson' : 'aaa-btn-cyan'}
-                      style={{ padding: '9px 10px', fontSize: 11.5 }}
-                    >
-                      {u.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  Instrument Speedometer Style
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                  {([
-                    { id: 'neon', label: 'Arcade Neon' },
-                    { id: 'sim', label: 'Modern Sim' },
-                    { id: 'sport', label: 'Digital Sport' },
-                  ] as const).map((th) => (
-                    <button
-                      key={th.id}
-                      type="button"
-                      onClick={() => updateSettings({ hudTheme: th.id })}
-                      className={activeHudTheme === th.id ? 'aaa-btn-gold' : 'aaa-btn-cyan'}
-                      style={{ padding: '9px 6px', fontSize: 11 }}
-                    >
-                      {th.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  Highway Traffic Density
-                </label>
-                <select
-                  value={s.trafficDensity}
-                  onChange={(e) => updateSettings({ trafficDensity: e.target.value as TrafficDensity })}
-                  style={{ width: '100%', padding: '10px 12px', background: '#080C16', color: '#fff', border: '1px solid rgba(140,228,236,0.28)' }}
-                >
-                  <option value="low">Low (Open Cruise)</option>
-                  <option value="medium">Medium (Balanced)</option>
-                  <option value="high">High (Dense Traffic)</option>
-                  <option value="extreme">Extreme (Apex Weaving)</option>
-                </select>
-              </div>
-
-              <ConsoleSwitch
-                label="Show Driving Telemetry HUD"
-                checked={s.hudVisible ?? true}
-                onChange={(val) => updateSettings({ hudVisible: val })}
-              />
-              <ConsoleSwitch
-                label="Show Open-World Minimap Radar"
-                checked={s.minimapVisible ?? true}
-                onChange={(val) => updateSettings({ minimapVisible: val })}
-              />
-            </div>
-          )}
-
-          {activeTab === 'general' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16, maxWidth: 680 }}>
-              <h3 className="font-display" style={{ margin: 0, fontSize: 15, color: '#F5B53F' }}>
-                GENERAL, DISPLAY & PROFILE
-              </h3>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 12.5, color: '#AEB7C5', marginBottom: 6 }}>
-                  <Globe size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-                  {t.game.languageLabel}
-                </label>
-                <select
-                  value={lang}
-                  onChange={(e) => setLang(e.target.value as LanguageCode)}
-                  style={{ width: '100%', padding: '10px 12px', background: '#080C16', color: '#fff', border: '1px solid rgba(140,228,236,0.28)' }}
-                >
-                  {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
-                    <option key={code} value={code}>
-                      {LANGUAGE_LABELS[code]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="aaa-btn-cyan"
-                  onClick={handleLandscapeRequest}
-                  style={{ padding: '9px 16px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Maximize2 size={14} color="#6FE3EE" />
-                  LANDSCAPE / FULLSCREEN
-                </button>
-                <button
-                  type="button"
-                  className="aaa-btn-cyan"
-                  onClick={() => click(() => setCreditsOpen(true))}
-                  style={{ padding: '9px 16px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Info size={14} color="#F5B53F" />
-                  CREDITS & DEVELOPER INFO
-                </button>
-              </div>
-
-              <div>
-                <label htmlFor="settings-driver-name" style={{ display: 'block', fontSize: 12, color: '#AEB7C5', marginBottom: 6 }}>
-                  Driver Callsign (max 24 chars)
-                </label>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head">
+                    <span>CONTROL SIZE</span>
+                    <b>{Math.round((s.controlScale ?? 1) * 100)}%</b>
+                  </div>
                   <input
-                    id="settings-driver-name"
-                    type="text"
-                    maxLength={24}
-                    value={nameDraft}
-                    onChange={(e) => {
-                      setNameDraft(e.target.value);
-                      setNameSavedMsg(null);
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '9px 12px',
-                      background: '#080C16',
-                      color: '#fff',
-                      border: '1px solid rgba(140,228,236,0.28)',
-                      fontSize: 13.5,
-                    }}
+                    type="range"
+                    min={0.8}
+                    max={1.25}
+                    step={0.05}
+                    value={s.controlScale ?? 1}
+                    onChange={(e) => updateSettings({ controlScale: parseFloat(e.target.value) })}
+                    className="ev-range"
                   />
-                  <button
-                    className="aaa-btn-crimson"
-                    onClick={() => {
-                      const clean = sanitizeDisplayName(nameDraft);
-                      if (!clean) {
-                        setNameSavedMsg('Enter a valid non-empty name.');
-                        return;
-                      }
-                      updateDriverName(clean);
-                      setNameDraft(clean);
-                      setNameSavedMsg('Driver name updated.');
-                      if (save.profile.analyticsConsent === 'accepted') {
-                        analyticsClient.onConsentGranted();
-                      }
-                    }}
-                    style={{ padding: '9px 16px', fontSize: 12 }}
-                  >
-                    SAVE
-                  </button>
                 </div>
-                {nameSavedMsg && <div style={{ fontSize: 12, color: '#6FE3EE', marginTop: 5 }}>{nameSavedMsg}</div>}
-              </div>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head">
+                    <span>CONTROL OPACITY</span>
+                    <b>{Math.round((s.controlOpacity ?? 0.92) * 100)}%</b>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.45}
+                    max={1.0}
+                    step={0.05}
+                    value={s.controlOpacity ?? 0.92}
+                    onChange={(e) => updateSettings({ controlOpacity: parseFloat(e.target.value) })}
+                    className="ev-range"
+                  />
+                </div>
+                <Switch label="VIBRATION" checked={s.vibrationEnabled ?? true} onChange={(val) => updateSettings({ vibrationEnabled: val })} />
+              </>
+            )}
 
-              <ConsoleSwitch
-                label="Optional Telemetry Sharing"
-                desc="Share chosen callsign & driving stats with Sooban Talha Technologies"
-                checked={save.profile.analyticsConsent === 'accepted'}
-                onChange={(val) => {
-                  const next = val ? 'accepted' : 'declined';
-                  setAnalyticsConsent(next);
-                  if (next === 'accepted') analyticsClient.onConsentGranted();
-                  else analyticsClient.onConsentWithdrawn();
-                }}
-              />
+            {activeTab === 'camera' && (
+              <>
+                <div className="ev-setrow" style={{ gridColumn: '1 / -1' }}>
+                  <div className="ev-setrow__head"><span>START CAMERA</span></div>
+                  {seg<CameraMode>(
+                    s.defaultCameraMode ?? 1,
+                    [
+                      { v: 0, label: 'COCKPIT' },
+                      { v: 1, label: 'CHASE' },
+                      { v: 2, label: 'CLOSE' },
+                      { v: 3, label: 'HOOD' },
+                      { v: 4, label: 'CINEMATIC' },
+                    ],
+                    (v) => updateSettings({ defaultCameraMode: v })
+                  )}
+                </div>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head">
+                    <span>FIELD OF VIEW</span>
+                    <b>{s.cameraFov ?? 64}°</b>
+                  </div>
+                  {seg<number>(
+                    s.cameraFov ?? 64,
+                    [
+                      { v: 55, label: '55°' },
+                      { v: 64, label: '64°' },
+                      { v: 75, label: '75°' },
+                      { v: 85, label: '85°' },
+                    ],
+                    (v) => updateSettings({ cameraFov: v })
+                  )}
+                </div>
+                <Switch label="CAMERA SHAKE" checked={s.cameraShake ?? true} onChange={(val) => updateSettings({ cameraShake: val })} />
+              </>
+            )}
 
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  className="aaa-btn-cyan"
-                  onClick={async () => {
-                    setAnalyticsConsent('declined');
-                    const ok = await analyticsClient.requestDataDeletion();
-                    setDeleteMsg(
-                      ok
-                        ? 'Analytics disabled and deletion request sent.'
-                        : 'Analytics disabled locally.'
-                    );
-                  }}
-                  style={{ padding: '9px 12px', fontSize: 11, color: '#F5B53F', display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <Shield size={13} />
-                  DISABLE ANALYTICS
-                </button>
-
-                {!confirmReset ? (
-                  <button
-                    className="aaa-btn-cyan"
-                    onClick={() => setConfirmReset(true)}
-                    style={{
-                      padding: '9px 14px',
-                      fontSize: 11,
-                      color: '#FF9AA4',
-                      borderColor: 'rgba(255,42,109,0.45)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 6,
-                    }}
+            {activeTab === 'gameplay' && (
+              <>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head"><span>UNITS</span></div>
+                  {seg<'kmh' | 'mph'>(
+                    s.units ?? 'kmh',
+                    [
+                      { v: 'kmh', label: 'KM/H' },
+                      { v: 'mph', label: 'MPH' },
+                    ],
+                    (v) => updateSettings({ units: v })
+                  )}
+                </div>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head"><span>HUD STYLE</span></div>
+                  {seg<'neon' | 'sim' | 'sport'>(
+                    activeHudTheme,
+                    [
+                      { v: 'neon', label: 'NEON' },
+                      { v: 'sim', label: 'SIM' },
+                      { v: 'sport', label: 'SPORT' },
+                    ],
+                    (v) => updateSettings({ hudTheme: v })
+                  )}
+                </div>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head"><span>TRAFFIC DENSITY</span></div>
+                  <select
+                    className="ev-select"
+                    value={s.trafficDensity}
+                    onChange={(e) => updateSettings({ trafficDensity: e.target.value as TrafficDensity })}
                   >
-                    <Trash2 size={13} />
-                    RESET LOCAL PROGRESS
-                  </button>
-                ) : (
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      className="aaa-btn-crimson"
-                      onClick={() => {
-                        resetProgress();
-                        setConfirmReset(false);
+                    <option value="low">LOW</option>
+                    <option value="medium">MEDIUM</option>
+                    <option value="high">HIGH</option>
+                    <option value="extreme">EXTREME</option>
+                  </select>
+                </div>
+                <Switch label="TELEMETRY HUD" checked={s.hudVisible ?? true} onChange={(val) => updateSettings({ hudVisible: val })} />
+                <Switch label="MINIMAP RADAR" checked={s.minimapVisible ?? true} onChange={(val) => updateSettings({ minimapVisible: val })} />
+              </>
+            )}
+
+            {activeTab === 'general' && (
+              <>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head">
+                    <span><Globe size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />{t.game.languageLabel}</span>
+                  </div>
+                  <select className="ev-select" value={lang} onChange={(e) => setLang(e.target.value as LanguageCode)}>
+                    {(Object.keys(LANGUAGE_LABELS) as LanguageCode[]).map((code) => (
+                      <option key={code} value={code}>
+                        {LANGUAGE_LABELS[code]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="ev-setrow">
+                  <div className="ev-setrow__head"><span>DRIVER CALLSIGN</span></div>
+                  <div style={{ display: 'flex', gap: 5 }}>
+                    <input
+                      id="settings-driver-name"
+                      type="text"
+                      maxLength={24}
+                      className="ev-input"
+                      value={nameDraft}
+                      onChange={(e) => {
+                        setNameDraft(e.target.value);
+                        setNameSavedMsg(null);
                       }}
-                      style={{ padding: '9px 14px', fontSize: 11 }}
-                    >
-                      CONFIRM WIPE
-                    </button>
+                    />
                     <button
-                      className="aaa-btn-cyan"
-                      onClick={() => setConfirmReset(false)}
-                      style={{ padding: '9px 14px', fontSize: 11 }}
+                      type="button"
+                      className="ev-btn ev-btn--gold ev-btn--sm"
+                      onClick={() => {
+                        const clean = sanitizeDisplayName(nameDraft);
+                        if (!clean) {
+                          setNameSavedMsg('Enter a valid name.');
+                          return;
+                        }
+                        updateDriverName(clean);
+                        setNameDraft(clean);
+                        setNameSavedMsg('Saved.');
+                        if (save.profile.analyticsConsent === 'accepted') analyticsClient.onConsentGranted();
+                      }}
                     >
-                      CANCEL
+                      SAVE
                     </button>
                   </div>
-                )}
-              </div>
-              {deleteMsg && <div style={{ fontSize: 11.5, color: '#94a3b8' }}>{deleteMsg}</div>}
-            </div>
-          )}
+                  {nameSavedMsg && <span style={{ fontSize: 10, color: 'var(--e11-ice)' }}>{nameSavedMsg}</span>}
+                </div>
+                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                  <button type="button" className="ev-btn ev-btn--sm" onClick={handleLandscapeRequest}>
+                    <Maximize2 size={12} /> LANDSCAPE
+                  </button>
+                  <button type="button" className="ev-btn ev-btn--sm" onClick={() => click(() => setCreditsOpen(true))}>
+                    <Info size={12} /> CREDITS
+                  </button>
+                  <button
+                    type="button"
+                    className="ev-btn ev-btn--sm"
+                    onClick={async () => {
+                      setAnalyticsConsent('declined');
+                      const ok = await analyticsClient.requestDataDeletion();
+                      setDeleteMsg(ok ? 'Analytics off. Deletion request sent.' : 'Analytics off locally.');
+                    }}
+                  >
+                    <Shield size={12} /> ANALYTICS OFF
+                  </button>
+                  {!confirmReset ? (
+                    <button type="button" className="ev-btn ev-btn--sm" onClick={() => setConfirmReset(true)}>
+                      <Trash2 size={12} /> RESET PROGRESS
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="ev-btn ev-btn--sm ev-btn--gold"
+                        onClick={() => {
+                          resetProgress();
+                          setConfirmReset(false);
+                        }}
+                      >
+                        CONFIRM WIPE
+                      </button>
+                      <button type="button" className="ev-btn ev-btn--sm" onClick={() => setConfirmReset(false)}>
+                        CANCEL
+                      </button>
+                    </>
+                  )}
+                </div>
+                <Switch
+                  label="TELEMETRY SHARING"
+                  desc="Share callsign and driving stats with Sooban Talha Technologies"
+                  checked={save.profile.analyticsConsent === 'accepted'}
+                  onChange={(val) => {
+                    const next = val ? 'accepted' : 'declined';
+                    setAnalyticsConsent(next);
+                    if (next === 'accepted') analyticsClient.onConsentGranted();
+                    else analyticsClient.onConsentWithdrawn();
+                  }}
+                />
+                {deleteMsg && <span style={{ fontSize: 10, color: 'var(--e11-mute)' }}>{deleteMsg}</span>}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -2,13 +2,13 @@ import React from 'react';
 import {
   ArrowLeft,
   Flag,
-  Gauge,
   Globe,
   Infinity as InfinityIcon,
   Moon,
   Play,
   Sparkles,
   Timer,
+  Gauge,
 } from 'lucide-react';
 import { analyticsClient } from '../analytics/AnalyticsClient';
 import { audioManager } from '../audio/AudioManager';
@@ -17,14 +17,14 @@ import { GAME_MODES } from '../data/modes';
 import { useGameStore } from '../state/useGameStore';
 import { EnvironmentId, TimeOfDaySetting, WeatherType } from '../types/game';
 
-const MODE_VISUALS: Record<string, { icon: React.ReactNode; accent: string }> = {
-  career: { icon: <Flag size={18} />, accent: '#f5b53f' },
-  endless: { icon: <InfinityIcon size={18} />, accent: '#6fe3ee' },
-  open_world: { icon: <Globe size={18} />, accent: '#3fe0a0' },
-  time_attack: { icon: <Timer size={18} />, accent: '#ffd37a' },
-  high_speed: { icon: <Gauge size={18} />, accent: '#ff4b5c' },
-  zen: { icon: <Sparkles size={18} />, accent: '#8ad8b0' },
-  night_drive: { icon: <Moon size={18} />, accent: '#a58bff' },
+const MODE_ART: Record<string, { img: string; icon: React.ReactNode }> = {
+  career: { img: '/art/mode-career.jpg', icon: <Flag size={15} /> },
+  endless: { img: '/art/mode-endless.jpg', icon: <InfinityIcon size={15} /> },
+  open_world: { img: '/art/mode-openworld.jpg', icon: <Globe size={15} /> },
+  time_attack: { img: '/art/mode-timeattack.jpg', icon: <Timer size={15} /> },
+  high_speed: { img: '/art/mode-highspeed.jpg', icon: <Gauge size={15} /> },
+  zen: { img: '/art/mode-zen.jpg', icon: <Sparkles size={15} /> },
+  night_drive: { img: '/art/mode-night.jpg', icon: <Moon size={15} /> },
 };
 
 export const ModeSelectScreen: React.FC = () => {
@@ -45,33 +45,36 @@ export const ModeSelectScreen: React.FC = () => {
   };
 
   return (
-    <div className="e11-screen e11-screen--dim">
-      <div className="e11-topbar">
-        <button className="e11-btn e11-btn--ghost" onClick={() => click(() => setScreen('menu'))}>
-          <ArrowLeft size={15} /> MENU
-        </button>
-
-        <div style={{ textAlign: 'center' }}>
-          <div className="e11-kicker">CHOOSE YOUR EXPERIENCE</div>
-          <h2 className="e11-title" style={{ fontSize: 'clamp(24px, 3.4vw, 36px)' }}>
-            DRIVING MODES
+    <div className="ev-modes">
+      <div className="ev-modes__top">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <button className="ev-iconbtn" onClick={() => click(() => setScreen('menu'))} aria-label="Back to menu">
+            <ArrowLeft size={16} />
+          </button>
+          <h2 className="ev-modes__title">
+            MODES<span>07</span>
           </h2>
         </div>
 
         <button
-          className="e11-btn e11-btn--primary"
+          className="ev-btn ev-btn--gold"
           onClick={() => click(() => launch(selectedMode), 780)}
         >
-          <Play size={14} fill="#0a0c0f" />
-          {selectedMode === 'career' ? 'OPEN CAREER' : 'LAUNCH MODE'}
+          <Play size={13} fill="#0a0c0f" />
+          {selectedMode === 'career' ? 'CAREER' : 'RACE'}
         </button>
       </div>
 
-      <div className="e11-mode-grid custom-scroll">
-        {GAME_MODES.map((m) => {
+      <div className="ev-modes__grid custom-scroll">
+        {GAME_MODES.map((m, i) => {
           const active = selectedMode === m.id;
-          const vis = MODE_VISUALS[m.id] ?? MODE_VISUALS.endless;
+          const art = MODE_ART[m.id] ?? MODE_ART.endless;
           const bestDist = save.modeBestDistance[m.id] ?? 0;
+
+          const pick = () => {
+            setSelectedMode(m.id);
+            analyticsClient.trackEvent('game_mode_selected', { mode: m.id });
+          };
 
           return (
             <div
@@ -79,49 +82,33 @@ export const ModeSelectScreen: React.FC = () => {
               role="button"
               tabIndex={0}
               aria-pressed={active}
-              aria-label={`${m.name}. ${m.description}`}
-              className={`e11-mode-card ${active ? 'is-active' : ''}`}
-              style={{ ['--mode-accent' as string]: vis.accent }}
-              onClick={() =>
-                click(() => {
-                  setSelectedMode(m.id);
-                  analyticsClient.trackEvent('game_mode_selected', { mode: m.id });
-                })
-              }
+              aria-label={m.name}
+              className={`ev-poster ${i === 0 ? 'ev-poster--hero' : ''} ${active ? 'is-active' : ''}`}
+              onClick={() => click(pick)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  click(() => {
-                    setSelectedMode(m.id);
-                    analyticsClient.trackEvent('game_mode_selected', { mode: m.id });
-                  });
+                  click(pick);
                 }
               }}
               onDoubleClick={() => click(() => launch(m.id), 780)}
             >
-              <div>
-                <div className="e11-mode-card__top">
-                  <span className="e11-mode-card__icon">{vis.icon}</span>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="e11-mode-card__name">{m.name}</div>
-                    <div className="e11-mode-card__tag">{m.tagline}</div>
-                  </div>
-                  <span className="e11-chip" style={{ color: vis.accent, borderColor: `${vis.accent}66` }}>
-                    {m.scoreMultiplier}×
-                  </span>
-                </div>
-                <p className="e11-mode-card__desc" style={{ margin: '8px 0 0' }}>
-                  {m.description}
-                </p>
-              </div>
-
-              <div className="e11-mode-card__foot">
-                <span>
-                  BEST <strong>{bestDist.toLocaleString()} M</strong>
+              <img src={art.img} alt="" loading="lazy" />
+              <span className="ev-poster__num">{String(i + 1).padStart(2, '0')}</span>
+              <span className="ev-poster__cta">
+                {active ? <Play size={14} fill="currentColor" /> : art.icon}
+              </span>
+              <div className="ev-poster__body">
+                <span className="ev-poster__name">{m.name}</span>
+                <span className="ev-poster__meta">
+                  {m.scoreMultiplier}× SCORE · {bestDist > 0 ? `${bestDist.toLocaleString()} M` : 'NEW'}
                 </span>
+              </div>
+              {active && (
                 <button
                   type="button"
-                  className={`e11-btn e11-btn--sm ${active ? 'e11-btn--primary' : ''}`}
+                  className="ev-btn ev-btn--gold ev-btn--sm"
+                  style={{ position: 'absolute', right: 12, bottom: 12 }}
                   onClick={(e) => {
                     e.stopPropagation();
                     click(() => {
@@ -130,27 +117,25 @@ export const ModeSelectScreen: React.FC = () => {
                     }, 760);
                   }}
                 >
-                  {active ? 'RACE' : 'SELECT'}
+                  <Play size={11} fill="#0a0c0f" /> GO
                 </button>
-              </div>
+              )}
             </div>
           );
         })}
       </div>
 
-      {/* ROUTE & ATMOSPHERE CONFIGURATOR */}
-      <div className="e11-panel e11-config-strip">
+      <div className="ev-modes__strip">
         <div>
-          <label htmlFor="mode-env">ROUTE BIOME</label>
+          <label htmlFor="mode-env">ROUTE</label>
           <select
             id="mode-env"
-            className="e11-select"
             value={save.settings.startingEnvironment}
             onChange={(e) =>
               updateSettings({ startingEnvironment: e.target.value as EnvironmentId | 'cycle' })
             }
           >
-            <option value="cycle">All 10 (Dynamic)</option>
+            <option value="cycle">Dynamic · All 10</option>
             {ENVIRONMENT_ORDER.map((id) => (
               <option key={id} value={id}>
                 {ENVIRONMENTS[id].name}
@@ -160,19 +145,18 @@ export const ModeSelectScreen: React.FC = () => {
         </div>
 
         <div>
-          <label htmlFor="mode-tod">TIME OF DAY</label>
+          <label htmlFor="mode-tod">TIME</label>
           <select
             id="mode-tod"
-            className="e11-select"
             value={save.settings.timeOfDay}
             disabled={selectedMode === 'night_drive'}
             onChange={(e) => updateSettings({ timeOfDay: e.target.value as TimeOfDaySetting })}
           >
-            <option value="cycle">Dynamic Day / Night</option>
+            <option value="cycle">Dynamic</option>
             <option value="dawn">Dawn</option>
-            <option value="day">Daylight</option>
+            <option value="day">Day</option>
             <option value="sunset">Sunset</option>
-            <option value="night">Midnight</option>
+            <option value="night">Night</option>
           </select>
         </div>
 
@@ -180,15 +164,14 @@ export const ModeSelectScreen: React.FC = () => {
           <label htmlFor="mode-weather">WEATHER</label>
           <select
             id="mode-weather"
-            className="e11-select"
             value={save.settings.weather}
             onChange={(e) => updateSettings({ weather: e.target.value as WeatherType })}
           >
-            <option value="auto">Dynamic Weather</option>
-            <option value="clear">Clear Skies</option>
-            <option value="rain">Rain (Wet Asphalt)</option>
-            <option value="light_fog">Light Mist</option>
-            <option value="heavy_fog">Heavy Fog</option>
+            <option value="auto">Dynamic</option>
+            <option value="clear">Clear</option>
+            <option value="rain">Rain</option>
+            <option value="light_fog">Mist</option>
+            <option value="heavy_fog">Fog</option>
           </select>
         </div>
       </div>

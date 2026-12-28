@@ -213,16 +213,23 @@ export const MainMenu: React.FC = () => {
           <nav className="e11-nav custom-scroll" aria-label="Main menu">
             <button
               className="gx-btn gx-btn--fire gx-btn--lg"
-              style={{ width: '100%', justifyContent: 'space-between', padding: '0 16px', marginBottom: 6 }}
+              style={{
+                width: '100%',
+                minHeight: 46,
+                fontSize: 12,
+                justifyContent: 'space-between',
+                padding: '0 13px',
+                marginBottom: 4,
+              }}
               onClick={() => act(() => setScreen('rivals'), 860)}
               type="button"
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
-                <Swords size={17} />
-                HORIZON RIVALS
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0, whiteSpace: 'nowrap' }}>
+                <Swords size={15} style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>HORIZON RIVALS</span>
               </span>
-              <span className="gx-live-badge" style={{ background: '#080A0F', color: '#FFE08A', fontSize: 8.5, animation: 'none' }}>
-                NEW
+              <span className="gx-live-badge" style={{ background: '#080A0F', color: '#FFE08A', fontSize: 8, padding: '2px 5px', animation: 'none', flexShrink: 0 }}>
+                #1
               </span>
             </button>
 
@@ -245,11 +252,11 @@ export const MainMenu: React.FC = () => {
         </div>
 
         {/* RIGHT: FEATURED HORIZON RIVALS SPOTLIGHT + ACTIVE MACHINE */}
-        <div className="e11-menu-right" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="e11-menu-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
           <button
             type="button"
             className="gx-featured-card"
-            style={{ width: '100%', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6 }}
+            style={{ width: '100%', maxWidth: 360, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6 }}
             onClick={() => act(() => setScreen('rivals'), 860)}
           >
             <img src="/art/world-city.jpg" alt="" />

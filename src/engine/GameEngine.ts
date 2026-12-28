@@ -310,6 +310,12 @@ export class GameEngine {
     this.roadManager.reset(startEnv === 'cycle' ? 'metropolitan' : startEnv);
     this.trafficManager.reset();
     this.openWorldTraffic.reset();
+    if (state.screen !== 'playing') {
+      this.camera.position.set(4.4, 1.85, 5.8);
+      this.camera.lookAt(1.8, 0.72, -2.2);
+      this.camera.fov = 50;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   private onResize = () => {

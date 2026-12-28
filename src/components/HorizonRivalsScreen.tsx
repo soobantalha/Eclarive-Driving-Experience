@@ -550,7 +550,7 @@ export const HorizonRivalsScreen: React.FC = () => {
         )}
 
         {tab === 'duel' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 275px), 1fr))', gap: 11 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 330px), 1fr))', gap: 12 }}>
             {NAMED_RIVALS.map((rival, idx) => {
               const unlocked = rSave.wins >= rival.unlockWinsRequired;
               const rec = rSave.encounters[rival.id];

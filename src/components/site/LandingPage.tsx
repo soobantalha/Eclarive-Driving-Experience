@@ -39,6 +39,7 @@ const MODE_ART: Record<string, string> = {
   high_speed: '/art/mode-highspeed.jpg',
   zen: '/art/mode-zen.jpg',
   night_drive: '/art/mode-night.jpg',
+  horizon_rivals: '/art/world-city.jpg',
 };
 
 const ENV_ART: Record<EnvironmentId, string> = {
@@ -120,7 +121,7 @@ export const LandingPage: React.FC = () => {
   const topExotics = [...VEHICLES].sort((a, b) => b.price - a.price).slice(0, 6);
 
   const enter = (
-    targetScreen?: 'menu' | 'garage' | 'career' | 'modes' | 'settings',
+    targetScreen?: 'menu' | 'garage' | 'career' | 'modes' | 'settings' | 'rivals',
     filter?: 'all' | 'car' | 'motorcycle'
   ) => {
     audioManager.unlock();
@@ -157,7 +158,7 @@ export const LandingPage: React.FC = () => {
 
           <div className="ev-land__chips">
             <span className="ev-chip-static"><b>{VEHICLES.length}</b> MACHINES</span>
-            <span className="ev-chip-static"><b>07</b> MODES</span>
+            <span className="ev-chip-static"><b>08</b> MODES</span>
             <span className="ev-chip-static"><b>10</b> WORLDS</span>
             <span className="ev-chip-static"><b>50</b> STAGES</span>
             <span className="ev-chip-static">REAL-TIME 3D</span>
@@ -214,7 +215,7 @@ export const LandingPage: React.FC = () => {
         <div>
           {Array.from({ length: 2 }).map((_, i) => (
             <React.Fragment key={i}>
-              <b>ÉCLARIVE 1.1</b> · {VEHICLES.length} MACHINES · 7 MODES · 10 WORLDS · 50 STAGES · BEYOND EVERY HORIZON ·{' '}
+              <b>ÉCLARIVE 1.2</b> · {VEHICLES.length} MACHINES · 8 MODES · HORIZON RIVALS · 10 WORLDS · 50 STAGES · BEYOND EVERY HORIZON ·{' '}
             </React.Fragment>
           ))}
         </div>
@@ -223,7 +224,7 @@ export const LandingPage: React.FC = () => {
       {/* MODES */}
       <section id="modes" className="ev-land__section">
         <div className="ev-land__wrap reveal">
-          <div className="ev-land__kicker">07 WAYS TO DRIVE</div>
+          <div className="ev-land__kicker">08 WAYS TO DRIVE</div>
           <h2 className="ev-land__h2">
             CHOOSE YOUR <em>MODE</em>
           </h2>
@@ -237,7 +238,7 @@ export const LandingPage: React.FC = () => {
                 style={{ textDecoration: 'none' }}
                 onClick={(e) => {
                   e.preventDefault();
-                  enter(m.id === 'career' ? 'career' : 'menu');
+                  enter(m.id === 'career' ? 'career' : m.id === 'horizon_rivals' ? 'rivals' : 'menu');
                 }}
               >
                 <img src={MODE_ART[m.id] ?? MODE_ART.endless} alt="" loading="lazy" />

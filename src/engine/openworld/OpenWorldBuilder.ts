@@ -1,3 +1,4 @@
+import { batchScenery, boulevardPalm } from '../Scenery';
 import * as THREE from 'three';
 import {
   getRegionAt,
@@ -5,7 +6,7 @@ import {
   WORLD_LANDMARKS,
   WORLD_NODES,
 } from '../../data/worldMap';
-import { getTextureBundle } from '../ProceduralTextures';
+import { applyWetAsphaltShader, getTextureBundle } from '../ProceduralTextures';
 import { CompiledEdge, roadGraph } from './RoadGraphRuntime';
 
 const SECTOR_SIZE = 240;
@@ -68,14 +69,18 @@ export class OpenWorldBuilder {
   constructor(scene: THREE.Scene) {
     const tex = getTextureBundle();
 
-    this.roadMat = new THREE.MeshStandardMaterial({
+    this.roadMat = new THREE.MeshPhysicalMaterial({
       map: tex.roadMap,
       roughnessMap: tex.roadRoughnessMap,
       color: '#2d3340',
-      roughness: 0.72,
-      metalness: 0.14,
+      roughness: 0.56,
+      metalness: 0.24,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.16,
+      envMapIntensity: 1.7,
       side: THREE.DoubleSide,
     });
+    applyWetAsphaltShader(this.roadMat, 0.52);
 
     this.intersectionMat = new THREE.MeshStandardMaterial({
       color: '#272c38',
@@ -441,6 +446,7 @@ export class OpenWorldBuilder {
       this.placeRegionProp(group, region.id, px, py, pz, rand);
     }
 
+    batchScenery(group);
     this.sectorsGroup.add(group);
     const slot: SectorSlot = { key, sx, sz, group, built: true };
     this.sectors.set(key, slot);
@@ -498,14 +504,13 @@ export class OpenWorldBuilder {
         villa.position.set(x, y + h * 0.5, z);
         group.add(villa);
       } else {
-        // Palm tree
+        // Real multi-frond coastal palm
         const trunk = new THREE.Mesh(this.cylGeo, this.woodMat);
-        trunk.scale.set(0.45, 7.5, 0.45);
-        trunk.position.set(x, y + 3.7, z);
-        const crown = new THREE.Mesh(this.dodGeo, this.leafMat);
-        crown.scale.set(3.8, 1.3, 3.8);
-        crown.position.set(x, y + 7.6, z);
-        group.add(trunk, crown);
+        trunk.scale.set(0.4, 7.6, 0.4);
+        trunk.position.set(x, y + 3.6, z);
+        const fronds = boulevardPalm(x, z, Math.floor(rand() * 100), this.leafMat);
+        fronds.position.y = y + 1.5;
+        group.add(trunk, fronds);
       }
     } else if (region === 'desert_expanse') {
       if (rand() > 0.52) {

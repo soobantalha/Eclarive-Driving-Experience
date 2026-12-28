@@ -43,7 +43,8 @@ export class RenderPipeline {
     this.height = Math.max(1, height);
     this.pixelRatio = Math.max(0.5, pixelRatio);
 
-    const wantPost = quality === 'high' || quality === 'ultra';
+    const wantPost = (quality === 'high' || quality === 'ultra') && this.renderer.extensions.has('EXT_color_buffer_float');
+    if (!wantPost && this.composer) this.dispose();
     if (wantPost) {
       if (!this.composer) this.createComposer();
       if (this.composer) {
@@ -62,11 +63,11 @@ export class RenderPipeline {
   private createComposer() {
     const w = Math.max(1, Math.floor(this.width * this.pixelRatio));
     const h = Math.max(1, Math.floor(this.height * this.pixelRatio));
-    const isWebGL2 = this.renderer.capabilities.isWebGL2;
+
 
     const target = new THREE.WebGLRenderTarget(w, h, {
       type: THREE.HalfFloatType,
-      samples: isWebGL2 ? 4 : 0,
+      samples: 0,
       depthBuffer: true,
       stencilBuffer: false,
     });
@@ -77,10 +78,10 @@ export class RenderPipeline {
 
     const renderPass = new RenderPass(this.scene, this.camera);
     const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(this.width, this.height),
-      0.22,
-      0.52,
-      0.86
+      new THREE.Vector2(Math.max(1, this.width >> 1), Math.max(1, this.height >> 1)),
+      0.24,
+      0.56,
+      0.84
     );
     const outputPass = new OutputPass();
 

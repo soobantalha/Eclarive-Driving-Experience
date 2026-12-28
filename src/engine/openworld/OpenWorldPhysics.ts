@@ -1,3 +1,4 @@
+import { Dynamics } from '../Dynamics';
 import * as THREE from 'three';
 import { getEffectiveVehicleStats } from '../../data/vehicles';
 import { CameraMode, UpgradeLevels, VehicleSpec } from '../../types/game';
@@ -28,7 +29,7 @@ export class OpenWorldPhysics {
   public invulnTimer = 0;
   public lastSurface: RoadSurfaceQuery = roadGraph.queryRoadSurface(0, 48, 0);
 
-  private bouncePhase = 0;
+  private dynamics = new Dynamics();
   private shakeIntensity = 0;
   private currentFov = 62;
   private camPos = new THREE.Vector3(0, 3.2, 56);
@@ -48,6 +49,7 @@ export class OpenWorldPhysics {
     this.suspensionY = 0;
     this.wheelSpinAngle = 0;
     this.frontSteerAngle = 0;
+    this.dynamics = new Dynamics();
     this.nitro = 100;
     this.nitroActive = false;
     this.isDrifting = false;
@@ -73,98 +75,48 @@ export class OpenWorldPhysics {
     upgrades: UpgradeLevels | undefined,
     sensitivity: number,
     weatherGripMult: number,
-    isDemoMode: boolean
+    isDemoMode: boolean,
   ) {
     const stats = getEffectiveVehicleStats(vehicle, upgrades);
-    const isMoto = vehicle.kind === 'motorcycle';
-    if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
 
-    let steerInput = input.analogSteer;
-    if (Math.abs(steerInput) < 0.05) {
-      steerInput = (input.left ? -1 : 0) + (input.right ? 1 : 0);
-    }
-
-    let accelInput = input.accelerate ? 1 : 0;
-    let brakeInput = input.brake ? 1 : 0;
-    let handbrake = input.handbrake;
-    let wantNitro = input.nitro;
-
-    if (isDemoMode) {
-      accelInput = this.speedMps < 26 ? 1 : 0.2;
-      brakeInput = 0;
-      handbrake = false;
-      wantNitro = false;
-      steerInput = 0.24;
-    }
-
+    const d = this.dynamics;
+    this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    if (isDemoMode)
+      input = {
+        accelerate: this.speedMps < 32,
+        brake: false,
+        handbrake: false,
+        left: false,
+        right: false,
+        nitro: false,
+        analogSteer: 0,
+      };
+    this.nitroActive = input.nitro && input.accelerate && this.nitro > (this.nitroActive ? 0 : 5);
+    this.nitro = Math.max(
+      0,
+      Math.min(
+        100,
+        this.nitro + dt * (this.nitroActive ? -100 / stats.nitroDuration : 3.5 * stats.nitroRecharge),
+      ),
+    );
+    this.isBraking = input.brake || input.handbrake;
     this.lastSurface = roadGraph.queryRoadSurface(this.x, this.z, this.headingYaw);
-    const surfaceGrip = (this.lastSurface.onRoad ? 1.0 : 0.74) * weatherGripMult;
-
-    if (wantNitro && this.nitro > 4 && accelInput > 0) {
-      this.nitroActive = true;
-      this.nitro = Math.max(0, this.nitro - (100 / stats.nitroDuration) * dt);
-    } else {
-      this.nitroActive = false;
-      const rechargeBase = Math.abs(this.speedMps) > 22 ? 3.8 : 1.8;
-      this.nitro = Math.min(100, this.nitro + rechargeBase * stats.nitroRecharge * dt);
-    }
-
-    const topSpeed =
-      (this.nitroActive ? stats.maxSpeedMps * stats.nitroPower : stats.maxSpeedMps) *
-      (this.lastSurface.onRoad ? 1.0 : 0.68);
-
-    const speedAbs = Math.abs(this.speedMps);
-    const speedRatio = THREE.MathUtils.clamp(speedAbs / topSpeed, 0, 1.15);
-
-    if (accelInput > 0) {
-      if (this.speedMps < -1) {
-        this.speedMps += stats.brakeDecel * dt;
-      } else {
-        const curve = Math.max(0.18, 1 - Math.pow(speedRatio, isMoto ? 1.45 : 1.55));
-        const boost = this.nitroActive ? 1.82 : 1.0;
-        this.speedMps += stats.accelForce * curve * boost * dt;
-      }
-    } else if (brakeInput > 0) {
-      if (this.speedMps > 1.2) {
-        this.speedMps = Math.max(0, this.speedMps - stats.brakeDecel * surfaceGrip * dt);
-      } else {
-        this.speedMps = Math.max(-18, this.speedMps - 16 * dt);
-      }
-    } else {
-      const drag = (this.lastSurface.onRoad ? 3.8 : 7.5) + 0.0018 * this.speedMps * speedAbs;
-      if (speedAbs < drag * dt) {
-        this.speedMps = 0;
-      } else {
-        this.speedMps -= Math.sign(this.speedMps) * drag * dt;
-      }
-    }
-
-    this.isBraking = brakeInput > 0 || handbrake;
-    this.isDrifting = !isMoto && handbrake && speedAbs > 14 && Math.abs(steerInput) > 0.15;
-    if (handbrake && speedAbs > 3) {
-      this.speedMps -= Math.sign(this.speedMps) * Math.min(speedAbs, stats.brakeDecel * 0.45 * dt);
-    }
-
-    this.speedMps = THREE.MathUtils.clamp(this.speedMps, -18, stats.maxSpeedMps * 1.4);
-
-    if (speedAbs > 0.35) {
-      const dirSign = this.speedMps >= 0 ? 1 : -1;
-      const lowSpeedBoost = THREE.MathUtils.clamp(speedAbs / 12, 0.25, 1.0);
-      const highSpeedDamp = 1.0 - THREE.MathUtils.clamp((speedAbs - 40) / 85, 0, 0.48);
-      const driftTurn = this.isDrifting ? 1.38 : 1.0;
-      const turnRate =
-        -steerInput *
-        dirSign *
-        (isMoto ? 2.15 : 1.95) *
-        stats.handlingGrip *
-        sensitivity *
-        lowSpeedBoost *
-        highSpeedDamp *
-        driftTurn *
-        surfaceGrip;
-      this.headingYaw += turnRate * dt;
-    }
-
+    const rough = !this.lastSurface.onRoad;
+    const motion = d.step(
+      dt,
+      input,
+      vehicle,
+      upgrades,
+      this.speedMps,
+      weatherGripMult * (rough ? 0.68 : 1),
+      sensitivity,
+      this.nitroActive,
+      true,
+      this.slopePitch,
+      rough,
+    );
+    this.speedMps = motion.speed;
+    this.headingYaw += motion.yawRate * dt;
     const fx = -Math.sin(this.headingYaw);
     const fz = -Math.cos(this.headingYaw);
     this.x += fx * this.speedMps * dt;
@@ -184,44 +136,18 @@ export class OpenWorldPhysics {
     this.slopePitch = THREE.MathUtils.lerp(
       this.slopePitch,
       this.lastSurface.slopePitch,
-      Math.min(1, dt * 10)
+      Math.min(1, dt * 10),
     );
 
-    const latForce = steerInput * THREE.MathUtils.clamp(speedAbs / 35, 0, 1);
-    const targetRoll = isMoto ? 0 : -latForce * 0.055;
-    const targetLean = isMoto ? THREE.MathUtils.clamp(-latForce * stats.maxLeanRad, -stats.maxLeanRad, stats.maxLeanRad) : 0;
-    const targetBodyPitch =
-      this.isBraking && this.speedMps > 3
-        ? -0.04
-        : accelInput > 0
-          ? this.nitroActive
-            ? 0.045
-            : 0.02
-          : 0;
-
-    this.roll = THREE.MathUtils.lerp(this.roll, targetRoll, Math.min(1, dt * 9));
-    this.leanRad = THREE.MathUtils.lerp(this.leanRad, targetLean, Math.min(1, dt * 9.5));
-    this.pitch = THREE.MathUtils.lerp(this.pitch, targetBodyPitch, Math.min(1, dt * 8));
-    this.frontSteerAngle = THREE.MathUtils.lerp(
-      this.frontSteerAngle,
-      -steerInput * (isMoto ? 0.24 : 0.36),
-      Math.min(1, dt * 12)
-    );
-
-    this.bouncePhase += dt * (4 + speedAbs * 0.35);
-    const offRoadRumble = this.lastSurface.onRoad ? 0.0004 : 0.0022;
-    this.suspensionY = Math.sin(this.bouncePhase) * Math.min(0.05, speedAbs * offRoadRumble);
-    this.wheelSpinAngle -= (this.speedMps / Math.max(0.28, vehicle.dimensions.wheelRadius)) * dt;
+    this.isDrifting = motion.drift;
+    this.leanRad = -d.lean;
+    this.pitch = d.pitch;
+    this.roll = d.roll;
+    this.frontSteerAngle = -motion.angle;
+    this.suspensionY = d.travel;
+    this.wheelSpinAngle -= (this.speedMps / vehicle.dimensions.wheelRadius) * dt;
     this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 1.6);
-
-    return {
-      speedRatio: THREE.MathUtils.clamp(speedAbs / stats.maxSpeedMps, 0, 1.35),
-      gear:
-        this.speedMps < -0.5
-          ? 0
-          : Math.min(6, Math.max(1, Math.ceil((speedAbs / stats.maxSpeedMps) * 6))),
-      rpmRatio: THREE.MathUtils.clamp(((speedAbs % 16) / 16) * 0.65 + speedRatio * 0.35, 0.14, 1.0),
-    };
+    return motion.telemetry;
   }
 
   public updateCamera(
@@ -230,12 +156,12 @@ export class OpenWorldPhysics {
     mode: CameraMode,
     vehicle: VehicleSpec,
     rig: PlayerVehicleRig | null,
-    isDemoMode: boolean
+    isDemoMode: boolean,
   ) {
     const isMoto = vehicle.kind === 'motorcycle';
     const speedAbs = Math.abs(this.speedMps);
-    const speedNorm = THREE.MathUtils.clamp(speedAbs / 90, 0, 1.2);
-    const shake = this.shakeIntensity + (speedNorm > 0.72 ? (speedNorm - 0.72) * 0.028 : 0);
+    const speedNorm = THREE.MathUtils.clamp(speedAbs / 115, 0, 1.35);
+    const shake = this.shakeIntensity + (speedNorm > 0.65 ? (speedNorm - 0.65) * 0.032 : 0);
     const sx = (Math.random() - 0.5) * shake;
     const sy = (Math.random() - 0.5) * shake * 0.65;
 
@@ -263,7 +189,7 @@ export class OpenWorldPhysics {
       camera.lookAt(
         worldEyeX + fx * 26,
         this.y + anchor.y - 0.12 + Math.sin(this.slopePitch) * 20,
-        worldEyeZ + fz * 26
+        worldEyeZ + fz * 26,
       );
       if (isMoto) camera.rotation.z += this.leanRad * 0.35;
       this.currentFov = THREE.MathUtils.lerp(this.currentFov, 68 + speedNorm * 14, Math.min(1, dt * 7));
@@ -278,11 +204,7 @@ export class OpenWorldPhysics {
       const worldX = this.x - fx * anchor.z;
       const worldZ = this.z - fz * anchor.z;
       camera.position.set(worldX, this.y + anchor.y, worldZ);
-      camera.lookAt(
-        this.x + fx * 28,
-        this.y + 1.05 + Math.sin(this.slopePitch) * 18,
-        this.z + fz * 28
-      );
+      camera.lookAt(this.x + fx * 28, this.y + 1.05 + Math.sin(this.slopePitch) * 18, this.z + fz * 28);
       this.currentFov = THREE.MathUtils.lerp(this.currentFov, 68 + speedNorm * 15, Math.min(1, dt * 7));
       camera.fov = this.currentFov;
       camera.updateProjectionMatrix();
@@ -305,15 +227,18 @@ export class OpenWorldPhysics {
       targetFov = 58 + speedNorm * 12;
     }
 
+    if (camera.aspect < 0.95 && mode !== 0 && mode !== 3) {
+      distBehind *= 1 + 0.4 * THREE.MathUtils.clamp((0.95 - camera.aspect) / 0.5, 0, 1);
+    }
     const desiredPos = new THREE.Vector3(
       this.x - fx * distBehind,
       this.y + heightUp - Math.sin(this.slopePitch) * 2.2,
-      this.z - fz * distBehind
+      this.z - fz * distBehind,
     );
     const desiredLook = new THREE.Vector3(
       this.x + fx * lookAhead,
       this.y + 1.2 + Math.sin(this.slopePitch) * 10,
-      this.z + fz * lookAhead
+      this.z + fz * lookAhead,
     );
 
     this.camPos.lerp(desiredPos, Math.min(1, dt * 8.5));

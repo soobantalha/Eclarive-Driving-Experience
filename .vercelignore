@@ -1,0 +1,4 @@
+local-models/
+qa-local/
+roads.tmp.geojson
+*.tsbuildinfo

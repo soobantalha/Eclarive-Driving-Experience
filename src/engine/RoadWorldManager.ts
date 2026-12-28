@@ -1,13 +1,17 @@
+import { batchScenery, boulevardPalm } from './Scenery';
+import { alignmentAt } from './Alignment';
+import { alignments } from '../data/alignments';
 import * as THREE from 'three';
 import { ENVIRONMENTS } from '../data/environments';
 import { EnvironmentId, RoadCurveProfile } from '../types/game';
 import { applyWetAsphaltShader, getTextureBundle } from './ProceduralTextures';
 
+const white = new THREE.Color(0xffffff);
 export const CHUNK_LENGTH = 60;
 export const NUM_CHUNKS = 18;
 export const LANE_WIDTH = 3.6;
 export const LANE_CENTERS = [-5.4, -1.8, 1.8, 5.4];
-export const ROAD_HALF_DRIVE_WIDTH = 7.4;
+export const ROAD_HALF_DRIVE_WIDTH = 8.78;
 const ROAD_SLICES = 10; // 6m per ribbon slice for smooth curves & hills
 
 export interface RoadSample {
@@ -17,61 +21,16 @@ export interface RoadSample {
   pitch: number;
 }
 
-/**
- * Deterministic C2-smooth parametric centerline curve & elevation profile
- * along highway distance `s` (meters).
- * Relative offset around the player keeps floating-point precision rock-solid forever.
- */
 export function evaluateRoadSpline(
   s: number,
-  profile: RoadCurveProfile
+  profile: RoadCurveProfile,
 ): { x: number; y: number; dxds: number; dyds: number } {
-  let ampX1 = 14;
-  let ampX2 = 7;
-  let freqX1 = 0.0055;
-  let freqX2 = 0.011;
-  let ampY = 2.6;
-  let freqY = 0.0045;
-
-  if (profile === 'gentle') {
-    ampX1 = 9;
-    ampX2 = 4;
-    ampY = 1.6;
-  } else if (profile === 'scurve') {
-    ampX1 = 22;
-    ampX2 = 10;
-    freqX1 = 0.0085;
-    ampY = 3.4;
-  } else if (profile === 'alpine') {
-    ampX1 = 26;
-    ampX2 = 12;
-    freqX1 = 0.009;
-    ampY = 8.5;
-    freqY = 0.0052;
-  } else if (profile === 'coastal_bend') {
-    ampX1 = 24;
-    ampX2 = 8;
-    freqX1 = 0.0072;
-    ampY = 3.2;
-  } else if (profile === 'tunnel_run') {
-    ampX1 = 16;
-    ampX2 = 6;
-    ampY = 4.2;
-  } else if (profile === 'bridge_span') {
-    ampX1 = 15;
-    ampX2 = 5;
-    ampY = 5.4;
-  }
-
-  const x = Math.sin(s * freqX1) * ampX1 + Math.sin(s * freqX2 + 1.1) * ampX2;
-  const dxds =
-    Math.cos(s * freqX1) * ampX1 * freqX1 +
-    Math.cos(s * freqX2 + 1.1) * ampX2 * freqX2;
-
+  const { x, dxds } = alignmentAt(s, profile);
+  const ampY = profile === 'alpine' ? 8.5 : profile === 'gentle' ? 1.6 : 3.5;
+  const freqY = profile === 'alpine' ? 0.0052 : 0.0045;
   const y = Math.sin(s * freqY) * ampY + Math.cos(s * freqY * 0.55) * (ampY * 0.45);
   const dyds =
-    Math.cos(s * freqY) * ampY * freqY -
-    Math.sin(s * freqY * 0.55) * (ampY * 0.45) * (freqY * 0.55);
+    Math.cos(s * freqY) * ampY * freqY - Math.sin(s * freqY * 0.55) * (ampY * 0.45) * (freqY * 0.55);
 
   return { x, y, dxds, dyds };
 }
@@ -112,6 +71,9 @@ export class RoadWorldManager {
     this.container.visible = visible;
   }
 
+  get routeName() {
+    return alignments[this.curveProfile].name + ' Study';
+  }
   public setRouteOptions(profile: RoadCurveProfile, tunnels: boolean, bridges: boolean) {
     this.curveProfile = profile;
     this.allowTunnels = tunnels;
@@ -124,17 +86,40 @@ export class RoadWorldManager {
   private sharedArmGeo = new THREE.BoxGeometry(1.8, 0.12, 0.12);
   private sharedBulbGeo = new THREE.BoxGeometry(0.75, 0.14, 0.28);
 
-  private barrierMat = new THREE.MeshStandardMaterial({ color: '#6E7785', roughness: 0.65, metalness: 0.3 });
+  private barrierMat = new THREE.MeshStandardMaterial({
+    color: '#89919a',
+    side: THREE.DoubleSide,
+    roughness: 0.65,
+    metalness: 0.3,
+  });
   private poleMat = new THREE.MeshStandardMaterial({ color: '#272D38', roughness: 0.4, metalness: 0.78 });
   private trunkMat = new THREE.MeshStandardMaterial({ color: '#453021', roughness: 0.9 });
   private pineMat = new THREE.MeshStandardMaterial({ color: '#1B442A', roughness: 0.85 });
-  private palmLeafMat = new THREE.MeshStandardMaterial({ color: '#2C6B3A', roughness: 0.75 });
-  private mountainMat = new THREE.MeshStandardMaterial({ color: '#434E5B', roughness: 0.92, flatShading: true });
-  private snowCapMat = new THREE.MeshStandardMaterial({ color: '#EAEFF5', roughness: 0.6, flatShading: true });
+  private palmLeafMat = new THREE.MeshStandardMaterial({
+    color: '#2C6B3A',
+    roughness: 0.75,
+    side: THREE.DoubleSide,
+  });
+  private mountainMat = new THREE.MeshStandardMaterial({
+    color: '#434E5B',
+    roughness: 0.92,
+    flatShading: true,
+  });
+  private snowCapMat = new THREE.MeshStandardMaterial({
+    color: '#EAEFF5',
+    roughness: 0.6,
+    flatShading: true,
+  });
   private mesaMat = new THREE.MeshStandardMaterial({ color: '#A65938', roughness: 0.9, flatShading: true });
   private cactusMat = new THREE.MeshStandardMaterial({ color: '#396B3A', roughness: 0.85 });
   private steelMat = new THREE.MeshStandardMaterial({ color: '#3A4554', roughness: 0.38, metalness: 0.82 });
-  private tunnelMat = new THREE.MeshStandardMaterial({ color: '#222732', roughness: 0.78, metalness: 0.2, side: THREE.DoubleSide });
+  private podiumMat = new THREE.MeshStandardMaterial({ color: '#181D29', roughness: 0.52, metalness: 0.45 });
+  private tunnelMat = new THREE.MeshStandardMaterial({
+    color: '#222732',
+    roughness: 0.78,
+    metalness: 0.2,
+    side: THREE.DoubleSide,
+  });
   private tunnelLightMat = new THREE.MeshStandardMaterial({
     color: '#F4F3EF',
     emissive: '#D4BC91',
@@ -242,7 +227,7 @@ export class RoadWorldManager {
     beam.position.set(0, 7.4, 0);
     const signBoard = new THREE.Mesh(
       new THREE.PlaneGeometry(11.5, 2.8),
-      new THREE.MeshBasicMaterial({ map: tex.gantrySignMap })
+      new THREE.MeshBasicMaterial({ map: tex.gantrySignMap }),
     );
     signBoard.position.set(0, 7.4, 0.3);
     gantryGroup.add(postL, postR, beam, signBoard);
@@ -299,6 +284,7 @@ export class RoadWorldManager {
     };
 
     for (const k of Object.keys(biomeGroups)) {
+      batchScenery(biomeGroups[k]);
       biomeGroups[k].visible = k === 'urban';
       group.add(biomeGroups[k]);
     }
@@ -356,9 +342,9 @@ export class RoadWorldManager {
         const d = 10 + ((seed * 5 + i * 4) % 6);
         const h = 22 + ((seed * 13 + i * 11 + (side > 0 ? 7 : 0)) % 36);
         const xPos = side * (25 + w * 0.5 + ((seed + i) % 3) * 6);
-        // Street podium with deeper footprint
-        const podium = new THREE.Mesh(new THREE.BoxGeometry(w + 5, 4.4, d + 5), this.buildingMat);
-        podium.position.set(xPos, 0.6, z);
+        // Clean dark architectural stone/steel podium (zero stretched skyscraper window texture)
+        const podium = new THREE.Mesh(new THREE.BoxGeometry(w + 4.4, 4.2, d + 4.4), this.podiumMat);
+        podium.position.set(xPos, 0.5, z);
         podium.castShadow = true;
         // Main shaft with curtain-wall facade
         const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), this.buildingMat);
@@ -386,9 +372,7 @@ export class RoadWorldManager {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 7.2, 6), this.trunkMat);
       trunk.position.set(px, 2.2, z + 5);
       trunk.rotation.z = px < 0 ? -0.1 : 0.1;
-      const palmCrown = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.3, 6), this.palmLeafMat);
-      palmCrown.position.set(px + (px < 0 ? 0.35 : -0.35), 5.8, z + 5);
-      g.add(trunk, palmCrown);
+      g.add(trunk, boulevardPalm(px - Math.sign(px) * 0.35, z + 5, seed + i, this.palmLeafMat));
     }
 
     // 2. Iconic Stepped Horizon Spire Pinnacle (Burj-style) every 3rd chunk
@@ -406,21 +390,23 @@ export class RoadWorldManager {
       g.add(tier1, tier2, spire, tipLight);
     }
 
-    // 3. Illuminated Skyline Observation Ferris Wheel every 4th chunk
-    if (seed % 4 === 2) {
-      const fx = -48;
-      const fz = 4;
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(18, 0.65, 8, 28), beaconMat);
-      rim.position.set(fx, 21, fz);
-      const innerRim = new THREE.Mesh(new THREE.TorusGeometry(14.2, 0.3, 6, 28), glassFinMat);
-      innerRim.position.set(fx, 21, fz);
-      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 23, 6), this.steelMat);
-      legL.position.set(fx, 9.5, fz - 5);
+    // 3. Sleek Distant Observation Wheel set far back from the towers
+    if (seed % 5 === 2) {
+      const fx = -78;
+      const fz = -6;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(19, 0.32, 6, 32), this.steelMat);
+      rim.position.set(fx, 22, fz);
+      const innerRim = new THREE.Mesh(new THREE.TorusGeometry(15.4, 0.16, 6, 32), glassFinMat);
+      innerRim.position.set(fx, 22, fz);
+      const accentRing = new THREE.Mesh(new THREE.TorusGeometry(19, 0.08, 4, 32), beaconMat);
+      accentRing.position.set(fx, 22, fz);
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 24, 6), this.steelMat);
+      legL.position.set(fx, 10, fz - 5);
       legL.rotation.x = 0.22;
-      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.85, 23, 6), this.steelMat);
-      legR.position.set(fx, 9.5, fz + 5);
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 24, 6), this.steelMat);
+      legR.position.set(fx, 10, fz + 5);
       legR.rotation.x = -0.22;
-      g.add(rim, innerRim, legL, legR);
+      g.add(rim, innerRim, accentRing, legL, legR);
     }
 
     return g;
@@ -452,17 +438,19 @@ export class RoadWorldManager {
 
   private buildForestProps(seed: number): THREE.Group {
     const g = new THREE.Group();
-    for (let i = 0; i < 10; i++) {
-      const z = -26 + i * 5.8;
+    for (let i = 0; i < 12; i++) {
+      const z = -26 + i * 5.0;
       const side = i % 2 === 0 ? -1 : 1;
-      const x = side * (15 + ((seed * 5 + i * 3) % 14));
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 5.2, 6), this.trunkMat);
-      trunk.position.set(x, 0.1, z);
-      const canopy1 = new THREE.Mesh(new THREE.ConeGeometry(2.8, 6.8, 7), this.pineMat);
-      canopy1.position.set(x, 4.4, z);
-      const canopy2 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5.2, 7), this.pineMat);
-      canopy2.position.set(x, 6.8, z);
-      g.add(trunk, canopy1, canopy2);
+      const x = side * (14.5 + ((seed * 5 + i * 3) % 16));
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, 5.4, 6), this.trunkMat);
+      trunk.position.set(x, 0.2, z);
+      const canopy1 = new THREE.Mesh(new THREE.ConeGeometry(2.9, 6.2, 8), this.pineMat);
+      canopy1.position.set(x, 3.8, z);
+      const canopy2 = new THREE.Mesh(new THREE.ConeGeometry(2.3, 5.2, 8), this.pineMat);
+      canopy2.position.set(x, 6.1, z);
+      const canopy3 = new THREE.Mesh(new THREE.ConeGeometry(1.5, 4.0, 8), this.pineMat);
+      canopy3.position.set(x, 8.2, z);
+      g.add(trunk, canopy1, canopy2, canopy3);
     }
     return g;
   }
@@ -489,15 +477,13 @@ export class RoadWorldManager {
 
   private buildCoastalProps(seed: number): THREE.Group {
     const g = new THREE.Group();
-    for (let i = 0; i < 4; i++) {
-      const z = -22 + i * 15;
-      const x = -15 - ((seed + i * 4) % 9);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.36, 8.2, 6), this.trunkMat);
-      trunk.position.set(x, 1.8, z);
-      trunk.rotation.z = -0.14;
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.4, 6), this.palmLeafMat);
-      crown.position.set(x + 0.5, 5.7, z);
-      g.add(trunk, crown);
+    for (let i = 0; i < 5; i++) {
+      const z = -24 + i * 12;
+      const x = -14.5 - ((seed + i * 4) % 9);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.34, 7.6, 6), this.trunkMat);
+      trunk.position.set(x, 2.0, z);
+      trunk.rotation.z = -0.11;
+      g.add(trunk, boulevardPalm(x + 0.35, z, seed + i * 3, this.palmLeafMat));
     }
     return g;
   }
@@ -525,7 +511,7 @@ export class RoadWorldManager {
 
   public reset(env: EnvironmentId) {
     this.scrollDistance = 0;
-    this.chunksSpawnedCount = 0;
+    this.chunksSpawnedCount = NUM_CHUNKS - 1;
     for (let i = 0; i < NUM_CHUNKS; i++) {
       const chunk = this.chunks[i];
       const worldZ = (1 - i) * CHUNK_LENGTH;
@@ -566,6 +552,8 @@ export class RoadWorldManager {
 
     for (const chunk of this.chunks) {
       const baseZ = chunk.group.position.z;
+      chunk.group.visible = baseZ < 46 && baseZ > -630;
+      if (!chunk.group.visible) continue;
       const roadPos = chunk.roadMesh.geometry.attributes.position as THREE.BufferAttribute;
       const barLPos = chunk.barL.geometry.attributes.position as THREE.BufferAttribute;
       const barRPos = chunk.barR.geometry.attributes.position as THREE.BufferAttribute;
@@ -586,16 +574,17 @@ export class RoadWorldManager {
         roadPos.setXYZ(leftIdx, relX - halfRoadW, relY, zLocal);
         roadPos.setXYZ(rightIdx, relX + halfRoadW, relY, zLocal);
 
-        barLPos.setXYZ(leftIdx, relX - barOffset - 0.22, relY + 0.45, zLocal);
-        barLPos.setXYZ(rightIdx, relX - barOffset + 0.22, relY + 0.45, zLocal);
+        barLPos.setXYZ(leftIdx, relX - barOffset - 0.1, relY + 0.72, zLocal);
+        barLPos.setXYZ(rightIdx, relX - barOffset + 0.25, relY - 0.4, zLocal);
 
-        barRPos.setXYZ(leftIdx, relX + barOffset - 0.22, relY + 0.45, zLocal);
-        barRPos.setXYZ(rightIdx, relX + barOffset + 0.22, relY + 0.45, zLocal);
+        barRPos.setXYZ(leftIdx, relX + barOffset - 0.25, relY - 0.4, zLocal);
+        barRPos.setXYZ(rightIdx, relX + barOffset + 0.1, relY + 0.72, zLocal);
       }
 
       roadPos.needsUpdate = true;
       barLPos.needsUpdate = true;
       barRPos.needsUpdate = true;
+      // Fast CPU optimization: avoid recomputing boundingSpheres & static barrier normals per frame
       chunk.roadMesh.geometry.computeVertexNormals();
 
       // Align center landmarks & streetlamp pairs onto the curved centerline
@@ -605,7 +594,8 @@ export class RoadWorldManager {
       const midRelY = midSp.y - playerSample.y;
       const midYaw = -Math.atan(midSp.dxds);
 
-      chunk.groundMesh.position.set(midRelX, midRelY - 0.4, 0);
+      chunk.groundMesh.position.set(midRelX, midRelY - 0.32, 0);
+      chunk.groundMesh.rotation.x = Math.atan(midSp.dyds);
       if (chunk.oceanMesh.visible) {
         chunk.oceanMesh.position.set(midRelX + 125, midRelY - 0.28, 0);
       }
@@ -619,6 +609,7 @@ export class RoadWorldManager {
         if (feat.visible) {
           feat.position.set(midRelX, midRelY, 0);
           feat.rotation.y = midYaw;
+          feat.rotation.x = Math.atan(midSp.dyds);
         }
       }
 
@@ -656,25 +647,24 @@ export class RoadWorldManager {
     playerSpeedMps: number,
     env: EnvironmentId,
     nightFactor: number,
-    wetness: number
+    wetness: number,
   ) {
     const dz = playerSpeedMps * dt;
     this.scrollDistance += dz;
 
     const tex = getTextureBundle();
-    tex.roadMap.offset.y -= (dz / CHUNK_LENGTH) * 3;
-    tex.roadRoughnessMap.offset.y = tex.roadMap.offset.y;
-    tex.wetRoadRoughnessMap.offset.y = tex.roadMap.offset.y;
+    // UVs move with the recycled road mesh.
 
     const cfg = ENVIRONMENTS[env] ?? ENVIRONMENTS.metropolitan;
-    this.roadMat.color.set(cfg.roadTint);
+    this.roadMat.color.set(cfg.roadTint).lerp(white, 0.86);
+    (this.roadMat as THREE.MeshPhysicalMaterial).clearcoat = 0.04 + 0.68 * wetness;
     this.roadMat.roughnessMap = wetness > 0.45 ? tex.wetRoadRoughnessMap : tex.roadRoughnessMap;
     this.roadMat.roughness = THREE.MathUtils.lerp(0.76, 0.2, wetness);
     this.roadMat.metalness = THREE.MathUtils.lerp(0.16, 0.52, wetness);
     if (this.roadMat.userData.wetShader) {
-      this.roadMat.userData.wetShader.uniforms.uWetness.value = Math.min(1, wetness * 0.88 + 0.22);
+      this.roadMat.userData.wetShader.uniforms.uWetness.value = Math.min(1, wetness * 0.98);
     }
-    this.buildingMat.emissiveIntensity = 0.22 + nightFactor * 1.15;
+    this.buildingMat.emissiveIntensity = 0.025 + nightFactor * 1.15;
 
     const lampIntensity = 0.25 + nightFactor * 2.1;
     const minBehindZ = 120;

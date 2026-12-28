@@ -112,22 +112,22 @@ function getLowerChassisProfile(spec: VehicleSpec): {
     };
   }
 
-  if (st === 'audi_r8') {
-    const belt = Math.max(0.64, H * 0.54);
+  if (st === 'supercar') {
+    const belt = Math.max(0.62, H * 0.52);
     return {
       beltY: belt,
       lowerFloor: [
-        [r - 0.12, 0.18],
-        [f + 0.08, 0.18],
-        [f, 0.34],
+        [r - 0.12, 0.17],
+        [f + 0.08, 0.17],
+        [f, 0.31],
       ],
       upperCurvePts: [
-        [f + 0.09, 0.5],
+        [f + 0.09, 0.46],
         [-L * 0.25, belt * 0.98],
-        [-L * 0.1, belt * 0.96],
-        [L * 0.18, belt * 1.06],
+        [-L * 0.1, belt * 0.94],
+        [L * 0.18, belt * 1.07],
         [r - 0.03, belt * 1.02],
-        [r, 0.38],
+        [r, 0.36],
       ],
     };
   }
@@ -218,7 +218,7 @@ function getGreenhouseCurve(spec: VehicleSpec, beltY: number): {
     };
   }
 
-  if (st === 'audi_r8' || st === 'hypercar' || st === 'prototype') {
+  if (st === 'supercar' || st === 'hypercar' || st === 'prototype') {
     return {
       lowerFloor: [
         [L * 0.34, base],
@@ -463,8 +463,8 @@ export function buildSculptedCar(
   }
 
   // 5. Vehicle-Specific Sculptural Details
-  if (st === 'audi_r8') {
-    // Signature Audi R8 Swept Airfoil Carbon Sideblades + Satin Accent Pin
+  if (st === 'supercar') {
+    // Original ÉCLARIVE Swept Airfoil Carbon Sideblades + Satin Accent Pin
     const bladeShape = new THREE.Shape();
     bladeShape.moveTo(-0.24, -0.2);
     bladeShape.lineTo(0.32, -0.16);
@@ -527,7 +527,7 @@ export function buildSculptedCar(
       bodyGroup.add(strut);
     }
     bodyGroup.add(wing);
-  } else if (st === 'hypercar' || st === 'prototype' || st === 'supercar' || st === 'track') {
+  } else if (st === 'hypercar' || st === 'prototype' || st === 'track') {
     const wingY = H * 0.89;
     const wing = new THREE.Mesh(new THREE.BoxGeometry(W * 0.92, 0.046, 0.3), mats.carbon);
     wing.position.set(0, wingY, L * 0.43);
@@ -628,8 +628,8 @@ export function buildSculptedCar(
   }
 
   const tlY = isSuv ? 0.8 : 0.61;
-  if (st === 'audi_r8') {
-    // Signature Audi R8 V10 GT sculpted wide rear grille band + stepped LED blade clusters
+  if (st === 'supercar' || st === 'track') {
+    // Original ÉCLARIVE sculpted wide rear grille band + stepped LED blade clusters
     const rearGrille = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.2, 0.04), mats.carbon);
     rearGrille.position.set(0, tlY - 0.07, L * 0.474);
     bodyGroup.add(rearGrille);
@@ -684,17 +684,26 @@ export function buildSculptedCar(
   // 9. Quad / Dual Exhausts & Nitro Boost Plumes
   const exhaustGeo = new THREE.CylinderGeometry(0.058, 0.058, 0.16, 12);
   exhaustGeo.rotateX(Math.PI / 2);
-  const flameGeo = new THREE.ConeGeometry(0.12, 1.1, 10);
+  const flameGeo = new THREE.ConeGeometry(0.082, 0.72, 12);
   flameGeo.rotateX(Math.PI / 2);
   const flameMat = new THREE.MeshBasicMaterial({
-    color: '#8CE4EC',
+    color: '#63B3FF',
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.56,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const coreGeo = new THREE.ConeGeometry(0.044, 0.42, 10);
+  coreGeo.rotateX(Math.PI / 2);
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: '#E6FBFF',
+    transparent: true,
+    opacity: 0.92,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
 
-  const isQuadExhaust = st === 'hypercar' || st === 'supercar' || st === 'track' || st === 'audi_r8' || st === 'prototype';
+  const isQuadExhaust = st === 'hypercar' || st === 'supercar' || st === 'track' || st === 'prototype';
   const exOffsets = isQuadExhaust ? [-W * 0.28, -W * 0.2, W * 0.2, W * 0.28] : [-W * 0.24, W * 0.24];
   const nitroFlames: THREE.Mesh[] = [];
   for (let i = 0; i < exOffsets.length; i++) {
@@ -705,7 +714,10 @@ export function buildSculptedCar(
 
     if (i === 0 || i === exOffsets.length - 1 || !isQuadExhaust) {
       const flame = new THREE.Mesh(flameGeo, flameMat);
-      flame.position.set(exX, 0.26, L * 0.49 + 0.54);
+      flame.position.set(exX, 0.26, L * 0.49 + 0.36);
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      core.position.set(0, 0, -0.14);
+      flame.add(core);
       flame.visible = false;
       bodyGroup.add(flame);
       nitroFlames.push(flame);

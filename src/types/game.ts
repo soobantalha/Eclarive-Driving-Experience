@@ -1,3 +1,5 @@
+import type { RivalLiveHud, RivalSaveData } from './rivals';
+
 export type SiteRoute =
   | '/'
   | '/play'
@@ -13,6 +15,7 @@ export type ScreenName =
   | 'menu'
   | 'career'
   | 'modes'
+  | 'rivals'
   | 'showroom'
   | 'garage'
   | 'challenges'
@@ -29,7 +32,8 @@ export type GameModeId =
   | 'time_attack'
   | 'high_speed'
   | 'zen'
-  | 'night_drive';
+  | 'night_drive'
+  | 'horizon_rivals';
 
 export type EnvironmentId =
   | 'metropolitan'
@@ -77,7 +81,6 @@ export type VehicleCategory =
   | 'sport_touring';
 
 export type CarBodyStyle =
-  | 'audi_r8'
   | 'coupe'
   | 'supercar'
   | 'roadster'
@@ -146,7 +149,7 @@ export interface VehicleSpec {
   performanceClass: 'S+' | 'S' | 'A+' | 'A' | 'B';
   price: number;
   unlockRule: VehicleUnlockRule;
-  modelAsset?: string; // Optional external GLB path e.g. /models/audi-r8.glb
+  modelAsset?: string; // Optional external GLB path
   description: string;
   defaultColor: string;
   accentColor: string;
@@ -370,6 +373,7 @@ export interface SaveData {
   dailyChallengeCompleted: boolean;
   profile: PlayerProfile;
   settings: GameSettings;
+  rivals?: RivalSaveData;
 }
 
 export interface LiveHudState {
@@ -435,4 +439,5 @@ export interface LiveHudState {
     distanceMeters: number;
   } | null;
   gpsRoutePoints: { x: number; z: number }[];
+  rivalHud?: RivalLiveHud | null;
 }

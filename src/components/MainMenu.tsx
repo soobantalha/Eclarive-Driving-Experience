@@ -15,13 +15,14 @@ import {
   Play,
   Settings,
   Sparkles,
+  Swords,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
 import { CAREER_LEVELS } from '../data/levels';
 import { getModeConfig } from '../data/modes';
-import { getEstimatedPowerPs, getVehicleById, VEHICLES } from '../data/vehicles';
+import { getEffectiveVehicleStats, getEstimatedPowerPs, getVehicleById, VEHICLES } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
 import {
   enterLandscapeFullscreen,
@@ -56,7 +57,8 @@ export const MainMenu: React.FC = () => {
   const vehicle = getVehicleById(save.selectedCarId);
   const modeCfg = getModeConfig(selectedMode);
   const driverName = save.profile.driverName || 'DRIVER';
-  const powerPs = getEstimatedPowerPs(vehicle);
+  const powerPs = getEstimatedPowerPs(vehicle, save.upgrades[vehicle.id]);
+  const stats = getEffectiveVehicleStats(vehicle, save.upgrades[vehicle.id]);
 
   const curLevelXpBase = Math.pow(Math.max(0, save.playerLevel - 1), 2) * 220;
   const nextLevelXp = Math.pow(save.playerLevel, 2) * 220;
@@ -76,6 +78,8 @@ export const MainMenu: React.FC = () => {
     act(() => {
       if (selectedMode === 'career') {
         startCareerLevel(activeLevelId);
+      } else if (selectedMode === 'horizon_rivals') {
+        setScreen('rivals');
       } else {
         startGame();
       }
@@ -110,8 +114,14 @@ export const MainMenu: React.FC = () => {
       onClick: () => setScreen('career'),
     },
     {
+      label: 'HORIZON RIVALS',
+      meta: 'AI RACING · DUELS · CHAMPIONSHIPS',
+      icon: <Swords size={15} />,
+      onClick: () => setScreen('rivals'),
+    },
+    {
       label: 'QUICK DRIVE',
-      meta: 'SEVEN MODES & TEN ROUTES',
+      meta: 'EIGHT DRIVING MODES',
       icon: <Compass size={15} />,
       onClick: () => setScreen('modes'),
     },
@@ -209,18 +219,12 @@ export const MainMenu: React.FC = () => {
       {/* MAIN GRID */}
       <div className="e11-menu-grid">
         <div className="e11-menu-left">
-          <div className="e11-menu-heading">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-              <img src="/eclarive-logo.png" alt="ÉCLARIVE crest" style={{ height: 52, width: 'auto', filter: 'drop-shadow(0 6px 18px rgba(245,181,63,0.4))' }} />
-              <div>
-                <div style={{ fontFamily: 'var(--e11-display)', fontWeight: 800, fontSize: 'clamp(22px, 3vw, 34px)', lineHeight: 0.9, letterSpacing: '0.04em' }}>
-                  ÉCLARIVE
-                </div>
-                <div className="e11-kicker" style={{ marginBottom: 0 }}>BEYOND EVERY HORIZON · V1.1</div>
-              </div>
+          <div className="e11-menu-heading" style={{marginBottom:14}}>
+            <div className="e11-kicker">BEYOND EVERY HORIZON</div>
+            <div className="e11-display" style={{fontSize:'clamp(20px,2.4vw,38px)',letterSpacing:'.03em'}}>
+              {selectedMode==='career' ? 'STAGE '+String(activeLevelId).padStart(2,'0') : modeCfg.name}
             </div>
           </div>
-
           <nav className="e11-nav custom-scroll" aria-label="Main menu">
             <button
               className="e11-nav-item is-active"
@@ -241,7 +245,7 @@ export const MainMenu: React.FC = () => {
 
             {navItems.map((item, i) => (
               <button
-                key={item.label}
+                key={item.label} title={item.meta}
                 className="e11-nav-item"
                 onClick={() => act(item.onClick, 640 + i * 20)}
                 type="button"
@@ -261,7 +265,7 @@ export const MainMenu: React.FC = () => {
         <div className="e11-menu-right">
           <div className="e11-machine-card e11-panel--cut" style={{ position: 'relative', overflow: 'hidden' }}>
             <div className="ev-menu-art" aria-hidden="true">
-              <img src={`/art/mode-${selectedMode === 'career' ? 'career' : selectedMode === 'open_world' ? 'openworld' : selectedMode === 'time_attack' ? 'timeattack' : selectedMode === 'high_speed' ? 'highspeed' : selectedMode === 'night_drive' ? 'night' : selectedMode}.jpg`} alt="" />
+              <img src={`/art/mode-${selectedMode === 'career' ? 'career' : selectedMode === 'open_world' ? 'openworld' : selectedMode === 'time_attack' ? 'timeattack' : selectedMode === 'high_speed' || selectedMode === 'horizon_rivals' ? 'highspeed' : selectedMode === 'night_drive' ? 'night' : selectedMode}.jpg`} alt="" />
             </div>
             <div className="ev-menu-copy">
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -277,11 +281,11 @@ export const MainMenu: React.FC = () => {
                 </div>
                 <div className="ev-stat">
                   <span>TOP SPEED</span>
-                  <strong style={{ color: '#6FE3EE' }}>{vehicle.stats.topSpeed}</strong>
+                  <strong style={{ color: '#6FE3EE' }}>{stats.maxSpeedKmh} KM/H</strong>
                 </div>
                 <div className="ev-stat">
                   <span>MASS</span>
-                  <strong>{vehicle.stats.massKg}</strong>
+                  <strong>{vehicle.stats.massKg} KG</strong>
                 </div>
               </div>
 

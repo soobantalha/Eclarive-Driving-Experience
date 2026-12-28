@@ -1,3 +1,4 @@
+import { getTextureBundle } from '../ProceduralTextures';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VehicleSpec } from '../../types/game';
@@ -7,90 +8,103 @@ const loader = new GLTFLoader();
 const cachedGltfRoots = new Map<string, THREE.Group>();
 const failedAssets = new Set<string>();
 
-/**
- * Optional external GLB loader that preserves original supplied PBR materials
- * when a real model file exists under /public/models/ (e.g. /models/audi-r8.glb).
- * Returns null cleanly when no external file is present so the sculpted builder renders immediately.
- */
-export async function tryLoadSuppliedVehicleGLB(
-  spec: VehicleSpec
-): Promise<PlayerVehicleRig | null> {
-  if (!spec.modelAsset || failedAssets.has(spec.modelAsset)) {
-    return null;
-  }
-
-  let template = cachedGltfRoots.get(spec.modelAsset);
+// Optional supplied GLB asset loader. A public replacement must use the same named wheel rig.
+export async function tryLoadSuppliedVehicleGLB(spec: VehicleSpec): Promise<PlayerVehicleRig | null> {
+  const url = spec.modelAsset;
+  if (!url || failedAssets.has(url)) return null;
+  let template = cachedGltfRoots.get(url);
   if (!template) {
     try {
-      const head = await fetch(spec.modelAsset, { method: 'HEAD' });
-      const ct = head.headers.get('content-type') || '';
-      if (!head.ok || ct.includes('text/html')) {
-        failedAssets.add(spec.modelAsset);
-        return null;
-      }
-      const gltf = await loader.loadAsync(spec.modelAsset);
-      template = gltf.scene;
-      cachedGltfRoots.set(spec.modelAsset, template);
+      const res = await fetch(url);
+      if (!res.ok || res.headers.get('content-type')?.includes('text/html')) throw Error('Missing GLB');
+      template = (await loader.parseAsync(await res.arrayBuffer(), '/')).scene;
+      cachedGltfRoots.set(url, template);
     } catch {
-      failedAssets.add(spec.modelAsset);
+      failedAssets.add(url);
       return null;
     }
   }
-
-  const clone = template.clone(true);
-  const box = new THREE.Box3().setFromObject(clone);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
-
-  if (size.lengthSq() < 0.001) return null;
-
-  const scale = spec.dimensions.length / Math.max(size.z, size.x, 0.1);
-  clone.scale.setScalar(scale);
-  clone.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-
-  const root = new THREE.Group();
-  const leanGroup = new THREE.Group();
-  const bodyGroup = new THREE.Group();
-  bodyGroup.add(clone);
-  leanGroup.add(bodyGroup);
+  const root = new THREE.Group(),
+    leanGroup = new THREE.Group(),
+    bodyGroup = template.clone();
   root.add(leanGroup);
-
-  const wheels: THREE.Object3D[] = [];
-  clone.traverse((obj) => {
-    if (obj instanceof THREE.Mesh) {
-      obj.castShadow = true;
-      obj.receiveShadow = true;
-    }
-    const lower = obj.name.toLowerCase();
-    if (lower.includes('wheel') || lower.includes('tire') || lower.includes('rim')) {
-      wheels.push(obj);
+  leanGroup.add(bodyGroup);
+  const wheels: THREE.Object3D[] = [],
+    frontWheelPivots: THREE.Object3D[] = [];
+  const paint = new THREE.MeshPhysicalMaterial({
+    color: spec.defaultColor,
+    metalness: 0.65,
+    roughness: 0.23,
+    clearcoat: 1,
+    clearcoatRoughness: 0.09,
+    side: THREE.DoubleSide,
+  });
+  const brake = new THREE.MeshStandardMaterial({
+    color: 0x920015,
+    emissive: 0xff0310,
+    side: THREE.DoubleSide,
+  });
+  const head = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xbceaff,
+    side: THREE.DoubleSide,
+  });
+  const finish: Record<string, THREE.Material> = { paint, rear: brake, lamp: head };
+  bodyGroup.traverse((o) => {
+    if (o instanceof THREE.Mesh) {
+      o.material = finish[o.material.name] ?? o.material;
+      o.castShadow = !o.material.transparent;
+      o.receiveShadow = true;
     }
   });
-
-  const dummyBrake = new THREE.MeshStandardMaterial({ color: '#ff1f38', emissive: '#ff142e' });
-  const dummyHead = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ddeeff' });
-
+  for (const id of ['FL', 'FR', 'RL', 'RR']) {
+    const w = bodyGroup.getObjectByName(id);
+    if (!w) return null;
+    const pivot = new THREE.Group();
+    pivot.position.copy(w.position);
+    w.position.setScalar(0);
+    pivot.add(w);
+    leanGroup.add(pivot);
+    wheels.push(w);
+    if (id.startsWith('F')) frontWheelPivots.push(pivot);
+  }
+  const contact = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.8, 5.2),
+    new THREE.MeshBasicMaterial({
+      map: getTextureBundle().smokeSpriteMap,
+      color: 0,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+    }),
+  );
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = 0.025;
+  root.add(contact);
   return {
     root,
     leanGroup,
     bodyGroup,
-    paintMaterials: [], // Preserve supplied external GLB materials untouched
     wheels,
-    frontWheelPivots: [],
+    frontWheelPivots,
+    paintMaterials: [paint],
+    cockpitCameraAnchor: new THREE.Vector3(-0.36, 0.98, -0.08),
+    hoodCameraAnchor: new THREE.Vector3(0, 0.9, -1.15),
     steeringWheelPivot: null,
-    cockpitCameraAnchor: new THREE.Vector3(-0.38, spec.dimensions.height * 0.84, 0.05),
-    hoodCameraAnchor: new THREE.Vector3(0, spec.dimensions.height * 0.72, -spec.dimensions.length * 0.25),
-    brakeLightMat: dummyBrake,
-    headlightMat: dummyHead,
+    brakeLightMat: brake,
+    headlightMat: head,
     headlightBeams: [],
     nitroFlames: [],
     rimStyle: spec.defaultRim,
-    setColor: () => {
-      // Preserves supplied asset materials
+    setColor(hex) {
+      paint.color.set(hex);
     },
-    setLightsIntensity: () => {},
-    setSteeringVisual: () => {},
+    setLightsIntensity(night, braking) {
+      brake.emissiveIntensity = braking ? 4 : 0.35 + night;
+      head.emissiveIntensity = 0.65 + 3 * night;
+    },
+    setSteeringVisual(angle) {
+      for (const p of frontWheelPivots) p.rotation.y = angle;
+    },
   };
 }

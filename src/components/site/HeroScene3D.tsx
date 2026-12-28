@@ -64,6 +64,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
       fog: false,
       uniforms: {
         uSunDir: { value: new THREE.Vector3(-0.35, 0.14, -0.92).normalize() },
+        uTime: { value: 0 },
       },
       vertexShader: `
         varying vec3 vDir;
@@ -74,20 +75,32 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
       `,
       fragmentShader: `
         uniform vec3 uSunDir;
+        uniform float uTime;
         varying vec3 vDir;
+        float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+        float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+        float fbm(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<4;i++){ v+=a*vn(p); p=p*2.04+vec2(14.3,29.1); a*=0.5;} return v; }
         void main() {
-          float y = clamp(vDir.y, -0.15, 1.0);
-          vec3 zenith = vec3(0.035, 0.055, 0.125);
-          vec3 mid = vec3(0.16, 0.15, 0.28);
-          vec3 sunset = vec3(0.82, 0.36, 0.22);
-          vec3 gold = vec3(1.0, 0.72, 0.42);
+          vec3 dir = normalize(vDir);
+          float y = clamp(dir.y, -0.15, 1.0);
+          vec3 zenith = vec3(0.025, 0.045, 0.115);
+          vec3 mid = vec3(0.14, 0.13, 0.27);
+          vec3 sunset = vec3(0.84, 0.36, 0.22);
+          vec3 gold = vec3(1.0, 0.74, 0.44);
           vec3 col = mix(sunset, mid, smoothstep(0.0, 0.24, max(y, 0.0)));
           col = mix(col, zenith, smoothstep(0.18, 0.72, max(y, 0.0)));
-          float horizBand = exp(-abs(y - 0.015) * 16.0);
-          col += gold * horizBand * 0.48;
-          float sunDot = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
-          col += vec3(1.0, 0.76, 0.48) * pow(sunDot, 12.0) * 0.7;
+          float horizBand = exp(-abs(y - 0.015) * 14.0);
+          col += gold * horizBand * 0.52;
+          float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+          col += vec3(1.0, 0.76, 0.48) * pow(sunDot, 11.0) * 0.75;
           col += vec3(1.0, 0.96, 0.88) * smoothstep(0.9965, 0.9992, sunDot) * 1.4;
+          if (dir.y > 0.03) {
+            vec2 cuv = dir.xz / (dir.y + 0.18) * 1.6 + vec2(uTime * 0.012, uTime * 0.004);
+            float n = fbm(cuv);
+            float cm = smoothstep(0.42, 0.80, n) * smoothstep(0.03, 0.19, dir.y);
+            vec3 ccol = mix(mid * 0.85, gold * 1.12, smoothstep(0.35, 0.78, n) * (0.4 + 0.6 * pow(sunDot, 2.0)));
+            col = mix(col, ccol, cm * 0.56);
+          }
           gl_FragColor = vec4(col, 1.0);
         }
       `,
@@ -159,20 +172,30 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
       metalness: 0.55,
     });
     const mountains = new THREE.Group();
+    const crownMat = new THREE.MeshBasicMaterial({ color: '#FDE68A' });
     const towerSpecs = [
-      [-58, -110, 12, 24, 10],
-      [-42, -108, 10, 34, 10],
-      [-26, -115, 14, 19, 12],
-      [-8, -118, 12, 30, 10],
-      [12, -116, 13, 26, 11],
-      [30, -112, 11, 38, 10],
-      [48, -108, 14, 22, 12],
+      [-64, -108, 12, 26, 10],
+      [-48, -106, 10, 42, 10],
+      [-32, -112, 14, 24, 12],
+      [-14, -116, 11, 48, 10],
+      [6, -114, 13, 32, 11],
+      [24, -110, 12, 54, 10],
+      [42, -106, 14, 28, 12],
+      [60, -112, 11, 36, 10],
     ];
     for (const [bx, bz, bw, bh, bd] of towerSpecs) {
       const t = new THREE.Mesh(skylineGeo, skylineMat);
       t.position.set(bx, bh * 0.5 - 2.5, bz);
       t.scale.set(bw, bh, bd);
       mountains.add(t);
+      const top = new THREE.Mesh(skylineGeo, skylineMat);
+      top.position.set(bx, bh + bh * 0.14 - 2.5, bz);
+      top.scale.set(bw * 0.68, bh * 0.28, bd * 0.68);
+      mountains.add(top);
+      const rim = new THREE.Mesh(skylineGeo, crownMat);
+      rim.position.set(bx, bh + bh * 0.28 - 2.2, bz);
+      rim.scale.set(bw * 0.7, 0.35, bd * 0.7);
+      mountains.add(rim);
     }
     scene.add(mountains);
 
@@ -241,7 +264,8 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
       last = now;
 
       if (!prefersReduced) {
-        tex.roadMap.offset.y -= dt * (1.65 + scrollNorm * 1.4);
+        skyMat.uniforms.uTime.value = now * 0.001;
+        tex.roadMap.offset.y -= dt * (1.85 + scrollNorm * 1.4);
         tex.wetRoadRoughnessMap.offset.y = tex.roadMap.offset.y;
         pylonGroup.position.z = (pylonGroup.position.z + dt * 24) % 19.5;
         if (rigRef.current) {
@@ -281,6 +305,7 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ heroVehicleId = 'imper
       waterMat.dispose();
       skylineGeo.dispose();
       skylineMat.dispose();
+      crownMat.dispose();
       glassWallGeo.dispose();
       glassWallMat.dispose();
       roofCanopyGeo.dispose();

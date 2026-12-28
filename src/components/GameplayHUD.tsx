@@ -115,7 +115,9 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
     return () => clearTimeout(timer);
   }, [achievementToast, clearAchievementToast]);
 
-  const isPortraitMobile = vp.w <= 680 && vp.h > vp.w;
+  const touch = save.settings.touchControls === 'on' || (save.settings.touchControls === 'auto' &&
+    (window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && vp.w <= 1024)));
+  const isPortraitMobile = (touch || vp.w <= 680) && vp.h > vp.w;
   const isShortLandscape = vp.h <= 500 && vp.w > vp.h;
 
   const showSpeedLines =
@@ -219,53 +221,67 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
       )}
 
       {/* START LIGHTS GANTRY COUNTDOWN */}
-      {countdownPhase && hud.distanceMeters < 85 && (
-        <div
-          style={{
-            position: 'absolute',
-            top: isShortLandscape ? '15%' : '21%',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 25,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 6,
-          }}
-        >
-          <div className="aaa-frame" style={{ padding: '6px 12px', display: 'flex', gap: 8, alignItems: 'center' }}>
-            {[0, 1, 2, 3, 4].map((idx) => {
-              const isGo = countdownPhase === 'GO!';
-              const litCount =
-                countdownPhase === '3' ? 1 : countdownPhase === '2' ? 3 : 5;
-              const isLit = idx < litCount;
-              return (
-                <span
-                  key={idx}
-                  style={{
-                    width: 11,
-                    height: 11,
-                    borderRadius: '50%',
-                    background: isGo ? '#10B981' : isLit ? '#FF4B5C' : 'rgba(255,255,255,0.12)',
-                    boxShadow: isGo ? '0 0 10px #10B981' : isLit ? '0 0 10px #FF4B5C' : 'none',
-                  }}
-                />
-              );
-            })}
-          </div>
+      {(() => {
+        const rv = hud.rivalHud;
+        const activePhase = rv
+          ? rv.countdownPhase === 'grid'
+            ? 'GRID'
+            : rv.countdownPhase === 'GO'
+              ? 'GO!'
+              : rv.countdownPhase
+          : hud.distanceMeters < 85
+            ? countdownPhase
+            : null;
+        if (!activePhase) return null;
+        if (rv && rv.countdownPhase === 'GO' && rv.raceTimeSec > 0.85) return null;
+        const isGo = activePhase === 'GO!';
+        const litCount =
+          activePhase === 'GRID' ? 0 : activePhase === '3' ? 1 : activePhase === '2' ? 3 : 5;
+        return (
           <div
-            className="font-display"
             style={{
-              fontSize: isShortLandscape ? 32 : 'clamp(34px, 5vw, 52px)',
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              color: countdownPhase === 'GO!' ? '#10B981' : '#FFFFFF',
+              position: 'absolute',
+              top: isShortLandscape ? '15%' : '21%',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 25,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 6,
             }}
           >
-            {countdownPhase}
+            <div className="aaa-frame" style={{ padding: '6px 12px', display: 'flex', gap: 8, alignItems: 'center' }}>
+              {[0, 1, 2, 3, 4].map((idx) => {
+                const isLit = idx < litCount;
+                return (
+                  <span
+                    key={idx}
+                    style={{
+                      width: 11,
+                      height: 11,
+                      borderRadius: '50%',
+                      background: isGo ? '#10B981' : isLit ? '#FF4B5C' : 'rgba(255,255,255,0.12)',
+                      boxShadow: isGo ? '0 0 10px #10B981' : isLit ? '0 0 10px #FF4B5C' : 'none',
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <div
+              className="font-display"
+              style={{
+                fontSize: isShortLandscape ? 32 : 'clamp(34px, 5vw, 52px)',
+                fontWeight: 800,
+                letterSpacing: '0.08em',
+                color: isGo ? '#10B981' : activePhase === 'GRID' ? '#D4BC91' : '#FFFFFF',
+              }}
+            >
+              {activePhase === 'GRID' ? 'FORMATION' : activePhase}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TOP HUD BAR (Two-row wrap on 390px Portrait; single-row horizontal on Short Landscape & Desktop) */}
       <div
@@ -331,7 +347,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                 {hud.environmentName}
               </div>
               <div className="ec-landscape-hide" style={{ fontSize: 9.5, color: '#AEB7C5' }}>
-                {hud.timeOfDayLabel} • {hud.weatherLabel}
+                {!hud.isOpenWorld && hud.roadName + ' / '}{hud.timeOfDayLabel} • {hud.weatherLabel}
               </div>
             </div>
           </div>
@@ -359,7 +375,101 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             order: isPortraitMobile ? 3 : 2,
           }}
         >
-          {(hud.activeLevel || hud.activeMission) && (
+          {hud.rivalHud && (
+            <div
+              className="aaa-frame"
+              style={{
+                width: '100%',
+                padding: isShortLandscape ? '4px 10px' : '7px 14px',
+                borderColor: hud.rivalHud.position === 1 ? 'rgba(245,181,63,0.75)' : 'rgba(140,228,236,0.45)',
+                background: 'linear-gradient(135deg, rgba(12,16,28,0.9), rgba(20,26,42,0.82))',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                  <span
+                    className="font-display tabular-nums"
+                    style={{
+                      fontSize: isShortLandscape ? 16 : 21,
+                      fontWeight: 800,
+                      color: hud.rivalHud.position === 1 ? '#F5B53F' : '#8CE4EC',
+                      lineHeight: 1,
+                    }}
+                  >
+                    P{hud.rivalHud.position}
+                  </span>
+                  <span style={{ fontSize: 10, color: '#9BA6B8' }}>/ {hud.rivalHud.totalParticipants}</span>
+                </div>
+                <div style={{ textAlign: 'right', fontSize: isShortLandscape ? 9 : 10, lineHeight: 1.2 }}>
+                  <div className="font-display tabular-nums" style={{ color: '#F4F3EF' }}>
+                    {hud.rivalHud.position === 1
+                      ? hud.rivalHud.gapBehindSec != null
+                        ? `LEAD +${hud.rivalHud.gapBehindSec.toFixed(1)}s`
+                        : 'LEADING'
+                      : `GAP -${hud.rivalHud.gapToLeaderSec.toFixed(1)}s`}
+                  </div>
+                  <div style={{ color: '#9BA6B8' }}>
+                    CP {hud.rivalHud.checkpointIndex}/{hud.rivalHud.checkpointTotal} · {Math.max(0, hud.rivalHud.routeLengthMeters - Math.floor(hud.distanceMeters))}m LEFT
+                  </div>
+                </div>
+              </div>
+              <div style={{ height: 3.5, background: 'rgba(255,255,255,0.12)', marginTop: 4 }}>
+                <div
+                  style={{
+                    width: `${Math.min(100, (hud.distanceMeters / Math.max(1, hud.rivalHud.routeLengthMeters)) * 100)}%`,
+                    height: '100%',
+                    background: 'linear-gradient(90deg, #D4BC91, #8CE4EC)',
+                    transition: 'width 0.12s linear',
+                  }}
+                />
+              </div>
+              {hud.rivalHud.subMode === 'duel' && hud.rivalHud.rivalName && hud.rivalHud.rivalDistanceMeters != null && (
+                <div style={{ fontSize: 9.5, color: '#D4BC91', marginTop: 3, display: 'flex', justifyContent: 'space-between' }}>
+                  <span>VS {hud.rivalHud.rivalName.toUpperCase()}</span>
+                  <span className="tabular-nums">
+                    {hud.distanceMeters >= hud.rivalHud.rivalDistanceMeters ? '+' : '-'}
+                    {Math.abs(Math.floor(hud.distanceMeters - hud.rivalHud.rivalDistanceMeters))}m
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {hud.rivalHud?.overtakeAlert && (
+            <div
+              key={`rv-alert-${hud.rivalHud.overtakeAlert.id}`}
+              className="aaa-frame"
+              style={{
+                padding: '4px 14px',
+                borderColor:
+                  hud.rivalHud.overtakeAlert.kind === 'loss'
+                    ? '#FF4B5C'
+                    : hud.rivalHud.overtakeAlert.kind === 'lead'
+                      ? '#F5B53F'
+                      : '#8CE4EC',
+                background: 'rgba(10,14,24,0.88)',
+              }}
+            >
+              <span
+                className="font-display"
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 800,
+                  letterSpacing: '0.1em',
+                  color:
+                    hud.rivalHud.overtakeAlert.kind === 'loss'
+                      ? '#FF8A95'
+                      : hud.rivalHud.overtakeAlert.kind === 'lead'
+                        ? '#FDE68A'
+                        : '#8CE4EC',
+                }}
+              >
+                {hud.rivalHud.overtakeAlert.text}
+              </span>
+            </div>
+          )}
+
+          {(hud.activeLevel || hud.activeMission) && !hud.rivalHud && (
             <div className="aaa-frame" style={{ width: '100%', padding: isShortLandscape ? '4px 10px' : '7px 14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: isShortLandscape ? 9 : 10, color: '#F5B53F', marginBottom: 3, gap: 6 }}>
                 <span className="font-display" style={{ letterSpacing: '0.1em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -606,7 +716,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
               }
             : {
                 position: 'absolute',
-                bottom: 'clamp(10px, 1.8vw, 18px)',
+                bottom: touch ? 'max(175px, 26vh)' : 'clamp(10px, 1.8vw, 18px)',
                 left: 'clamp(10px, 1.8vw, 20px)',
                 right: 'clamp(10px, 1.8vw, 20px)',
                 display: 'flex',

@@ -1,15 +1,17 @@
 # ÉCLARIVE 1.1 — Beyond Every Horizon
 
 **Developer:** Sooban Talha Technologies
-**Website:** [https://soobantalhatech.xyz](https://soobantalhatech.xyz)
+**Website** [?CLARIVE](https://eclarive.vercel.app)
 **Email:** soobantalhatechnologies@gmail.com
 **Version:** 1.1.0
 
 ---
 
+**Playable reconstruction in progress.** See [current scope, setup, evidence and limitations](RECONSTRUCTION.md). Earlier release reports describe the baseline.
+
 ## Overview
 
-ÉCLARIVE is a browser-based 3D driving game built with React 18, TypeScript, Vite, Zustand and Three.js (WebGL2). Version 1.1 brings a new "Horizon Carbon" game interface, an HDR post-processing pipeline with adaptive resolution, semi-fixed physics stepping, multi-part city architecture in the open world, and a safe save migration from 1.0.
+ÉCLARIVE is a browser-based 3D driving game built with React 18, TypeScript, Vite, Zustand and Three.js (WebGL2). Version 1.1 brings a new "Horizon Carbon" game interface, an HDR post-processing pipeline with adaptive resolution, fixed 120 Hz vehicle stepping, multi-part city architecture in the open world, and a safe save migration from 1.0.
 
 ## Content preserved and present in 1.1
 
@@ -27,10 +29,10 @@
 
 1. **New game interface system** (`src/styles/eclarive11.css`): chamfer-cut game controls, a carbon/amber/ice palette, Barlow Condensed and JetBrains Mono typography, and a screen layout built for driving games.
 2. **Rebuilt screens:** loading, main menu, mode select, career campaign, pause, results and driver welcome.
-3. **Rendering pipeline** (`src/engine/RenderPipeline.ts`): HDR render target with 4× MSAA, `UnrealBloomPass` and `OutputPass` on High/Ultra; direct forward render on Low/Medium.
+3. **Rendering pipeline** (`src/engine/RenderPipeline.ts`): single-sample HDR render target, `UnrealBloomPass` and `OutputPass` on High/Ultra; direct forward render on Low/Medium.
 4. **Performance fix:** quality settings only apply on change. V1.0 re-applied pixel ratio every frame.
 5. **Adaptive resolution** between 100 % and 68 % of the selected render scale to hold frame rate.
-6. **Semi-fixed physics stepping** (≤ 1/120 s sub-steps) for frame-rate-independent handling.
+6. **Fixed vehicle physics stepping** (≤ 1/120 s sub-steps) for frame-rate-independent handling.
 7. **Open-world city architecture:** four seeded multi-part building archetypes replace single boxes in Lumière City.
 8. **Version 1.1 identity** across metadata, title, Open Graph, loading, credits, legal pages, footer and about page. The official crest is unchanged.
 
@@ -38,7 +40,7 @@ See [`VERSION_1_1_RESEARCH_AND_TECHNICAL_DECISIONS.md`](./VERSION_1_1_RESEARCH_A
 
 ## External vehicle model
 
-`src/data/vehicles.ts` references `/models/audi-r8.glb`. This file is not included. Without it, the procedural Audi R8 model is used. To install a licensed model, place the GLB at `public/models/audi-r8.glb`. The loader rejects HTML fallbacks.
+Run `npm run import:r8` to convert the matching supplied KeyShot OBJ from Downloads. Development uses the local-only model with standard rims and no decals. Public builds use the concept body unless a separately cleared GLB with the expected wheel rig is supplied. See [vehicle inventory](vehicle-inventory.json).
 
 ## Local development
 
@@ -57,12 +59,12 @@ npm run preview   # Serve dist/
 
 ## Known limitations
 
-- The 73 vehicle models are procedural. They were not rebuilt into high-detail meshes in 1.1.
+- The 73 garage entries retain concept models. One local R8 import has been tested.
 - WebGPU is not used. The game runs on WebGL2 with ACES tone mapping and controlled bloom. No ray tracing or screen-space reflections are claimed.
 - Garage, Settings, Challenges, Statistics, World Map and other secondary screens use the V1.0 layout with the new 1.1 theme layer.
 - Mobile checks were done with browser emulation only, not on physical iOS or Android hardware.
-- Draco, Meshopt and KTX2 compression are not implemented because all assets are generated at runtime.
+- Draco, Meshopt and KTX2 compression are not implemented.
 
 ## Rollback
 
-The last V1.0 commit is tagged `v1.0.0-checkpoint`.
+The clean Git checkpoint before the current work was `2aa3246`.

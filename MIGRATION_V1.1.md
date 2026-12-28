@@ -1,3 +1,5 @@
+> Baseline documentation from before the reconstruction. See [current results and limitations](RECONSTRUCTION.md) for the active build.
+
 # ÉCLARIVE 1.0 → 1.1 SAVE MIGRATION
 
 ## Storage keys

@@ -100,7 +100,7 @@ export const HowToPlayScreen: React.FC = () => {
             19 CARS & MOTORCYCLES
           </h3>
           <p style={{ fontSize: 13, color: '#AEB7C5', lineHeight: 1.55, marginTop: 0 }}>
-            Visit the 3D Architectural Showroom to customize paint, rim styles, and 5 tuning stages across 12 automobiles and 7 motorcycles—from the Audi R8 V10 GT and Chronos Zero hypercar to the Zenith RR 1000 superbike.
+            Visit the 3D Architectural Showroom to customize paint, rim styles, and 5 tuning stages across {`73+`} machines—from the Velox V10 Apex and Imperial V16 Orion hypercar to the Zenith RR 1000 superbike.
           </p>
         </div>
       </div>

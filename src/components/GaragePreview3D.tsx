@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { getVehicleById } from '../data/vehicles';
-import { applyWetAsphaltShader, getStudioEnvMap } from '../engine/ProceduralTextures';
+import { getStudioEnvMap } from '../engine/ProceduralTextures';
 import {
   buildPlayerVehicle,
   PlayerVehicleRig,
@@ -75,7 +75,11 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     const el = hostRef.current;
     if (!el) return;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(el.clientWidth, el.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -93,7 +97,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
       38,
       Math.max(1, el.clientWidth) / Math.max(1, el.clientHeight),
       0.1,
-      90
+      90,
     );
 
     // Dramatic Luxury Architectural Showroom Lighting
@@ -120,23 +124,36 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
       metalness: 0.78,
       envMapIntensity: 1.9,
     });
-    applyWetAsphaltShader(hallMat, 0.82);
+    const backdrop = new THREE.Mesh(
+      new THREE.CylinderGeometry(23, 23, 22, 96, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: '#25354a',
+        roughness: 0.73,
+        metalness: 0.18,
+        side: THREE.BackSide,
+      }),
+    );
+    scene.add(backdrop);
     const hallFloor = new THREE.Mesh(new THREE.CircleGeometry(36, 64), hallMat);
     hallFloor.rotation.x = -Math.PI / 2;
     hallFloor.position.y = -0.18;
     hallFloor.receiveShadow = true;
     scene.add(hallFloor);
 
-    const colMat = new THREE.MeshStandardMaterial({ color: '#141923', roughness: 0.28, metalness: 0.82 });
+    const colMat = new THREE.MeshStandardMaterial({
+      color: '#141923',
+      roughness: 0.28,
+      metalness: 0.82,
+    });
     const lightPanelMat = new THREE.MeshBasicMaterial({ color: '#F3DFBF' });
-    for (let i = 0; i < 12; i++) {
-      const ang = (i / 12) * Math.PI * 2 + 0.12;
+    for (let i = 0; i < 32; i++) {
+      const ang = (i / 32) * Math.PI * 2 + 0.12;
       const dist = 21.5;
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.95, 13.0, 0.42), colMat);
-      col.position.set(Math.cos(ang) * dist, 6.2, Math.sin(ang) * dist);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.45, 14, 0.42), colMat);
+      col.position.set(Math.cos(ang) * dist, 6.5, Math.sin(ang) * dist);
       col.rotation.y = -ang + Math.PI / 2;
-      const finGlow = new THREE.Mesh(new THREE.BoxGeometry(0.06, 8.6, 0.06), lightPanelMat);
-      finGlow.position.set(Math.cos(ang) * (dist - 0.24), 4.6, Math.sin(ang) * (dist - 0.24));
+      const finGlow = new THREE.Mesh(new THREE.BoxGeometry(0.035, 12, 0.035), lightPanelMat);
+      finGlow.position.set(Math.cos(ang) * (dist - 0.24), 6, Math.sin(ang) * (dist - 0.24));
       finGlow.rotation.y = -ang + Math.PI / 2;
       scene.add(col, finGlow);
     }
@@ -144,7 +161,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     // Overhead Halo Diffuser Ring (smooth circular luxury showroom halo)
     const haloRing = new THREE.Mesh(
       new THREE.TorusGeometry(4.8, 0.075, 12, 64),
-      new THREE.MeshBasicMaterial({ color: '#F4DFC0' })
+      new THREE.MeshBasicMaterial({ color: '#F4DFC0' }),
     );
     haloRing.rotation.x = Math.PI / 2;
     haloRing.position.y = 5.4;
@@ -153,23 +170,44 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     // Reflective Turntable Platform + Champagne Ring
     const platform = new THREE.Mesh(
       new THREE.CylinderGeometry(3.25, 3.5, 0.18, 64),
-      new THREE.MeshStandardMaterial({ color: '#11151D', roughness: 0.18, metalness: 0.85 })
+      new THREE.MeshStandardMaterial({ color: '#424b58', roughness: 0.44, metalness: 0.38 }),
     );
     platform.position.y = -0.09;
     platform.receiveShadow = true;
     scene.add(platform);
+    const shadowCanvas = document.createElement('canvas');
+    shadowCanvas.width = shadowCanvas.height = 128;
+    const ctx = shadowCanvas.getContext('2d')!;
+    const fade = ctx.createRadialGradient(64, 64, 22, 64, 64, 64);
+    fade.addColorStop(0, 'rgba(0,0,0,.95)');
+    fade.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 0, 128, 128);
+    const shadowMap = new THREE.CanvasTexture(shadowCanvas);
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.3, 5.6),
+      new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false }),
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.006;
+    scene.add(shadow);
 
     const champagneRing = new THREE.Mesh(
-      new THREE.RingGeometry(3.16, 3.24, 64),
-      new THREE.MeshBasicMaterial({ color: '#F5B53F', side: THREE.DoubleSide })
+      new THREE.RingGeometry(3.215, 3.24, 64),
+      new THREE.MeshBasicMaterial({ color: '#F5B53F', side: THREE.DoubleSide }),
     );
     champagneRing.rotation.x = -Math.PI / 2;
     champagneRing.position.y = 0.008;
     scene.add(champagneRing);
 
     const innerRing = new THREE.Mesh(
-      new THREE.RingGeometry(2.84, 2.88, 64),
-      new THREE.MeshBasicMaterial({ color: '#6387FF', transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+      new THREE.RingGeometry(2.87, 2.88, 64),
+      new THREE.MeshBasicMaterial({
+        color: '#d4bc91',
+        transparent: true,
+        opacity: 0.45,
+        side: THREE.DoubleSide,
+      }),
     );
     innerRing.rotation.x = -Math.PI / 2;
     innerRing.position.y = 0.008;
@@ -203,7 +241,8 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
 
       const spec = specRef.current;
       const baseDist = spec.kind === 'motorcycle' ? 3.55 : 6.1;
-      const r = baseDist * c.zoom;
+      shadow.scale.x = spec.kind === 'motorcycle' ? 0.42 : 1;
+      const r = baseDist * c.zoom * Math.max(1, 1.35 / camera.aspect);
       const pCfg = PRESET_SPHERICAL[presetRef.current];
 
       if (presetRef.current === 'interior' && rigRef.current) {
@@ -214,7 +253,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
         camera.position.set(
           Math.sin(c.yaw) * Math.cos(c.pitch) * r,
           Math.max(0.45, Math.sin(c.pitch) * r + 0.55),
-          Math.cos(c.yaw) * Math.cos(c.pitch) * r
+          -Math.cos(c.yaw) * Math.cos(c.pitch) * r,
         );
         camera.lookAt(0, spec.kind === 'motorcycle' ? 0.65 : pCfg.lookY, 0);
       }
@@ -230,6 +269,10 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      sceneRef.current = null;
+      glbTokenRef.current++;
+      shadowMap.dispose();
+      overheadKey.shadow.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement);
     };
@@ -248,11 +291,16 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
     scene.add(rig.root);
     rigRef.current = rig;
 
-    if (spec.modelAsset) {
-      const token = ++glbTokenRef.current;
+    const token = ++glbTokenRef.current;
+    if (
+      spec.modelAsset &&
+      (!decalStyle || decalStyle === 'none') &&
+      (!rimStyle || rimStyle === spec.defaultRim)
+    ) {
       tryLoadSuppliedVehicleGLB(spec).then((glbRig) => {
         if (token !== glbTokenRef.current || !glbRig || !sceneRef.current) return;
         if (rigRef.current) sceneRef.current.remove(rigRef.current.root);
+        glbRig.setColor(colorHex);
         sceneRef.current.add(glbRig.root);
         rigRef.current = glbRig;
       });
@@ -277,7 +325,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
         camCtrl.current.targetPitch = THREE.MathUtils.clamp(
           camCtrl.current.targetPitch + dy * 0.005,
           0.04,
-          0.85
+          0.85,
         );
       }}
       onPointerUp={() => {
@@ -290,7 +338,7 @@ export const GaragePreview3D: React.FC<GaragePreview3DProps> = ({
         camCtrl.current.targetZoom = THREE.MathUtils.clamp(
           camCtrl.current.targetZoom + e.deltaY * 0.0008,
           0.62,
-          1.65
+          1.65,
         );
       }}
       style={{ width: '100%', height: '100%', cursor: 'grab', touchAction: 'none' }}

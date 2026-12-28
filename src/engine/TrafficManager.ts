@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TrafficDensity } from '../types/game';
+import { getTextureBundle } from './ProceduralTextures';
 import { LANE_CENTERS, RoadSample } from './RoadWorldManager';
 import { buildTrafficVehicle, TrafficKind, TrafficRig } from './VehicleBuilder';
 
@@ -19,13 +20,15 @@ export interface ActiveTrafficSlot {
 }
 
 interface Particle {
-  mesh: THREE.Mesh;
+  sprite: THREE.Sprite;
   active: boolean;
   vx: number;
   vy: number;
   vz: number;
   life: number;
   maxLife: number;
+  isSmoke: boolean;
+  baseScale: number;
 }
 
 export interface TrafficCheckResult {
@@ -63,6 +66,36 @@ export class TrafficManager {
     this.container.visible = visible;
   }
 
+  public getObstacleSamples(playerDist: number): {
+    x: number;
+    distanceMeters: number;
+    width: number;
+    length: number;
+    speedMps: number;
+    isTraffic: boolean;
+  }[] {
+    const out: {
+      x: number;
+      distanceMeters: number;
+      width: number;
+      length: number;
+      speedMps: number;
+      isTraffic: boolean;
+    }[] = [];
+    for (const s of this.pool) {
+      if (!s.active) continue;
+      out.push({
+        x: s.laneX,
+        distanceMeters: playerDist - s.z,
+        width: s.rig.width,
+        length: s.rig.length,
+        speedMps: s.oncoming ? -s.speedMps : s.speedMps,
+        isTraffic: true,
+      });
+    }
+    return out;
+  }
+
   constructor(scene: THREE.Scene) {
     for (let i = 0; i < POOL_SIZE; i++) {
       const kind = KINDS_WEIGHTED[i % KINDS_WEIGHTED.length];
@@ -85,24 +118,28 @@ export class TrafficManager {
       });
     }
 
-    const pGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    const tex = getTextureBundle();
     for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: '#D4BC91',
+      const mat = new THREE.SpriteMaterial({
+        map: tex.smokeSpriteMap,
+        color: '#DCE4F0',
         transparent: true,
-        opacity: 0.9,
+        opacity: 0,
+        depthWrite: false,
       });
-      const mesh = new THREE.Mesh(pGeo, mat);
-      mesh.visible = false;
-      this.container.add(mesh);
+      const sprite = new THREE.Sprite(mat);
+      sprite.visible = false;
+      this.container.add(sprite);
       this.particles.push({
-        mesh,
+        sprite,
         active: false,
         vx: 0,
         vy: 0,
         vz: 0,
         life: 0,
         maxLife: 0.5,
+        isSmoke: true,
+        baseScale: 0.85,
       });
     }
 
@@ -119,26 +156,32 @@ export class TrafficManager {
     }
     for (const p of this.particles) {
       p.active = false;
-      p.mesh.visible = false;
+      p.sprite.visible = false;
     }
   }
 
   public emitBurst(x: number, y: number, z: number, colorHex: string, count: number, spread = 8) {
+    const tex = getTextureBundle();
+    const isSmoke = colorHex.toLowerCase() === '#d8e0eb' || colorHex.toLowerCase() === '#e2e8f0';
     let emitted = 0;
     for (const p of this.particles) {
       if (p.active) continue;
       p.active = true;
+      p.isSmoke = isSmoke;
       p.life = 0;
-      p.maxLife = 0.35 + Math.random() * 0.35;
-      p.vx = (Math.random() - 0.5) * spread;
-      p.vy = 1.5 + Math.random() * (spread * 0.65);
+      p.maxLife = isSmoke ? 0.45 + Math.random() * 0.35 : 0.28 + Math.random() * 0.24;
+      p.vx = (Math.random() - 0.5) * (isSmoke ? spread * 0.55 : spread);
+      p.vy = isSmoke ? 0.45 + Math.random() * 1.15 : 1.5 + Math.random() * (spread * 0.6);
       p.vz = (Math.random() - 0.3) * spread;
-      p.mesh.position.set(x, y, z);
-      p.mesh.scale.setScalar(0.8 + Math.random() * 0.9);
-      const mat = p.mesh.material as THREE.MeshBasicMaterial;
+      p.baseScale = isSmoke ? 0.72 + Math.random() * 0.52 : 0.34 + Math.random() * 0.26;
+      p.sprite.position.set(x, y, z);
+      p.sprite.scale.set(p.baseScale, p.baseScale, 1);
+      const mat = p.sprite.material as THREE.SpriteMaterial;
+      mat.map = isSmoke ? tex.smokeSpriteMap : tex.glowSpriteMap;
+      mat.blending = isSmoke ? THREE.NormalBlending : THREE.AdditiveBlending;
       mat.color.set(colorHex);
-      mat.opacity = 0.95;
-      p.mesh.visible = true;
+      mat.opacity = isSmoke ? 0.38 : 0.92;
+      p.sprite.visible = true;
       emitted++;
       if (emitted >= count) break;
     }
@@ -224,7 +267,7 @@ export class TrafficManager {
     nightFactor: number,
     isDemoMode: boolean,
     twoWay: boolean,
-    sampleRoadAtZ: (z: number) => RoadSample
+    sampleRoadAtZ: (z: number) => RoadSample,
   ): TrafficCheckResult {
     const result: TrafficCheckResult = {
       collided: false,
@@ -238,14 +281,23 @@ export class TrafficManager {
       p.life += dt;
       if (p.life >= p.maxLife) {
         p.active = false;
-        p.mesh.visible = false;
+        p.sprite.visible = false;
         continue;
       }
-      p.vy -= 14 * dt;
-      p.mesh.position.x += p.vx * dt;
-      p.mesh.position.y = Math.max(0.05, p.mesh.position.y + p.vy * dt);
-      p.mesh.position.z += (p.vz + playerSpeedMps * 0.4) * dt;
-      (p.mesh.material as THREE.MeshBasicMaterial).opacity = 1 - p.life / p.maxLife;
+      const u = p.life / p.maxLife;
+      if (p.isSmoke) {
+        p.vy += 0.9 * dt;
+        const sc = p.baseScale * (1 + u * 2.15);
+        p.sprite.scale.set(sc, sc, 1);
+      } else {
+        p.vy -= 14 * dt;
+        const sc = p.baseScale * (1 - u * 0.55);
+        p.sprite.scale.set(sc, sc, 1);
+      }
+      p.sprite.position.x += p.vx * dt;
+      p.sprite.position.y = Math.max(0.08, p.sprite.position.y + p.vy * dt);
+      p.sprite.position.z += (p.vz + playerSpeedMps * (p.isSmoke ? 0.62 : 0.4)) * dt;
+      (p.sprite.material as THREE.SpriteMaterial).opacity = (p.isSmoke ? 0.36 : 0.92) * (1 - u) * (1 - u);
     }
 
     let activeCount = 0;
@@ -270,7 +322,7 @@ export class TrafficManager {
       let aheadSpeed = s.baseSpeedMps;
       for (const other of this.pool) {
         if (other === s || !other.active || other.oncoming !== s.oncoming) continue;
-        if (other.lane === s.targetLane) {
+        if (other.lane === s.targetLane || other.targetLane === s.targetLane) {
           const isAhead = s.oncoming ? other.z > s.z : other.z < s.z;
           if (isAhead) {
             const gap = Math.abs(s.z - other.z) - (s.rig.length * 0.5 + other.rig.length * 0.5);
@@ -282,28 +334,33 @@ export class TrafficManager {
         }
       }
 
-      if (aheadDist < 24) {
-        if (
-          !s.oncoming &&
-          s.lane === s.targetLane &&
-          aheadDist < 18 &&
-          s.rig.kind !== 'bus'
-        ) {
+      if (!s.oncoming && s.z > 0 && Math.abs(playerX - s.laneX) < (s.rig.width + playerWidth) * 0.5) {
+        const gap = s.z - (playerLength + s.rig.length) * 0.5;
+        if (gap < aheadDist) {
+          aheadDist = gap;
+          aheadSpeed = playerSpeedMps;
+        }
+      }
+      const headway = 4 + s.speedMps * 1.12;
+      if (aheadDist < headway) {
+        if (!s.oncoming && s.lane === s.targetLane && aheadDist < 18 && s.rig.kind !== 'bus') {
           const minL = twoWay ? 2 : 0;
           const maxL = 3;
           const candidate =
-            s.lane > minL && Math.random() < 0.5
-              ? s.lane - 1
-              : s.lane < maxL
-                ? s.lane + 1
-                : s.lane - 1;
-          if (candidate >= minL && candidate <= maxL && this.isLaneSafeToSpawn(candidate, s.z, false)) {
+            s.lane > minL && Math.random() < 0.5 ? s.lane - 1 : s.lane < maxL ? s.lane + 1 : s.lane - 1;
+          if (
+            candidate >= minL &&
+            candidate <= maxL &&
+            (Math.abs(playerX - LANE_CENTERS[candidate]) > 2.6 ||
+              Math.abs(s.z) > 12 + Math.abs(playerSpeedMps - s.speedMps) * 1.4) &&
+            this.isLaneSafeToSpawn(candidate, s.z, false)
+          ) {
             s.targetLane = candidate;
           }
         }
-        const desired = Math.min(s.baseSpeedMps, Math.max(12, aheadSpeed * 0.94));
+        const desired = Math.min(s.baseSpeedMps, Math.max(0, aheadSpeed + 0.55 * (aheadDist - headway)));
         s.braking = desired < s.speedMps - 1.5;
-        s.speedMps = THREE.MathUtils.lerp(s.speedMps, desired, Math.min(1, dt * 4));
+        s.speedMps += THREE.MathUtils.clamp(desired - s.speedMps, -10 * dt, 3 * dt);
       } else {
         s.braking = false;
         s.speedMps = THREE.MathUtils.lerp(s.speedMps, s.baseSpeedMps, Math.min(1, dt * 1.5));
@@ -322,6 +379,7 @@ export class TrafficManager {
       }
 
       // Move along highway Z (oncoming lanes travel toward +Z relative to road)
+      const previousZ = s.z;
       if (s.oncoming) {
         s.z += (playerSpeedMps + s.speedMps) * dt;
       } else {
@@ -352,15 +410,13 @@ export class TrafficManager {
       const tHalfW = s.rig.width * 0.45;
       const tHalfL = s.rig.length * 0.47;
       const absDx = Math.abs(playerX - s.laneX);
-      const absDz = Math.abs(s.z);
+      const absDz = previousZ * s.z <= 0 ? 0 : Math.min(Math.abs(previousZ), Math.abs(s.z));
 
       if (absDx < playerHalfW + tHalfW && absDz < playerHalfL + tHalfL) {
         if (s.hitCooldown <= 0) {
           s.hitCooldown = 0.75;
           result.collided = true;
-          const relSpeed = s.oncoming
-            ? playerSpeedMps + s.speedMps
-            : Math.abs(playerSpeedMps - s.speedMps);
+          const relSpeed = s.oncoming ? playerSpeedMps + s.speedMps : Math.abs(playerSpeedMps - s.speedMps);
           const lateralOverlap = playerHalfW + tHalfW - absDx;
           result.heavyCollision = s.oncoming || (lateralOverlap > 0.58 && relSpeed > 18);
           result.impactPushX = playerX < s.laneX ? -1 : 1;

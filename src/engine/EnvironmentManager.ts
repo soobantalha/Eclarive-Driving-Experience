@@ -15,6 +15,8 @@ interface SkyUniforms {
   uSunDir: { value: THREE.Vector3 };
   uSunColor: { value: THREE.Color };
   uNightFactor: { value: number };
+  uTime: { value: number };
+  uCloudAmount: { value: number };
 }
 
 export class EnvironmentManager {
@@ -31,6 +33,12 @@ export class EnvironmentManager {
   private skyMesh: THREE.Mesh;
   private skyUniforms: SkyUniforms;
   private starsPoints: THREE.Points;
+  private horizonRing: THREE.Group;
+  private horizonMat: THREE.MeshBasicMaterial;
+  private horizonKey = '';
+  private speedLines: THREE.LineSegments;
+  private speedLinePos: Float32Array;
+  private speedLineCount = 64;
 
   private rainPoints: THREE.Points;
   private rainPositions: Float32Array;
@@ -82,6 +90,8 @@ export class EnvironmentManager {
       uSunDir: { value: new THREE.Vector3(0.3, 0.5, -0.8).normalize() },
       uSunColor: { value: new THREE.Color('#FFE5B4') },
       uNightFactor: { value: 0 },
+      uTime: { value: 0 },
+      uCloudAmount: { value: 0.52 },
     };
 
     const skyMat = new THREE.ShaderMaterial({
@@ -103,23 +113,75 @@ export class EnvironmentManager {
         uniform vec3 uSunDir;
         uniform vec3 uSunColor;
         uniform float uNightFactor;
+        uniform float uTime;
+        uniform float uCloudAmount;
         varying vec3 vWorldDir;
+
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash21(i);
+          float b = hash21(i + vec2(1.0, 0.0));
+          float c = hash21(i + vec2(0.0, 1.0));
+          float d = hash21(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+        float fbm(vec2 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * vnoise(p);
+            p = p * 2.03 + vec2(17.1, 31.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+
         void main() {
           vec3 dir = normalize(vWorldDir);
           float h = clamp(dir.y, 0.0, 1.0);
-          vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.52));
-          float horizonBand = exp(-abs(dir.y) * 9.5);
-          col += uSunColor * horizonBand * (0.36 - uNightFactor * 0.22);
+          vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.48));
+          float horizonBand = exp(-abs(dir.y) * 8.2);
+          col += uSunColor * horizonBand * (0.42 - uNightFactor * 0.24);
           float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
-          col += uSunColor * pow(sunAmt, 10.0) * (0.62 - uNightFactor * 0.35);
+          col += uSunColor * pow(sunAmt, 9.0) * (0.68 - uNightFactor * 0.38);
           col += vec3(1.0, 0.96, 0.88) * smoothstep(0.996, 0.9992, sunAmt) * (1.0 - uNightFactor * 0.65);
+
+          // Procedural drifting volumetric-look atmospheric cloud strata
+          if (dir.y > 0.035) {
+            vec2 cloudUv = dir.xz / (dir.y + 0.16) * 1.4 + vec2(uTime * 0.008, uTime * 0.003);
+            float n = fbm(cloudUv);
+            float cMask = smoothstep(0.46 - uCloudAmount * 0.14, 0.82, n) * smoothstep(0.035, 0.22, dir.y);
+            vec3 cloudDark = mix(uTopColor * 0.88, uHorizonColor * 0.95, 0.45);
+            vec3 cloudLit = mix(vec3(0.98, 0.97, 0.95), uSunColor, 0.55) * (1.0 - uNightFactor * 0.65);
+            float rim = smoothstep(0.35, 0.72, n) * (0.45 + 0.55 * pow(sunAmt, 2.0));
+            vec3 cloudCol = mix(cloudDark, cloudLit, clamp(rim, 0.0, 1.0));
+            col = mix(col, cloudCol, cMask * 0.62);
+          }
           gl_FragColor = vec4(col, 1.0);
         }
       `,
     });
 
-    this.skyMesh = new THREE.Mesh(new THREE.SphereGeometry(950, 24, 16), skyMat);
+    this.skyMesh = new THREE.Mesh(new THREE.SphereGeometry(950, 28, 20), skyMat);
     this.scene.add(this.skyMesh);
+
+    // 360° Distant Atmospheric Horizon Silhouette Ring (keeps all backgrounds richly grounded)
+    this.horizonRing = new THREE.Group();
+    this.horizonMat = new THREE.MeshBasicMaterial({
+      color: '#1C2438',
+      transparent: true,
+      opacity: 0.78,
+      fog: true,
+    });
+    this.rebuildHorizonRing('city');
+    this.scene.add(this.horizonRing);
 
     const starCount = 500;
     const starPos = new Float32Array(starCount * 3);
@@ -161,6 +223,64 @@ export class EnvironmentManager {
     });
     this.rainPoints = new THREE.Points(rainGeo, rainMat);
     this.scene.add(this.rainPoints);
+
+    // Subtle cinematic high-speed air streak lines around outer viewport edges
+    this.speedLinePos = new Float32Array(this.speedLineCount * 6);
+    for (let i = 0; i < this.speedLineCount; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const x = side * (7.5 + Math.random() * 14);
+      const y = 0.8 + Math.random() * 9;
+      const z = -Math.random() * 65;
+      const len = 3.5 + Math.random() * 5.0;
+      const b = i * 6;
+      this.speedLinePos[b] = x; this.speedLinePos[b + 1] = y; this.speedLinePos[b + 2] = z;
+      this.speedLinePos[b + 3] = x; this.speedLinePos[b + 4] = y; this.speedLinePos[b + 5] = z + len;
+    }
+    const slGeo = new THREE.BufferGeometry();
+    slGeo.setAttribute('position', new THREE.BufferAttribute(this.speedLinePos, 3));
+    const slMat = new THREE.LineBasicMaterial({
+      color: '#DCEBFF',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.speedLines = new THREE.LineSegments(slGeo, slMat);
+    this.scene.add(this.speedLines);
+  }
+
+  private rebuildHorizonRing(kind: 'city' | 'mountain' | 'desert') {
+    if (this.horizonKey === kind) return;
+    this.horizonKey = kind;
+    while (this.horizonRing.children.length > 0) {
+      const child = this.horizonRing.children.pop() as THREE.Mesh;
+      child.geometry.dispose();
+    }
+    const radius = 640;
+    const count = kind === 'city' ? 68 : 44;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2;
+      const hash = Math.abs(Math.sin(i * 12.9898 + 78.233));
+      let mesh: THREE.Mesh;
+      if (kind === 'city') {
+        const w = 18 + hash * 28;
+        const h = 48 + Math.pow(hash, 1.3) * 145;
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 20), this.horizonMat);
+        mesh.position.set(Math.sin(ang) * radius, h * 0.44 - 16, Math.cos(ang) * radius);
+        mesh.rotation.y = ang;
+      } else if (kind === 'desert') {
+        const r = 46 + hash * 52;
+        const h = 42 + hash * 68;
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r, h, 7), this.horizonMat);
+        mesh.position.set(Math.sin(ang) * radius, h * 0.42 - 18, Math.cos(ang) * radius);
+      } else {
+        const r = 70 + hash * 64;
+        const h = 68 + hash * 120;
+        mesh = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), this.horizonMat);
+        mesh.position.set(Math.sin(ang) * radius, h * 0.42 - 18, Math.cos(ang) * radius);
+      }
+      this.horizonRing.add(mesh);
+    }
   }
 
   public setShadowsEnabled(enabled: boolean) {
@@ -296,6 +416,12 @@ export class EnvironmentManager {
     this.skyUniforms.uTopColor.value.copy(this.tmpSkyTop);
     this.skyUniforms.uHorizonColor.value.copy(this.tmpSkyHoriz);
     this.skyUniforms.uNightFactor.value = this.nightFactor;
+    this.skyUniforms.uTime.value += dt;
+    this.skyUniforms.uCloudAmount.value = this.currentWeather === 'rain' ? 0.92 : this.currentWeather === 'clear' ? 0.45 : 0.72;
+
+    const ringKind = this.currentEnv === 'desert' ? 'desert' : this.currentEnv === 'mountain' || this.currentEnv === 'forest' || this.currentEnv === 'coastal' ? 'mountain' : 'city';
+    this.rebuildHorizonRing(ringKind);
+    this.horizonMat.color.copy(this.tmpFog).lerp(this.tmpColorA.set('#0B101E'), 0.48 + this.nightFactor * 0.25);
 
     const sunAngle = this.timePhase * Math.PI * 2 - Math.PI / 2;
     this.skyUniforms.uSunDir.value
@@ -368,8 +494,30 @@ export class EnvironmentManager {
     }
 
     this.skyMesh.position.set(0, 0, 0);
+    this.horizonRing.position.set(0, 0, 0);
     this.starsPoints.position.set(0, 0, 0);
     this.rainPoints.position.set(0, 0, 0);
+    this.speedLines.position.set(0, 0, 0);
+
+    const speedAlpha = THREE.MathUtils.clamp((playerSpeedMps - 52) / 55, 0, 0.34);
+    const slMat = this.speedLines.material as THREE.LineBasicMaterial;
+    slMat.opacity = speedAlpha;
+    this.speedLines.visible = speedAlpha > 0.02;
+    if (this.speedLines.visible) {
+      const rush = playerSpeedMps * 1.45;
+      for (let i = 0; i < this.speedLineCount; i++) {
+        const b = i * 6;
+        this.speedLinePos[b + 2] += rush * dt;
+        this.speedLinePos[b + 5] += rush * dt;
+        if (this.speedLinePos[b + 2] > 10) {
+          const z = -55 - Math.random() * 35;
+          const len = 3.8 + Math.random() * 6.5;
+          this.speedLinePos[b + 2] = z;
+          this.speedLinePos[b + 5] = z + len;
+        }
+      }
+      this.speedLines.geometry.attributes.position.needsUpdate = true;
+    }
     this.sunLight.target.position.set(0, 0, 0);
     this.sunLight.target.updateMatrixWorld();
   }
@@ -420,6 +568,12 @@ export class EnvironmentManager {
     }
     this.skyUniforms.uHorizonColor.value.lerp(this.tmpColorA, Math.min(1, dt * 1.5));
     this.skyUniforms.uNightFactor.value = this.nightFactor;
+    this.skyUniforms.uTime.value += dt;
+    this.skyUniforms.uCloudAmount.value = this.currentWeather === 'rain' ? 0.92 : this.currentWeather === 'clear' ? 0.45 : 0.72;
+
+    const owRingKind = region.id === 'desert_expanse' ? 'desert' : region.id === 'alpine_frontier' || region.id === 'greenwild_forests' || region.id === 'azure_coast' ? 'mountain' : 'city';
+    this.rebuildHorizonRing(owRingKind);
+    this.horizonMat.color.copy(this.skyUniforms.uHorizonColor.value).lerp(this.tmpColorA.set('#0B101E'), 0.5 + this.nightFactor * 0.25);
 
     const sunAngle = this.timePhase * Math.PI * 2 - Math.PI / 2;
     this.skyUniforms.uSunDir.value
@@ -466,8 +620,10 @@ export class EnvironmentManager {
     this.hemiLight.color.copy(this.skyUniforms.uHorizonColor.value).lerp(this.tmpColorA.set('#ffffff'), 0.35);
 
     this.skyMesh.position.set(px, py, pz);
+    this.horizonRing.position.set(px, py, pz);
     this.starsPoints.position.set(px, py, pz);
     this.rainPoints.position.set(px, py, pz);
+    this.speedLines.visible = false;
 
     const targetRain = this.currentWeather === 'rain' ? 1 : 0;
     this.rainIntensity = THREE.MathUtils.lerp(this.rainIntensity, targetRain, Math.min(1, dt * 2.5));

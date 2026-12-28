@@ -7,6 +7,7 @@ import {
   Moon,
   Play,
   Sparkles,
+  Swords,
   Timer,
   Gauge,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const MODE_ART: Record<string, { img: string; icon: React.ReactNode }> = {
   high_speed: { img: '/art/mode-highspeed.jpg', icon: <Gauge size={15} /> },
   zen: { img: '/art/mode-zen.jpg', icon: <Sparkles size={15} /> },
   night_drive: { img: '/art/mode-night.jpg', icon: <Moon size={15} /> },
+  horizon_rivals: { img: '/art/world-city.jpg', icon: <Swords size={15} /> },
 };
 
 export const ModeSelectScreen: React.FC = () => {
@@ -39,6 +41,8 @@ export const ModeSelectScreen: React.FC = () => {
   const launch = (modeId: typeof selectedMode) => {
     if (modeId === 'career') {
       setScreen('career');
+    } else if (modeId === 'horizon_rivals') {
+      setScreen('rivals');
     } else {
       startGame(modeId);
     }
@@ -52,7 +56,7 @@ export const ModeSelectScreen: React.FC = () => {
             <ArrowLeft size={16} />
           </button>
           <h2 className="ev-modes__title">
-            MODES<span>07</span>
+            MODES<span>08</span>
           </h2>
         </div>
 
@@ -61,7 +65,7 @@ export const ModeSelectScreen: React.FC = () => {
           onClick={() => click(() => launch(selectedMode), 780)}
         >
           <Play size={13} fill="#0a0c0f" />
-          {selectedMode === 'career' ? 'CAREER' : 'RACE'}
+          {selectedMode === 'career' ? 'CAREER' : selectedMode === 'horizon_rivals' ? 'RIVALS' : 'RACE'}
         </button>
       </div>
 

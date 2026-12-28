@@ -88,6 +88,18 @@ export const GAME_MODES: GameModeConfig[] = [
     lockedTime: 'night',
     accentColor: '#9271E8',
   },
+  {
+    id: 'horizon_rivals',
+    name: 'HORIZON RIVALS',
+    tagline: 'THE ROAD IS YOUR BATTLEFIELD.',
+    description:
+      'Competitive point-to-point racing against up to 7 intelligent AI rivals, named Rival Duels, and multi-event Championships through live traffic.',
+    scoreMultiplier: 1.65,
+    creditMultiplier: 1.55,
+    hasCollisions: true,
+    trafficMultiplier: 0.9,
+    accentColor: '#FF4D79',
+  },
 ];
 
 export function getModeConfig(id: string): GameModeConfig {

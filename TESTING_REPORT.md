@@ -1,3 +1,5 @@
+> Baseline documentation from before the reconstruction. See [current results and limitations](RECONSTRUCTION.md) for the active build.
+
 # ÉCLARIVE 1.1 — TESTING REPORT
 
 **Date:** 2026-12-23

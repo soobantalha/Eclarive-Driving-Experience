@@ -11,6 +11,7 @@ export const WelcomeModal: React.FC = () => {
   const [nameInput, setNameInput] = useState(save.profile.driverName || '');
   const [error, setError] = useState<string | null>(null);
 
+  const [share,setShare] = useState(false);
   const needsEntry = !save.profile.driverName.trim();
   if (!needsEntry) return null;
 
@@ -23,7 +24,8 @@ export const WelcomeModal: React.FC = () => {
     }
     audioManager.playUiClick(760);
     audioManager.startMusic();
-    setDriverEntry(cleaned, 'accepted');
+    setDriverEntry(cleaned, share ? 'accepted' : 'declined');
+    if(!share) return;
     analyticsClient.onConsentGranted();
     analyticsClient.trackEvent('visitor_started_game');
   };
@@ -84,13 +86,14 @@ export const WelcomeModal: React.FC = () => {
           )}
         </div>
 
+        <label style={{display:"block",fontSize:13,marginBottom:16}}><input type="checkbox" checked={share} onChange={e=>setShare(e.target.checked)} /> Share my callsign, device details and gameplay analytics (optional)</label>
         <button type="button" className="e11-btn e11-btn--primary e11-btn--lg" onClick={handleEnter} style={{ width: '100%' }}>
           <Play size={17} fill="#0a0c0f" />
           ENTER THE COCKPIT
         </button>
 
         <p style={{ fontSize: 11, color: 'var(--e11-dim)', margin: '12px 0 0', textAlign: 'center', lineHeight: 1.45 }}>
-          Privacy-first: callsign only. Optional telemetry can be switched off in Settings at any time.
+          Change your analytics preference in Settings at any time.
         </p>
       </div>
     </div>

@@ -16,13 +16,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ onEngineReady }) => {
 
     try {
       const testCanvas = document.createElement('canvas');
-      const gl =
-        testCanvas.getContext('webgl2') ||
-        testCanvas.getContext('webgl') ||
-        testCanvas.getContext('experimental-webgl');
+      const gl = testCanvas.getContext('webgl2');
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
       if (!gl) {
         setWebglError(
-          'WebGL hardware acceleration is unavailable in this browser. Please enable WebGL or try a modern desktop/mobile browser.'
+          'WebGL 2 hardware acceleration is unavailable in this browser. Please enable WebGL or try a modern desktop/mobile browser.'
         );
         return;
       }
@@ -51,7 +49,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ onEngineReady }) => {
           justifyContent: 'center',
           background: 'radial-gradient(circle at center, #111827, #05070c)',
           padding: 24,
-          zIndex: 1,
+          zIndex: 100,
         }}
       >
         <div

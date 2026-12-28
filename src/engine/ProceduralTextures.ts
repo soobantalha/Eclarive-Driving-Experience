@@ -27,45 +27,55 @@ export function getStudioEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
   if (existing) return existing;
 
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
+  canvas.width = 1024;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
   // Smooth vertical atmospheric sky-to-asphalt bounce gradient
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, 256);
-  skyGrad.addColorStop(0.0, '#091124');   // Deep alpine zenith
-  skyGrad.addColorStop(0.24, '#162544');  // Twilight sapphire
-  skyGrad.addColorStop(0.42, '#493860');  // Upper dusk magenta-violet
-  skyGrad.addColorStop(0.48, '#E07A48');  // Sunset ember horizon
-  skyGrad.addColorStop(0.51, '#F6D79A');  // Golden rim glow
-  skyGrad.addColorStop(0.55, '#202636');  // Wet asphalt dark bounce
-  skyGrad.addColorStop(1.0, '#080A10');   // Obsidian underglow
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, 512);
+  skyGrad.addColorStop(0.0, '#070E1F');   // Deep alpine zenith
+  skyGrad.addColorStop(0.24, '#152A4E');  // Crisp sapphire sky
+  skyGrad.addColorStop(0.41, '#4E3F6B');  // Upper dusk magenta-violet
+  skyGrad.addColorStop(0.47, '#E3834E');  // Sunset ember horizon
+  skyGrad.addColorStop(0.505, '#FFE0A6'); // Golden rim glow
+  skyGrad.addColorStop(0.54, '#242B3C');  // Wet asphalt dark bounce
+  skyGrad.addColorStop(1.0, '#06080E');   // Obsidian underglow
   ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Soft horizon city glow dots reflected on car curves
+  for (let i = 0; i < 40; i++) {
+    const x = (i / 40) * 1024 + (i % 3) * 8;
+    const g = ctx.createRadialGradient(x, 256, 1, x, 256, 18);
+    g.addColorStop(0, i % 4 === 0 ? 'rgba(140,228,236,0.32)' : 'rgba(255,212,148,0.28)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 20, 236, 40, 40);
+  }
 
   // Soft golden sun lobe
-  const sunGlow = ctx.createRadialGradient(340, 124, 2, 340, 124, 72);
-  sunGlow.addColorStop(0, 'rgba(255, 248, 224, 0.95)');
-  sunGlow.addColorStop(0.25, 'rgba(255, 194, 118, 0.6)');
+  const sunGlow = ctx.createRadialGradient(680, 248, 4, 680, 248, 144);
+  sunGlow.addColorStop(0, 'rgba(255, 250, 232, 0.98)');
+  sunGlow.addColorStop(0.22, 'rgba(255, 198, 124, 0.65)');
   sunGlow.addColorStop(1, 'rgba(255, 150, 90, 0)');
   ctx.fillStyle = sunGlow;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
 
   // Cool architectural ice-cyan opposite studio softbox
-  const coolSoftbox = ctx.createRadialGradient(115, 76, 4, 115, 76, 95);
-  coolSoftbox.addColorStop(0, 'rgba(140, 228, 236, 0.42)');
-  coolSoftbox.addColorStop(0.5, 'rgba(99, 135, 255, 0.22)');
+  const coolSoftbox = ctx.createRadialGradient(230, 152, 8, 230, 152, 190);
+  coolSoftbox.addColorStop(0, 'rgba(140, 228, 236, 0.48)');
+  coolSoftbox.addColorStop(0.5, 'rgba(99, 135, 255, 0.24)');
   coolSoftbox.addColorStop(1, 'rgba(99, 135, 255, 0)');
   ctx.fillStyle = coolSoftbox;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
 
-  // Soft overhead warm champagne linear softbox (broad diffused, no hard zebra bars)
-  const overheadSoftbox = ctx.createRadialGradient(256, 36, 8, 256, 36, 130);
-  overheadSoftbox.addColorStop(0, 'rgba(244, 243, 239, 0.55)');
-  overheadSoftbox.addColorStop(0.55, 'rgba(212, 188, 145, 0.22)');
+  // Soft overhead warm champagne linear softbox
+  const overheadSoftbox = ctx.createRadialGradient(512, 72, 16, 512, 72, 260);
+  overheadSoftbox.addColorStop(0, 'rgba(248, 246, 240, 0.62)');
+  overheadSoftbox.addColorStop(0.55, 'rgba(212, 188, 145, 0.24)');
   overheadSoftbox.addColorStop(1, 'rgba(212, 188, 145, 0)');
   ctx.fillStyle = overheadSoftbox;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
 
   const equirect = new THREE.CanvasTexture(canvas);
   equirect.mapping = THREE.EquirectangularReflectionMapping;
@@ -113,51 +123,69 @@ export function applyWetAsphaltShader(mat: THREE.MeshStandardMaterial, wetness =
 export function getTextureBundle(): TextureBundle {
   if (cachedBundle) return cachedBundle;
 
-  // 1. High-detail 4-lane highway asphalt texture
+  // 1. Ultra-crisp 1024x1024 4-lane highway asphalt texture
   const roadCanvas = document.createElement('canvas');
-  roadCanvas.width = 512;
-  roadCanvas.height = 512;
+  roadCanvas.width = 1024;
+  roadCanvas.height = 1024;
   const rctx = roadCanvas.getContext('2d')!;
 
-  rctx.fillStyle = '#222630';
-  rctx.fillRect(0, 0, 512, 512);
+  rctx.fillStyle = '#20242E';
+  rctx.fillRect(0, 0, 1024, 1024);
 
-  for (let i = 0; i < 18000; i++) {
-    const x = Math.random() * 512;
-    const y = Math.random() * 512;
-    const v = 26 + Math.floor(Math.random() * 24);
+  // Fine mineral aggregate micro-grain
+  for (let i = 0; i < 42000; i++) {
+    const x = Math.random() * 1024;
+    const y = Math.random() * 1024;
+    const v = 22 + Math.floor(Math.random() * 28);
     rctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
     rctx.fillRect(x, y, 2, 2);
   }
 
-  rctx.fillStyle = '#181C24';
-  rctx.fillRect(0, 0, 28, 512);
-  rctx.fillRect(484, 0, 28, 512);
+  // Shoulders + rumble strips
+  rctx.fillStyle = '#151921';
+  rctx.fillRect(0, 0, 56, 1024);
+  rctx.fillRect(968, 0, 56, 1024);
+  for (let y = 0; y < 1024; y += 32) {
+    rctx.fillStyle = y % 64 === 0 ? 'rgba(212,188,145,0.22)' : 'rgba(15,18,24,0.45)';
+    rctx.fillRect(62, y, 16, 16);
+    rctx.fillRect(946, y, 16, 16);
+  }
 
-  const laneCenters = [85, 199, 313, 427];
+  // Realistic rubber tire-track polishing in each lane
+  const laneCenters = [198, 408, 616, 826];
   for (const cx of laneCenters) {
-    for (const off of [-18, 18]) {
-      const grad = rctx.createLinearGradient(cx + off - 9, 0, cx + off + 9, 0);
-      grad.addColorStop(0, 'rgba(10,12,16,0)');
-      grad.addColorStop(0.5, 'rgba(10,12,16,0.3)');
-      grad.addColorStop(1, 'rgba(10,12,16,0)');
+    for (const off of [-36, 36]) {
+      const grad = rctx.createLinearGradient(cx + off - 18, 0, cx + off + 18, 0);
+      grad.addColorStop(0, 'rgba(8,10,14,0)');
+      grad.addColorStop(0.5, 'rgba(8,10,14,0.36)');
+      grad.addColorStop(1, 'rgba(8,10,14,0)');
       rctx.fillStyle = grad;
-      rctx.fillRect(cx + off - 10, 0, 20, 512);
+      rctx.fillRect(cx + off - 20, 0, 40, 1024);
     }
   }
 
-  // Champagne-amber left edge line, pearl-white right edge line
-  rctx.fillStyle = '#D4BC91';
-  rctx.fillRect(28, 0, 5, 512);
-  rctx.fillStyle = '#EAE9E3';
-  rctx.fillRect(479, 0, 5, 512);
+  // Subtle transverse highway expansion joints
+  rctx.fillStyle = 'rgba(10,12,16,0.35)';
+  rctx.fillRect(0, 254, 1024, 3);
+  rctx.fillRect(0, 766, 1024, 3);
 
-  const dividers = [142, 256, 370];
+  // Champagne-amber left edge line, pearl-white right edge line
+  rctx.fillStyle = '#E2C996';
+  rctx.fillRect(88, 0, 9, 1024);
+  rctx.fillStyle = '#F2F1EC';
+  rctx.fillRect(926, 0, 9, 1024);
+
+  const dividers = [302, 512, 722];
   for (let dIdx = 0; dIdx < dividers.length; dIdx++) {
     const dx = dividers[dIdx];
-    rctx.fillStyle = dIdx === 1 ? '#CBD5E1' : '#DDE2EB';
-    for (let y = 16; y < 512; y += 128) {
-      rctx.fillRect(dx - 3, y, 6, 68);
+    rctx.fillStyle = dIdx === 1 ? '#CBD5E1' : '#E5E9F0';
+    for (let y = 32; y < 1024; y += 512) {
+      rctx.fillRect(dx - 4, y, 8, 176);
+    }
+    // Crisp highway reflective cat-eye dots between dashes
+    rctx.fillStyle = dIdx === 1 ? '#F6D79A' : '#9FE8F2';
+    for (let y = 264; y < 1024; y += 512) {
+      rctx.fillRect(dx - 4, y, 8, 12);
     }
   }
 
@@ -271,9 +299,15 @@ export function getTextureBundle(): TextureBundle {
     bctx.fillStyle = 'rgba(10,14,22,0.6)';
     bctx.fillRect(0, y + rh - 4, 512, 4);
   }
+  // Ground-floor illuminated luxury storefront mezzanine
+  ectx.fillStyle = 'rgba(255,222,168,0.85)';
+  ectx.fillRect(16, 984, 480, 28);
+  bctx.fillStyle = '#2d374c';
+  bctx.fillRect(0, 976, 512, 8);
+
   // Structural piers every four bays
   for (let c = 0; c <= cols; c += 4) {
-    bctx.fillStyle = '#44506a';
+    bctx.fillStyle = '#4a5772';
     bctx.fillRect(c * cw - 2, 0, 5, 1024);
   }
 

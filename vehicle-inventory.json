@@ -1,0 +1,79 @@
+{
+  "identity": "R8 (variant unverified)",
+  "source": "User Downloads",
+  "rights": "Unknown. Local preview only",
+  "files": [
+    {
+      "name": "r8.3ds",
+      "bytes": 4426337,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.bip",
+      "bytes": 8127085,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.dwg",
+      "bytes": 28006042,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.fbx",
+      "bytes": 14767480,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.mtl",
+      "bytes": 9842,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.obj",
+      "bytes": 17486376,
+      "status": "converted",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.skp",
+      "bytes": 10165436,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.stl",
+      "bytes": 3614584,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    },
+    {
+      "name": "r8.textures.rar",
+      "bytes": 56802,
+      "status": "reference only",
+      "textures": "not embedded in output"
+    }
+  ],
+  "runtime": {
+    "bounds": {
+      "isBox3": true,
+      "min": {
+        "x": -0.9829959869384766,
+        "y": 0,
+        "z": -2.212009906768799
+      },
+      "max": {
+        "x": 0.9829959869384766,
+        "y": 1.2001099586486816,
+        "z": 2.212009906768799
+      }
+    },
+    "triangles": 72202,
+    "groups": 30,
+    "bytes": 2073276
+  }
+}

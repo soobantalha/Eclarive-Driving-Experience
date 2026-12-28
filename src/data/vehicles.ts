@@ -76,27 +76,26 @@ export const VEHICLES: VehicleSpec[] = [
   // A. SUPERCARS
   // =========================================================
   {
-    id: 'audi_r8',
-    name: 'Audi R8 V10 GT',
+    id: 'velox_v10',
+    name: 'Velox V10 Apex',
     seriesLabel: 'SIGNATURE SUPERCAR',
     kind: 'car',
     category: 'supercar',
     categoryLabel: 'Supercar',
-    bodyStyle: 'audi_r8',
+    bodyStyle: 'supercar',
     performanceClass: 'S',
     price: 0,
     unlockRule: { type: 'starter', label: 'Signature Garage Starter' },
-    modelAsset: '/models/audi-r8.glb',
     description:
-      'Mid-engine V10 flagship featuring signature sideblades, hexagonal singleframe intake, illuminated engine bay, and sculpted cockpit interior. Supports drop-in external GLB asset override.',
+      'Original ÉCLARIVE mid-engine V10 flagship starter sculpted with carbon sideblades, razor aero channels, and explosive dual-clutch acceleration.',
     defaultColor: '#AEB7C5',
     accentColor: '#D4BC91',
     defaultRim: 'y_spoke',
     soundProfile: 'v10',
     hasCockpit: true,
     qualityStatus: 'validated',
-    stats: { topSpeed: 89, acceleration: 87, handling: 88, braking: 87, massKg: 1570 },
-    dimensions: { width: 1.94, height: 1.24, length: 4.43, wheelRadius: 0.35, wheelbase: 2.65 },
+    stats: { topSpeed: 93, acceleration: 92, handling: 92, braking: 91, massKg: 1460 },
+    dimensions: { width: 2.0, height: 1.19, length: 4.52, wheelRadius: 0.35, wheelbase: 2.68 },
   },
   {
     id: 'valkyrie_gt',
@@ -822,7 +821,7 @@ const EXPANSION_CAR_BLUEPRINTS: CarBlueprint[] = [
     seriesLabel: 'ÉCLARIVE ATELIER',
     category: 'supercar',
     categoryLabel: 'Supercar',
-    bodyStyle: 'audi_r8',
+    bodyStyle: 'supercar',
     performanceClass: 'S',
     price: 1850000,
     defaultColor: '#B81D33',
@@ -1909,15 +1908,15 @@ export function getEffectiveVehicleStats(vehicle: VehicleSpec, upgrades?: Upgrad
   const isMoto = vehicle.kind === 'motorcycle';
   const massFactor = Math.max(0.72, Math.min(1.28, 1550 / Math.max(170, vehicle.stats.massKg)));
 
-  // Simulated browser physics tuned by vehicle category & mass
-  const maxSpeedMps = 56 + (topSpeedRating / 100) * 62; // ~202 to ~480+ km/h
+  // High-velocity browser physics tuned for exhilarating supercar / hypercar speed
+  const maxSpeedMps = 40 + (topSpeedRating / 100) * 74;
   const accelForce =
-    (18 + (accelRating / 100) * 24) * (isMoto ? 1.14 : 0.92 + massFactor * 0.12);
+    (28 + (accelRating / 100) * 34) * (isMoto ? 1.18 : 0.96 + massFactor * 0.14);
   const handlingGrip =
-    (0.84 + (handlingRating / 100) * 0.76) * (isMoto ? 1.18 : 1.0);
+    (0.92 + (handlingRating / 100) * 0.82) * (isMoto ? 1.2 : 1.04);
   const brakeDecel =
-    (36 + (brakingRating / 100) * 34) * (isMoto ? 1.04 : 0.98);
-  const nitroPower = 1.28 + (nitroBonus / 100) * 0.24;
+    (46 + (brakingRating / 100) * 42) * (isMoto ? 1.06 : 1.02);
+  const nitroPower = 1.32 + (nitroBonus / 100) * 0.28;
   const nitroDuration = 3.2 + (u.nitro - 1) * 0.55;
   const nitroRecharge = 1 + (u.nitro - 1) * 0.18;
   const maxLeanRad = isMoto ? (vehicle.category === 'superbike' || vehicle.category === 'sportbike' ? 0.66 : 0.54) : 0;

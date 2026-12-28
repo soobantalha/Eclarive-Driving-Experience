@@ -8,6 +8,7 @@ import { GameCanvas } from './components/GameCanvas';
 import { GameOverScreen } from './components/GameOverScreen';
 import { GameplayHUD } from './components/GameplayHUD';
 import { GarageScreen } from './components/GarageScreen';
+import { HorizonRivalsScreen } from './components/HorizonRivalsScreen';
 import { HowToPlayScreen } from './components/HowToPlayScreen';
 import { LoadingScreen } from './components/LoadingScreen';
 import { MainMenu } from './components/MainMenu';
@@ -16,6 +17,7 @@ import { MobileControls } from './components/MobileControls';
 import { ModeSelectScreen } from './components/ModeSelectScreen';
 import { PauseModal } from './components/PauseModal';
 import { OrientationModal } from './components/OrientationModal';
+import { RivalResultsModal } from './components/RivalResultsModal';
 import { SettingsScreen } from './components/SettingsScreen';
 import { AboutPage } from './components/site/AboutPage';
 import { ContactPage } from './components/site/ContactPage';
@@ -34,6 +36,7 @@ export function App() {
   const screen = useGameStore((s) => s.screen);
   const runActive = useGameStore((s) => s.runActive);
   const lastRunSummary = useGameStore((s) => s.lastRunSummary);
+  const lastRivalResults = useGameStore((s) => s.lastRivalResults);
   const audioSettings = useGameStore((s) => s.save.settings);
 
   const engineRef = useRef<GameEngine | null>(null);
@@ -106,6 +109,7 @@ export function App() {
       {screen === 'loading' && <LoadingScreen />}
       {screen === 'menu' && <MainMenu />}
       {screen === 'career' && <CareerScreen />}
+      {screen === 'rivals' && <HorizonRivalsScreen />}
       {screen === 'modes' && <ModeSelectScreen />}
       {(screen === 'garage' || screen === 'showroom') && <GarageScreen />}
       {screen === 'challenges' && <ChallengesScreen />}
@@ -121,7 +125,8 @@ export function App() {
         </>
       )}
 
-      {screen === 'playing' && !runActive && lastRunSummary && <GameOverScreen />}
+      {screen === 'playing' && !runActive && lastRivalResults && <RivalResultsModal />}
+      {screen === 'playing' && !runActive && !lastRivalResults && lastRunSummary && <GameOverScreen />}
 
       <WorldMapModal />
       <MissionsModal />

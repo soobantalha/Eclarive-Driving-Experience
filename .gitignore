@@ -7,3 +7,7 @@ dist
 *.tsbuildinfo
 
 *.mp4
+
+/local-models/
+/roads.tmp.geojson
+/qa-local/

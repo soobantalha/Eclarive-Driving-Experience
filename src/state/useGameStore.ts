@@ -3,6 +3,16 @@ import { sanitizeDisplayName } from '../analytics/visitorIdentity';
 import { tryAutoMobileLandscape } from '../utils/mobileOrientation';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { getLevelById } from '../data/levels';
+import {
+  createDefaultRivalSave,
+  getRivalRoute,
+  RIVAL_CHAMPIONSHIPS,
+} from '../data/rivals';
+import type {
+  RivalRaceConfig,
+  RivalRaceResults,
+  RivalSaveData,
+} from '../types/rivals';
 import { DEFAULT_UPGRADES, getUpgradeCost, getVehicleById, VEHICLES } from '../data/vehicles';
 import {
   AchievementDef,
@@ -23,8 +33,8 @@ import {
 
 const SAVE_KEY = 'eclarive_save_v1';
 const LEGACY_SAVE_KEY = 'velocity_x_save_v1';
-/** V1.1 schema marker. The storage key stays the same so V1.0 saves are never lost. */
-export const SAVE_SCHEMA_VERSION = '1.1.0';
+/** V1.2 schema marker. The storage key stays the same so V1.0/V1.1 saves migrate in place. */
+export const SAVE_SCHEMA_VERSION = '1.2.0';
 
 const VALID_ROUTES: SiteRoute[] = [
   '/',
@@ -97,7 +107,7 @@ const DEFAULT_SETTINGS: GameSettings = {
 const DEFAULT_PROFILE: PlayerProfile = {
   driverName: '',
   analyticsConsent: 'pending',
-  analyticsConsentVersion: '1.1',
+  analyticsConsentVersion: '1.1-opt-in',
   analyticsConsentTimestamp: null,
 };
 
@@ -106,26 +116,26 @@ const DEFAULT_SAVE: SaveData = {
   credits: 2200,
   xp: 0,
   playerLevel: 1,
-  selectedCarId: 'audi_r8',
-  unlockedCars: ['audi_r8', 'solaris_coupe', 'strada_750'],
+  selectedCarId: 'velox_v10',
+  unlockedCars: ['velox_v10', 'solaris_coupe', 'strada_750'],
   carColors: {
-    audi_r8: '#AEB7C5',
+    velox_v10: '#AEB7C5',
     solaris_coupe: '#18346E',
     strada_750: '#28303D',
   },
   vehicleRims: {
-    audi_r8: 'y_spoke',
+    velox_v10: 'y_spoke',
     solaris_coupe: 'track_5',
     strada_750: 'track_5',
   },
   vehicleDecals: {
-    audi_r8: 'none',
+    velox_v10: 'none',
     solaris_coupe: 'stripes',
     strada_750: 'apex',
   },
-  vehicleSelections: { audi_r8: 1 },
+  vehicleSelections: { velox_v10: 1 },
   upgrades: {
-    audi_r8: { ...DEFAULT_UPGRADES },
+    velox_v10: { ...DEFAULT_UPGRADES },
     solaris_coupe: { ...DEFAULT_UPGRADES },
     strada_750: { ...DEFAULT_UPGRADES },
   },
@@ -151,6 +161,7 @@ const DEFAULT_SAVE: SaveData = {
     high_speed: 0,
     zen: 0,
     night_drive: 0,
+    horizon_rivals: 0,
   },
   modeBestScore: {
     career: 0,
@@ -160,6 +171,7 @@ const DEFAULT_SAVE: SaveData = {
     high_speed: 0,
     zen: 0,
     night_drive: 0,
+    horizon_rivals: 0,
   },
   recentRuns: [],
   unlockedAchievements: [],
@@ -169,6 +181,7 @@ const DEFAULT_SAVE: SaveData = {
   dailyChallengeCompleted: false,
   profile: { ...DEFAULT_PROFILE },
   settings: { ...DEFAULT_SETTINGS },
+  rivals: createDefaultRivalSave(),
 };
 
 function loadSaveData(): SaveData {
@@ -182,7 +195,7 @@ function loadSaveData(): SaveData {
     const validIds = new Set(VEHICLES.map((v) => v.id));
     const mergedUnlocked = Array.from(
       new Set([
-        'audi_r8',
+        'velox_v10',
         'solaris_coupe',
         'strada_750',
         ...(parsed.unlockedCars ?? []).filter((id) => validIds.has(id)),
@@ -191,7 +204,7 @@ function loadSaveData(): SaveData {
     const selectedId =
       parsed.selectedCarId && validIds.has(parsed.selectedCarId)
         ? parsed.selectedCarId
-        : 'audi_r8';
+        : 'velox_v10';
     const xp = typeof parsed.xp === 'number' ? parsed.xp : 0;
     const rawSettings = {
       ...DEFAULT_SETTINGS,
@@ -238,11 +251,23 @@ function loadSaveData(): SaveData {
       profile: {
         ...DEFAULT_PROFILE,
         ...(parsed.profile ?? {}),
-        analyticsConsentVersion: '1.1',
+        analyticsConsent: parsed.profile?.analyticsConsentVersion === '1.1-opt-in' && parsed.profile.analyticsConsent === 'accepted' ? 'accepted' : 'declined',
+        analyticsConsentVersion: '1.1-opt-in',
       },
       recentRuns: parsed.recentRuns ?? [],
       carColors: { ...DEFAULT_SAVE.carColors, ...(parsed.carColors ?? {}) },
       upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades ?? {}) },
+      rivals: {
+        ...createDefaultRivalSave(),
+        ...(parsed.rivals ?? {}),
+        encounters: {
+          ...createDefaultRivalSave().encounters,
+          ...(parsed.rivals?.encounters ?? {}),
+        },
+        championships: { ...(parsed.rivals?.championships ?? {}) },
+        processedSessionIds: parsed.rivals?.processedSessionIds ?? [],
+        recentResults: parsed.rivals?.recentResults ?? [],
+      },
     };
   } catch {
     return structuredClone(DEFAULT_SAVE);
@@ -266,7 +291,7 @@ export const INITIAL_HUD: LiveHudState = {
   nitroActive: false,
   integrity: 100,
   vehicleKind: 'car',
-  vehicleName: 'Audi R8 V10 GT',
+  vehicleName: 'Velox V10 Apex',
   environment: 'metropolitan',
   environmentName: 'METROPOLITAN HIGHWAY',
   weatherLabel: 'Clear',
@@ -300,6 +325,15 @@ export const INITIAL_HUD: LiveHudState = {
   onRoad: true,
   activeDestination: null,
   gpsRoutePoints: [],
+  rivalHud: null,
+};
+
+const DEFAULT_RIVAL_CONFIG: RivalRaceConfig = {
+  subMode: 'quick_race',
+  routeId: 'metropolitan_showdown',
+  gridSize: 6,
+  difficulty: 'professional',
+  vehicleClass: 'super',
 };
 
 const MEDAL_RANK: Record<MedalTier, number> = { none: 0, bronze: 1, silver: 2, gold: 3 };
@@ -309,6 +343,8 @@ interface GameStoreState {
   screen: ScreenName;
   selectedMode: GameModeId;
   activeLevelId: number;
+  rivalConfig: RivalRaceConfig;
+  lastRivalResults: RivalRaceResults | null;
   garageFilter: 'all' | 'car' | 'motorcycle';
   paused: boolean;
   worldMapOpen: boolean;
@@ -330,6 +366,10 @@ interface GameStoreState {
   setGarageFilter: (filter: 'all' | 'car' | 'motorcycle') => void;
   setSelectedMode: (mode: GameModeId) => void;
   setActiveLevelId: (levelId: number) => void;
+  setRivalConfig: (partial: Partial<RivalRaceConfig>) => void;
+  startRivalRace: (config?: RivalRaceConfig) => void;
+  completeRivalRace: (results: RivalRaceResults) => void;
+  claimChampionshipReward: (championshipId: string) => boolean;
   startGame: (mode?: GameModeId) => void;
   startCareerLevel: (levelId: number) => void;
   restartGame: () => void;
@@ -367,6 +407,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   screen: 'loading',
   selectedMode: 'career',
   activeLevelId: 1,
+  rivalConfig: { ...DEFAULT_RIVAL_CONFIG },
+  lastRivalResults: null,
   garageFilter: 'all',
   paused: false,
   worldMapOpen: false,
@@ -431,6 +473,189 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   setGarageFilter: (garageFilter) => set({ garageFilter }),
   setSelectedMode: (selectedMode) => set({ selectedMode }),
   setActiveLevelId: (activeLevelId) => set({ activeLevelId }),
+  setRivalConfig: (partial) => set((s) => ({ rivalConfig: { ...s.rivalConfig, ...partial } })),
+
+  startRivalRace: (config) => {
+    const state = get();
+    const cfg = config ?? state.rivalConfig;
+    const route = getRivalRoute(cfg.routeId);
+    // Keep car races cleanly separated from motorcycles
+    let chosenId = state.save.selectedCarId;
+    if (getVehicleById(chosenId).kind !== 'car') {
+      const firstCar = state.save.unlockedCars.find((id) => getVehicleById(id).kind === 'car');
+      if (firstCar) {
+        chosenId = firstCar;
+        get().selectCar(firstCar);
+      }
+    }
+    const veh = getVehicleById(chosenId);
+    tryAutoMobileLandscape();
+    if (typeof window !== 'undefined' && window.location.pathname !== '/play') {
+      window.history.pushState({}, '', '/play');
+    }
+    set((s) => ({
+      siteRoute: '/play',
+      selectedMode: 'horizon_rivals',
+      rivalConfig: cfg,
+      screen: 'playing',
+      paused: false,
+      runActive: true,
+      runKey: s.runKey + 1,
+      lastRunSummary: null,
+      lastRivalResults: null,
+      hud: {
+        ...INITIAL_HUD,
+        vehicleKind: veh.kind,
+        vehicleName: veh.name,
+        environment: route.environment,
+        environmentName: route.name,
+        rivalHud: null,
+      },
+    }));
+  },
+
+  completeRivalRace: (results) => {
+    const { save } = get();
+    const rSave: RivalSaveData = save.rivals ?? createDefaultRivalSave();
+    // Idempotency guard: prevent duplicate rewards / points on refresh or double trigger
+    if (rSave.processedSessionIds.includes(results.sessionId)) {
+      set({ runActive: false, paused: false, lastRivalResults: results });
+      return;
+    }
+
+    const won = results.position === 1;
+    const podium = results.position <= 3;
+    const nextXp = save.xp + results.xpEarned;
+    const nextEncounters = { ...rSave.encounters };
+    if (results.rivalId) {
+      const prev = nextEncounters[results.rivalId] ?? {
+        rivalId: results.rivalId,
+        encounters: 0,
+        playerWins: 0,
+        rivalWins: 0,
+        bestTimeSeconds: null,
+        lastOutcome: null,
+        lastEncounterAt: null,
+      };
+      nextEncounters[results.rivalId] = {
+        ...prev,
+        encounters: prev.encounters + 1,
+        playerWins: prev.playerWins + (won ? 1 : 0),
+        rivalWins: prev.rivalWins + (won ? 0 : 1),
+        bestTimeSeconds:
+          won && (prev.bestTimeSeconds == null || results.raceTimeSec < prev.bestTimeSeconds)
+            ? results.raceTimeSec
+            : prev.bestTimeSeconds,
+        lastOutcome: won ? 'win' : 'loss',
+        lastEncounterAt: Date.now(),
+      };
+    }
+
+    const nextChamps = { ...rSave.championships };
+    if (results.championshipId && results.championshipEventIndex != null) {
+      const champDef = RIVAL_CHAMPIONSHIPS.find((c) => c.id === results.championshipId);
+      const prevC = nextChamps[results.championshipId] ?? {
+        championshipId: results.championshipId,
+        completedEventIndices: [],
+        pointsByDriver: {},
+        rewardClaimed: false,
+        finished: false,
+      };
+      const doneIdx = prevC.completedEventIndices.includes(results.championshipEventIndex)
+        ? prevC.completedEventIndices
+        : [...prevC.completedEventIndices, results.championshipEventIndex];
+      const nextPts = { ...prevC.pointsByDriver };
+      const ptsTable = champDef?.pointsTable ?? [15, 12, 10, 8, 6, 4, 2, 1];
+      if (!prevC.completedEventIndices.includes(results.championshipEventIndex)) {
+        for (const st of results.standings) {
+          const key = st.isPlayer ? 'YOU' : st.name;
+          nextPts[key] = (nextPts[key] ?? 0) + (ptsTable[st.position - 1] ?? 1);
+        }
+      }
+      const isFinished = champDef ? doneIdx.length >= champDef.events.length : false;
+      nextChamps[results.championshipId] = {
+        ...prevC,
+        completedEventIndices: doneIdx,
+        pointsByDriver: nextPts,
+        finished: isFinished,
+      };
+    }
+
+    const nextRivals: RivalSaveData = {
+      ...rSave,
+      racesCompleted: rSave.racesCompleted + 1,
+      wins: rSave.wins + (won ? 1 : 0),
+      podiums: rSave.podiums + (podium ? 1 : 0),
+      cleanRaces: rSave.cleanRaces + (results.cleanDriving ? 1 : 0),
+      legendaryWins: rSave.legendaryWins + (won && results.difficulty === 'legendary' ? 1 : 0),
+      processedSessionIds: [results.sessionId, ...rSave.processedSessionIds].slice(0, 60),
+      encounters: nextEncounters,
+      championships: nextChamps,
+      recentResults: [results, ...rSave.recentResults].slice(0, 20),
+    };
+
+    const next: SaveData = {
+      ...save,
+      credits: save.credits + results.creditsEarned,
+      xp: nextXp,
+      playerLevel: computePlayerLevel(nextXp),
+      bestDistance: Math.max(save.bestDistance, results.standings.find((s) => s.isPlayer)?.distanceMeters ?? 0),
+      bestSpeedKmh: Math.max(save.bestSpeedKmh, results.maxSpeedKmh),
+      totalRuns: save.totalRuns + 1,
+      totalPlaytimeSeconds: save.totalPlaytimeSeconds + Math.round(results.raceTimeSec),
+      modeBestDistance: {
+        ...save.modeBestDistance,
+        horizon_rivals: Math.max(
+          save.modeBestDistance.horizon_rivals ?? 0,
+          results.standings.find((s) => s.isPlayer)?.distanceMeters ?? 0
+        ),
+      },
+      rivals: nextRivals,
+    };
+
+    persistSaveData(next);
+    set({
+      save: next,
+      runActive: false,
+      paused: false,
+      lastRivalResults: results,
+    });
+
+    if (won) get().unlockAchievement('rivals_first_win');
+    if (podium) get().unlockAchievement('rivals_first_podium');
+    if (nextRivals.wins >= 5) get().unlockAchievement('rivals_five_wins');
+    if (won && results.difficulty === 'legendary') get().unlockAchievement('rivals_legendary_win');
+    if (won && results.subMode === 'duel') get().unlockAchievement('rivals_duel_champion');
+    if (won && results.cleanDriving) get().unlockAchievement('rivals_clean_specialist');
+  },
+
+  claimChampionshipReward: (championshipId) => {
+    const { save } = get();
+    const rSave = save.rivals ?? createDefaultRivalSave();
+    const def = RIVAL_CHAMPIONSHIPS.find((c) => c.id === championshipId);
+    const prog = rSave.championships[championshipId];
+    if (!def || !prog || !prog.finished || prog.rewardClaimed) return false;
+    const nextXp = save.xp + def.completionXp;
+    const nextRivals: RivalSaveData = {
+      ...rSave,
+      championshipsCompleted: rSave.championshipsCompleted + 1,
+      championships: {
+        ...rSave.championships,
+        [championshipId]: { ...prog, rewardClaimed: true },
+      },
+    };
+    const next: SaveData = {
+      ...save,
+      credits: save.credits + def.completionCredits,
+      xp: nextXp,
+      playerLevel: computePlayerLevel(nextXp),
+      rivals: nextRivals,
+    };
+    persistSaveData(next);
+    set({ save: next });
+    get().unlockAchievement('rivals_first_championship');
+    return true;
+  },
 
   startGame: (mode) => {
     const state = get();
@@ -531,7 +756,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       profile: {
         driverName: clean,
         analyticsConsent: consent,
-        analyticsConsentVersion: '1.1',
+        analyticsConsentVersion: '1.1-opt-in',
         analyticsConsentTimestamp: new Date().toISOString(),
       },
     };
@@ -558,7 +783,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       profile: {
         ...save.profile,
         analyticsConsent: consent,
-        analyticsConsentVersion: '1.1',
+        analyticsConsentVersion: '1.1-opt-in',
         analyticsConsentTimestamp: new Date().toISOString(),
       },
     };

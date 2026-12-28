@@ -79,6 +79,9 @@ export class OpenWorldBuilder {
       clearcoatRoughness: 0.16,
       envMapIntensity: 1.7,
       side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     applyWetAsphaltShader(this.roadMat, 0.52);
 
@@ -86,6 +89,9 @@ export class OpenWorldBuilder {
       color: '#272c38',
       roughness: 0.78,
       metalness: 0.1,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
 
     this.terrainMat = new THREE.MeshStandardMaterial({
@@ -241,7 +247,7 @@ export class OpenWorldBuilder {
       const lz = s.z - s.rz * halfW;
       const rx = s.x + s.rx * halfW;
       const rz = s.z + s.rz * halfW;
-      const y = s.y + 0.04;
+      const y = s.y + 0.14;
 
       const vIdx = i * 2;
       positions[vIdx * 3] = lx;
@@ -275,6 +281,7 @@ export class OpenWorldBuilder {
 
     const roadMesh = new THREE.Mesh(geo, this.roadMat);
     roadMesh.receiveShadow = true;
+    roadMesh.frustumCulled = false;
     this.roadGroup.add(roadMesh);
 
     // Roadside guardrails / curbs & streetlights at intervals

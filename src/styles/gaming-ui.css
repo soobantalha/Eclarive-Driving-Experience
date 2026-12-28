@@ -441,6 +441,86 @@
   animation: gxFloat 3.2s ease-in-out infinite;
 }
 
+@media (max-width: 720px) {
+  .gx-screen {
+    padding:
+      max(6px, env(safe-area-inset-top, 6px))
+      max(8px, env(safe-area-inset-right, 8px))
+      max(8px, env(safe-area-inset-bottom, 8px))
+      max(8px, env(safe-area-inset-left, 8px));
+    gap: 6px;
+  }
+  .gx-btn {
+    min-height: 30px;
+    padding: 0 11px;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    gap: 5px;
+    clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  }
+  .gx-btn--sm {
+    min-height: 26px;
+    padding: 0 9px;
+    font-size: 8.5px;
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  }
+  .gx-btn--lg {
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+  .gx-pill {
+    min-height: 26px;
+    padding: 2px 7px;
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+    clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  }
+  .gx-live-badge {
+    font-size: 7.5px;
+    padding: 2px 6px;
+    letter-spacing: 0.12em;
+  }
+  .gx-poster {
+    min-height: 112px;
+    padding: 9px;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .gx-card {
+    clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  }
+  .gx-featured-card {
+    padding: 10px 12px;
+    clip-path: polygon(11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%, 0 11px);
+  }
+  .ev-scroll-cue {
+    display: none !important;
+  }
+}
+
+/* Short landscape phones (e.g. 812x375 / 667x375): prevent clipping & oversized controls */
+@media (max-height: 460px) and (orientation: landscape) {
+  .gx-featured-card {
+    display: none !important;
+  }
+  .gx-btn {
+    min-height: 29px;
+    padding: 0 10px;
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+  }
+  .gx-btn--lg {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 10.5px;
+  }
+  .gx-rivals-nav-label {
+    font-size: 9.5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gx-card,
   .gx-card::after,

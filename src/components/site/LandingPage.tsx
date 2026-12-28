@@ -138,7 +138,13 @@ export const LandingPage: React.FC = () => {
       <SiteNavbar />
 
       {/* HERO */}
-      <section className="ev-land__hero">
+      <section
+        className="ev-land__hero"
+        style={{
+          background:
+            'radial-gradient(ellipse 75% 58% at 74% 32%, rgba(255,77,121,0.16), transparent 64%), radial-gradient(ellipse 68% 55% at 18% 72%, rgba(245,181,63,0.14), transparent 64%), radial-gradient(ellipse 55% 45% at 50% 10%, rgba(140,228,236,0.08), transparent 65%), #05070B',
+        }}
+      >
         <HeroScene3D heroVehicleId={flagship.id} />
         <div className="ev-land__hero-scrim" aria-hidden="true" />
 
@@ -177,6 +183,7 @@ export const LandingPage: React.FC = () => {
 
         <a
           href="#modes"
+          className="ev-scroll-cue"
           aria-label="Scroll down"
           onClick={(e) => {
             e.preventDefault();

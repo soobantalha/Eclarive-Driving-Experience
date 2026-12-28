@@ -145,6 +145,10 @@ export class RoadWorldManager {
       clearcoat: 0.85,
       clearcoatRoughness: 0.16,
       envMapIntensity: 1.6,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     applyWetAsphaltShader(this.roadMat, 0.55);
 
@@ -180,38 +184,46 @@ export class RoadWorldManager {
 
     const roadMesh = new THREE.Mesh(createRibbonGeometry(17.6, 0), this.roadMat);
     roadMesh.receiveShadow = true;
+    roadMesh.frustumCulled = false;
     group.add(roadMesh);
 
     const barL = new THREE.Mesh(createRibbonGeometry(0.45, 0.45), this.barrierMat);
     const barR = new THREE.Mesh(createRibbonGeometry(0.45, 0.45), this.barrierMat);
+    barL.frustumCulled = false;
+    barR.frustumCulled = false;
     group.add(barL, barR);
 
     // High-speed reflective LED road studs / cat's-eyes curved along the spline per row
-    const studShoulderMat = new THREE.MeshBasicMaterial({ color: '#F5B53F' });
-    const studCenterMat = new THREE.MeshBasicMaterial({ color: '#8CE4EC' });
-    const studGeo = new THREE.BoxGeometry(0.18, 0.045, 0.42);
+    const studShoulderMat = new THREE.MeshBasicMaterial({ color: '#F5B53F', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const studCenterMat = new THREE.MeshBasicMaterial({ color: '#8CE4EC', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    const studGeo = new THREE.BoxGeometry(0.16, 0.04, 0.36);
     const studRows: RoadChunk['studRows'] = [];
     for (let zs = -24; zs <= 24; zs += 12) {
       const sr = new THREE.Group();
       const sL = new THREE.Mesh(studGeo, studShoulderMat);
-      sL.position.set(-7.5, 0.035, 0);
+      sL.position.set(-7.5, 0.05, 0);
       const sR = new THREE.Mesh(studGeo, studShoulderMat);
-      sR.position.set(7.5, 0.035, 0);
+      sR.position.set(7.5, 0.05, 0);
       const sC = new THREE.Mesh(studGeo, studCenterMat);
-      sC.position.set(0, 0.035, 0);
+      sC.position.set(0, 0.05, 0);
+      sL.frustumCulled = false;
+      sR.frustumCulled = false;
+      sC.frustumCulled = false;
       sr.add(sL, sR, sC);
       group.add(sr);
       studRows.push({ group: sr, zLocal: zs });
     }
 
-    const groundMat = new THREE.MeshStandardMaterial({ color: '#171C26', roughness: 0.94, metalness: 0.04 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: '#171C26', roughness: 0.94, metalness: 0.04, side: THREE.DoubleSide });
     const groundMesh = new THREE.Mesh(this.sharedGroundGeo, groundMat);
-    groundMesh.position.y = -0.35;
+    groundMesh.position.y = -0.95;
     groundMesh.receiveShadow = true;
+    groundMesh.frustumCulled = false;
     group.add(groundMesh);
 
     const oceanMesh = new THREE.Mesh(this.sharedOceanGeo, this.oceanMat);
-    oceanMesh.position.set(125, -0.25, 0);
+    oceanMesh.position.set(125, -0.85, 0);
+    oceanMesh.frustumCulled = false;
     oceanMesh.visible = false;
     group.add(oceanMesh);
 
@@ -572,7 +584,7 @@ export class RoadWorldManager {
 
     for (const chunk of this.chunks) {
       const baseZ = chunk.group.position.z;
-      chunk.group.visible = baseZ < 46 && baseZ > -630;
+      chunk.group.visible = baseZ < 95 && baseZ > -720;
       if (!chunk.group.visible) continue;
       const roadPos = chunk.roadMesh.geometry.attributes.position as THREE.BufferAttribute;
       const barLPos = chunk.barL.geometry.attributes.position as THREE.BufferAttribute;
@@ -614,10 +626,10 @@ export class RoadWorldManager {
       const midRelY = midSp.y - playerSample.y;
       const midYaw = -Math.atan(midSp.dxds);
 
-      chunk.groundMesh.position.set(midRelX, midRelY - 0.32, 0);
-      chunk.groundMesh.rotation.x = Math.atan(midSp.dyds);
+      chunk.groundMesh.position.set(midRelX, midRelY - 1.15, 0);
+      chunk.groundMesh.rotation.x = THREE.MathUtils.clamp(Math.atan(midSp.dyds), -0.14, 0.14);
       if (chunk.oceanMesh.visible) {
-        chunk.oceanMesh.position.set(midRelX + 125, midRelY - 0.28, 0);
+        chunk.oceanMesh.position.set(midRelX + 125, midRelY - 0.95, 0);
       }
       for (const lp of chunk.lampPairs) {
         const lSp = evaluateRoadSpline(this.scrollDistance - (baseZ + lp.zLocal), this.curveProfile);

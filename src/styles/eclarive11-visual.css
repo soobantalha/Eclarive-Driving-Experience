@@ -1363,41 +1363,52 @@
     padding: 1px 4px;
   }
   .ev-land__hero {
-    min-height: calc(100dvh - 52px);
+    min-height: calc(86dvh - 48px);
+    background:
+      radial-gradient(ellipse 80% 55% at 72% 28%, rgba(255, 77, 121, 0.16), transparent 62%),
+      radial-gradient(ellipse 68% 50% at 18% 72%, rgba(245, 181, 63, 0.14), transparent 62%);
   }
   .ev-land__hero-inner {
-    padding-top: 64px;
-    padding-bottom: 30px;
+    padding-top: 38px;
+    padding-bottom: 20px;
+  }
+  .ev-land__title {
+    font-size: clamp(38px, 12vw, 56px) !important;
   }
   .ev-land__logo-badge {
-    margin-bottom: 8px;
-    gap: 8px;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .ev-land__logo-badge img {
+    height: 22px !important;
   }
   .ev-land__logo-badge span {
-    font-size: 8px;
+    font-size: 7.5px;
+    letter-spacing: 0.14em;
   }
   .ev-land__sub {
-    letter-spacing: 0.2em;
-    margin-bottom: 12px;
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    margin-bottom: 10px;
   }
   .ev-land__chips {
-    margin-bottom: 14px;
+    margin-bottom: 11px;
     gap: 4px;
   }
   .ev-chip-static {
-    height: 22px;
-    font-size: 8px;
-    padding: 0 7px;
+    height: 20px;
+    font-size: 7.5px;
+    padding: 0 6px;
   }
   .ev-land__btn {
-    height: 40px;
-    padding: 0 16px;
-    font-size: 10.5px;
-    border-radius: 10px;
-    letter-spacing: 0.1em;
+    height: 34px;
+    padding: 0 13px;
+    font-size: 9.5px;
+    border-radius: 8px;
+    letter-spacing: 0.08em;
   }
   .ev-land__section {
-    padding: 34px 0;
+    padding: 24px 0;
   }
   .ev-land__kicker {
     font-size: 9px;

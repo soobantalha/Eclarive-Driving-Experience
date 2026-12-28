@@ -45,6 +45,7 @@ export class VehiclePhysics {
   private dynamics = new Dynamics();
   private shakeIntensity = 0;
   private currentFov = 62;
+  private camBank = 0;
   private camPos = new THREE.Vector3(1.8, 1.4, 2);
   private camTarget = new THREE.Vector3(1.8, 1.1, -24);
 
@@ -67,6 +68,7 @@ export class VehiclePhysics {
     this.integrity = 100;
     this.invulnTimer = 0;
     this.shakeIntensity = 0;
+    this.camBank = 0;
     this.camPos.set(1.8, 1.5, 4);
     this.camTarget.set(1.8, 1.1, -24);
   }
@@ -121,19 +123,15 @@ export class VehiclePhysics {
       grade,
     );
     this.speedMps = motion.speed;
-    // Ultra-responsive arcade-precision lateral lane steering across all speeds (~0.22s lane snap)
+    // Silky-smooth critically-damped lateral steering (~0.33s full lane transition, zero jolt/snap)
     const rawDir = Math.abs(input.analogSteer) > 0.05 ? input.analogSteer : Number(input.right) - Number(input.left);
     const steerInputActive = Math.abs(rawDir) > 0.04;
-    const targetVx = d.steer * Math.min(31, Math.max(19.5, this.speedMps * 0.58));
-    if (steerInputActive && this.vx * rawDir < -0.5) {
-      // Instant direction-reversal snap so weaving left-right feels electric
-      this.vx *= 0.25;
-    }
-    const response = motion.drift ? 5.2 : steerInputActive ? 24 : 26;
-    const latLimit = Math.max(motion.available, 62 * Math.max(0.75, roadGripMult));
+    const targetVx = d.steer * Math.min(28, Math.max(18.5, this.speedMps * 0.54));
+    const response = motion.drift ? 5.2 : steerInputActive ? 20 : 21;
+    const latLimit = Math.max(motion.available, 54 * Math.max(0.75, roadGripMult));
     const ax = THREE.MathUtils.clamp((targetVx - this.vx) * response, -latLimit, latLimit);
     this.vx += ax * dt;
-    if (!steerInputActive && Math.abs(this.vx) < 0.22) this.vx = 0;
+    if (!steerInputActive && Math.abs(this.vx) < 0.14) this.vx = 0;
     this.x += this.vx * dt;
     const edge = ROAD_HALF_DRIVE_WIDTH - vehicle.dimensions.width * 0.5;
     if (Math.abs(this.x) > edge) {
@@ -243,7 +241,7 @@ export class VehiclePhysics {
       lookX = this.x + Math.tan(currentRoadYaw) * lookZ;
       targetFov += 5 * narrow;
     }
-    const followRate = isFirstPerson ? 1 : Math.min(1, dt * 16);
+    const followRate = isFirstPerson ? 1 : 1 - Math.exp(-dt * 12);
     camera.position.x =
       THREE.MathUtils.lerp(camera.position.x, targetCamX, followRate) + (isFirstPerson ? sx * 0.25 : sx);
     camera.position.y =
@@ -253,24 +251,23 @@ export class VehiclePhysics {
     this.camTarget.x = THREE.MathUtils.lerp(
       this.camTarget.x,
       lookX,
-      isFirstPerson ? Math.min(1, dt * 18) : Math.min(1, dt * 15),
+      isFirstPerson ? 1 - Math.exp(-dt * 18) : 1 - Math.exp(-dt * 13),
     );
-    this.camTarget.y = THREE.MathUtils.lerp(this.camTarget.y, lookY, Math.min(1, dt * 10));
+    this.camTarget.y = THREE.MathUtils.lerp(this.camTarget.y, lookY, 1 - Math.exp(-dt * 9));
     this.camTarget.z = lookZ;
 
     this.currentFov = THREE.MathUtils.lerp(
       this.currentFov,
       THREE.MathUtils.clamp(targetFov + fovBias, 48, 100),
-      Math.min(1, dt * 6),
+      1 - Math.exp(-dt * 5.5),
     );
     camera.fov = this.currentFov;
     camera.updateProjectionMatrix();
 
     camera.lookAt(this.camTarget);
-    if (!isDemoMode) {
-      const steerBank = THREE.MathUtils.clamp(-this.vx * 0.0032, -0.065, 0.065);
-      camera.rotation.z += steerBank;
-    }
+    const targetBank = !isDemoMode ? THREE.MathUtils.clamp(-this.vx * 0.0022, -0.045, 0.045) : 0;
+    this.camBank = THREE.MathUtils.lerp(this.camBank, targetBank, 1 - Math.exp(-dt * 8.5));
+    camera.rotation.z += this.camBank;
     if (mode === 0 && isMoto && !isDemoMode) {
       camera.rotation.z += this.leanRad * 0.35;
     } else if (!isFirstPerson) {

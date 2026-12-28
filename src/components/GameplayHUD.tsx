@@ -300,7 +300,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
 
           {!hud.isOpenWorld && minimapVisible && !isShortLandscape && !isPortraitMobile && (
             <div
-              className="aaa-frame"
+              className="gx-card"
               style={{
                 width: 112,
                 height: 74,
@@ -309,7 +309,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 6,
-                background: 'rgba(8, 12, 22, 0.72)',
+                borderColor: 'rgba(140,228,236,0.34)',
               }}
             >
               <svg width="52" height="58" viewBox="0 0 52 58">
@@ -329,8 +329,14 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           )}
 
           <div
-            className="aaa-frame"
-            style={{ padding: isShortLandscape ? '4px 9px' : '6px 12px', display: 'flex', alignItems: 'center', gap: 7 }}
+            className="gx-card"
+            style={{
+              padding: isShortLandscape ? '3px 9px' : '6px 12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 7,
+              borderColor: 'rgba(255,255,255,0.16)',
+            }}
           >
             <span
               style={{
@@ -658,11 +664,12 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           </div>
 
           <div
-            className="aaa-frame"
+            className="gx-card"
             style={{
-              padding: isShortLandscape || isPortraitMobile ? '4px 9px' : '7px 14px',
+              padding: isShortLandscape || isPortraitMobile ? '3px 8px' : '7px 14px',
               textAlign: 'right',
-              minWidth: isShortLandscape || isPortraitMobile ? 96 : 128,
+              minWidth: isShortLandscape || isPortraitMobile ? 86 : 128,
+              borderColor: 'rgba(245,181,63,0.4)',
             }}
           >
             <div className="font-display tabular-nums" style={{ fontSize: isShortLandscape ? 14 : 18, fontWeight: 800, color: '#F5B53F', lineHeight: 1.05 }}>
@@ -708,7 +715,7 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           isShortLandscape || isPortraitMobile
             ? {
                 position: 'absolute',
-                top: isPortraitMobile ? 168 : 42,
+                top: isPortraitMobile ? 142 : 34,
                 left: 10,
                 right: 10,
                 display: 'flex',
@@ -730,11 +737,11 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
       >
         {/* Left Pod: Chassis & Nitro */}
         <div
-          className="aaa-frame ec-hud-vitals"
+          className="gx-card ec-hud-vitals"
           style={{
-            padding: isShortLandscape || isPortraitMobile ? '5px 10px' : '7px 12px',
-            minWidth: isShortLandscape || isPortraitMobile ? 120 : 138,
-            transform: isShortLandscape || isPortraitMobile ? 'scale(0.86)' : undefined,
+            padding: isShortLandscape || isPortraitMobile ? '4px 8px' : '8px 13px',
+            minWidth: isShortLandscape || isPortraitMobile ? 104 : 148,
+            transform: isShortLandscape ? 'scale(0.68)' : isPortraitMobile ? 'scale(0.72)' : undefined,
             transformOrigin: 'top left',
           }}
         >
@@ -781,9 +788,9 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'flex-end',
-            gap: 6,
-            marginTop: isShortLandscape ? 44 : 0,
-            transform: isShortLandscape ? 'scale(0.68)' : isPortraitMobile ? 'scale(0.76)' : undefined,
+            gap: 5,
+            marginTop: isShortLandscape ? 36 : 0,
+            transform: isShortLandscape ? 'scale(0.6)' : isPortraitMobile ? 'scale(0.64)' : undefined,
             transformOrigin: 'top right',
           }}
         >
@@ -817,13 +824,16 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
           )}
 
           <div
-            className="aaa-frame ec-hud-tacho"
+            className="gx-card ec-hud-tacho"
             style={{
-              padding: '8px 13px',
+              padding: '9px 14px',
               display: 'flex',
               flexDirection: 'column',
               gap: 4,
-              borderColor: hud.nitroActive ? '#F5B53F' : 'rgba(212,188,145,0.42)',
+              borderColor: hud.nitroActive ? '#F5B53F' : 'rgba(255,77,121,0.45)',
+              boxShadow: hud.nitroActive
+                ? '0 0 28px rgba(245,181,63,0.34)'
+                : '0 14px 36px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.16)',
             }}
           >
             <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>

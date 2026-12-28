@@ -225,8 +225,8 @@ export const MainMenu: React.FC = () => {
               type="button"
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0, whiteSpace: 'nowrap' }}>
-                <Swords size={15} style={{ flexShrink: 0 }} />
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>HORIZON RIVALS</span>
+                <Swords size={14} style={{ flexShrink: 0 }} />
+                <span className="gx-rivals-nav-label">HORIZON RIVALS</span>
               </span>
               <span className="gx-live-badge" style={{ background: '#080A0F', color: '#FFE08A', fontSize: 8, padding: '2px 5px', animation: 'none', flexShrink: 0 }}>
                 #1

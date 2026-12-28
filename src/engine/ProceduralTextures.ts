@@ -132,13 +132,13 @@ export function getTextureBundle(): TextureBundle {
   rctx.fillStyle = '#20242E';
   rctx.fillRect(0, 0, 1024, 1024);
 
-  // Fine mineral aggregate micro-grain
-  for (let i = 0; i < 42000; i++) {
+  // Smooth subtle mineral aggregate micro-grain (zero high-frequency shimmer)
+  for (let i = 0; i < 22000; i++) {
     const x = Math.random() * 1024;
     const y = Math.random() * 1024;
-    const v = 22 + Math.floor(Math.random() * 28);
-    rctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
-    rctx.fillRect(x, y, 2, 2);
+    const v = 28 + Math.floor(Math.random() * 18);
+    rctx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.42)`;
+    rctx.fillRect(x, y, 2.5, 2.5);
   }
 
   // Shoulders + rumble strips
@@ -193,7 +193,10 @@ export function getTextureBundle(): TextureBundle {
   roadMap.wrapS = THREE.ClampToEdgeWrapping;
   roadMap.wrapT = THREE.RepeatWrapping;
   roadMap.repeat.set(1, 3);
-  roadMap.anisotropy = 8;
+  roadMap.generateMipmaps = true;
+  roadMap.minFilter = THREE.LinearMipmapLinearFilter;
+  roadMap.magFilter = THREE.LinearFilter;
+  roadMap.anisotropy = 16;
   roadMap.colorSpace = THREE.SRGBColorSpace;
 
   // 2. Dry & wet road roughness maps
@@ -212,6 +215,9 @@ export function getTextureBundle(): TextureBundle {
   roadRoughnessMap.wrapS = THREE.ClampToEdgeWrapping;
   roadRoughnessMap.wrapT = THREE.RepeatWrapping;
   roadRoughnessMap.repeat.set(1, 3);
+  roadRoughnessMap.generateMipmaps = true;
+  roadRoughnessMap.minFilter = THREE.LinearMipmapLinearFilter;
+  roadRoughnessMap.anisotropy = 16;
 
   const wetCanvas = document.createElement('canvas');
   wetCanvas.width = 256;
@@ -237,6 +243,9 @@ export function getTextureBundle(): TextureBundle {
   wetRoadRoughnessMap.wrapS = THREE.ClampToEdgeWrapping;
   wetRoadRoughnessMap.wrapT = THREE.RepeatWrapping;
   wetRoadRoughnessMap.repeat.set(1, 3);
+  wetRoadRoughnessMap.generateMipmaps = true;
+  wetRoadRoughnessMap.minFilter = THREE.LinearMipmapLinearFilter;
+  wetRoadRoughnessMap.anisotropy = 16;
 
   // 3. Architectural skyscraper facade & emissive window maps
   const bCanvas = document.createElement('canvas');
@@ -314,11 +323,17 @@ export function getTextureBundle(): TextureBundle {
   const buildingDayMap = new THREE.CanvasTexture(bCanvas);
   buildingDayMap.wrapS = THREE.RepeatWrapping;
   buildingDayMap.wrapT = THREE.RepeatWrapping;
+  buildingDayMap.generateMipmaps = true;
+  buildingDayMap.minFilter = THREE.LinearMipmapLinearFilter;
+  buildingDayMap.anisotropy = 16;
   buildingDayMap.colorSpace = THREE.SRGBColorSpace;
 
   const buildingEmissiveMap = new THREE.CanvasTexture(eCanvas);
   buildingEmissiveMap.wrapS = THREE.RepeatWrapping;
   buildingEmissiveMap.wrapT = THREE.RepeatWrapping;
+  buildingEmissiveMap.generateMipmaps = true;
+  buildingEmissiveMap.minFilter = THREE.LinearMipmapLinearFilter;
+  buildingEmissiveMap.anisotropy = 16;
   buildingEmissiveMap.colorSpace = THREE.SRGBColorSpace;
 
   // 4. Twill carbon-fiber texture

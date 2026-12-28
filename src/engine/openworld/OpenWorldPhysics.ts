@@ -241,12 +241,12 @@ export class OpenWorldPhysics {
       this.z + fz * lookAhead,
     );
 
-    this.camPos.lerp(desiredPos, Math.min(1, dt * 8.5));
-    this.camLook.lerp(desiredLook, Math.min(1, dt * 12));
+    this.camPos.lerp(desiredPos, 1 - Math.exp(-dt * 9.5));
+    this.camLook.lerp(desiredLook, 1 - Math.exp(-dt * 12));
     camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
     camera.lookAt(this.camLook);
 
-    this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, Math.min(1, dt * 6));
+    this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, 1 - Math.exp(-dt * 6));
     camera.fov = this.currentFov;
     camera.updateProjectionMatrix();
   }

@@ -131,22 +131,22 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
         <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
           <button
             type="button"
-            className="aaa-btn-slate"
-            style={{ padding: '4px 9px', fontSize: 9.5, borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            className="gx-pill"
+            style={{ minHeight: 22, padding: '2px 7px', fontSize: 8, gap: 3, background: 'rgba(8,10,16,0.72)' }}
             onClick={cycleScheme}
           >
-            <RotateCw size={10} color="#8CE4EC" />
-            STEER: {controlScheme.toUpperCase()}
+            <RotateCw size={9} color="#8CE4EC" />
+            {controlScheme.toUpperCase()}
           </button>
 
           <button
             type="button"
-            className="aaa-btn-slate"
-            style={{ padding: '4px 9px', fontSize: 9.5, borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+            className="gx-pill"
+            style={{ minHeight: 22, padding: '2px 7px', fontSize: 8, gap: 3, background: 'rgba(8,10,16,0.72)' }}
             onClick={handleLandscapeTap}
           >
-            <Maximize2 size={10} color="#F5B53F" />
-            LANDSCAPE
+            <Maximize2 size={9} color="#F5B53F" />
+            LAND
           </button>
         </div>
       </div>
@@ -173,12 +173,12 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               onPointerCancel={handleWheelEnd}
               aria-label="Analog Racing Steering Wheel"
               style={{
-                width: isShortLandscape ? 94 : 118,
-                height: isShortLandscape ? 94 : 118,
+                width: isShortLandscape ? 78 : 88,
+                height: isShortLandscape ? 78 : 88,
                 borderRadius: '50%',
-                background: 'radial-gradient(circle, rgba(17,21,29,0.55) 40%, rgba(8,10,15,0.85) 100%)',
-                border: '2px solid rgba(212, 188, 145, 0.35)',
-                boxShadow: '0 10px 28px rgba(0,0,0,0.65)',
+                background: 'radial-gradient(circle, rgba(17,21,29,0.48) 40%, rgba(8,10,15,0.78) 100%)',
+                border: '1.5px solid rgba(212, 188, 145, 0.35)',
+                boxShadow: '0 8px 20px rgba(0,0,0,0.5)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -188,8 +188,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             >
               {/* Rotating Racing Steering Wheel SVG */}
               <svg
-                width={isShortLandscape ? 82 : 102}
-                height={isShortLandscape ? 82 : 102}
+                width={isShortLandscape ? 68 : 76}
+                height={isShortLandscape ? 68 : 76}
                 viewBox="0 0 100 100"
                 style={{
                   transform: `rotate(${wheelAngleDeg}deg)`,
@@ -215,16 +215,16 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
               <button
                 type="button"
                 style={{
-                  width: isShortLandscape ? 54 : 56,
-                  height: isShortLandscape ? 54 : 56,
+                  width: isShortLandscape ? 42 : 44,
+                  height: isShortLandscape ? 42 : 44,
                   borderRadius: '50%',
                   background: leftPressed
-                    ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.92))'
-                    : 'radial-gradient(circle, rgba(20,27,44,0.72), rgba(7,10,18,0.88))',
-                  border: leftPressed ? '2px solid #FFD37A' : '1.5px solid rgba(212,188,145,0.5)',
+                    ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.86))'
+                    : 'radial-gradient(circle, rgba(20,27,44,0.62), rgba(7,10,18,0.8))',
+                  border: leftPressed ? '1.5px solid #FFD37A' : '1px solid rgba(212,188,145,0.45)',
                   boxShadow: leftPressed
-                    ? '0 0 20px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
-                    : '0 6px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.16)',
+                    ? '0 0 18px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
+                    : '0 4px 14px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.16)',
                   color: '#F4F3EF',
                   display: 'flex',
                   alignItems: 'center',
@@ -253,21 +253,21 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                 }}
                 aria-label="Steer Left"
               >
-                <ArrowLeft size={22} color={leftPressed ? '#FFD37A' : '#E2E8F0'} />
+                <ArrowLeft size={18} color={leftPressed ? '#FFD37A' : '#E2E8F0'} />
               </button>
               <button
                 type="button"
                 style={{
-                  width: isShortLandscape ? 54 : 56,
-                  height: isShortLandscape ? 54 : 56,
+                  width: isShortLandscape ? 42 : 44,
+                  height: isShortLandscape ? 42 : 44,
                   borderRadius: '50%',
                   background: rightPressed
-                    ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.92))'
-                    : 'radial-gradient(circle, rgba(20,27,44,0.72), rgba(7,10,18,0.88))',
-                  border: rightPressed ? '2px solid #FFD37A' : '1.5px solid rgba(212,188,145,0.5)',
+                    ? 'radial-gradient(circle, rgba(212,188,145,0.42), rgba(14,19,32,0.86))'
+                    : 'radial-gradient(circle, rgba(20,27,44,0.62), rgba(7,10,18,0.8))',
+                  border: rightPressed ? '1.5px solid #FFD37A' : '1px solid rgba(212,188,145,0.45)',
                   boxShadow: rightPressed
-                    ? '0 0 20px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
-                    : '0 6px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.16)',
+                    ? '0 0 18px rgba(212,188,145,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
+                    : '0 4px 14px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.16)',
                   color: '#F4F3EF',
                   display: 'flex',
                   alignItems: 'center',
@@ -296,7 +296,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
                 }}
                 aria-label="Steer Right"
               >
-                <ArrowRight size={22} color={rightPressed ? '#FFD37A' : '#E2E8F0'} />
+                <ArrowRight size={18} color={rightPressed ? '#FFD37A' : '#E2E8F0'} />
               </button>
             </div>
           )}
@@ -318,8 +318,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             <button
               type="button"
               style={{
-                width: isShortLandscape ? 46 : 48,
-                height: isShortLandscape ? 46 : 48,
+                width: isShortLandscape ? 36 : 38,
+                height: isShortLandscape ? 36 : 38,
                 borderRadius: '50%',
                 background: nitroPressed
                   ? 'radial-gradient(circle, #F5B53F, #B45309)'
@@ -366,8 +366,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             <button
               type="button"
               style={{
-                width: isShortLandscape ? 46 : 48,
-                height: isShortLandscape ? 25 : 26,
+                width: isShortLandscape ? 36 : 38,
+                height: isShortLandscape ? 20 : 22,
                 borderRadius: 999,
                 background: driftPressed ? 'rgba(140,228,236,0.28)' : 'rgba(12, 16, 28, 0.85)',
                 border: driftPressed ? '1.5px solid #8CE4EC' : '1px solid rgba(140,228,236,0.38)',
@@ -411,9 +411,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             type="button"
             className="font-display"
             style={{
-              width: isShortLandscape ? 48 : 50,
-              height: isShortLandscape ? 46 : 48,
-              borderRadius: 10,
+              width: isShortLandscape ? 38 : 40,
+              height: isShortLandscape ? 36 : 38,
+              borderRadius: 8,
               background: brakePressed
                 ? 'linear-gradient(180deg, rgba(229,72,101,0.5), rgba(20,14,22,0.94))'
                 : 'linear-gradient(180deg, rgba(32,38,52,0.86), rgba(10,13,22,0.92))',
@@ -461,9 +461,9 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ onTouchInput }) 
             type="button"
             className="font-display"
             style={{
-              width: isShortLandscape ? 46 : 48,
-              height: isShortLandscape ? 72 : 76,
-              borderRadius: 11,
+              width: isShortLandscape ? 38 : 40,
+              height: isShortLandscape ? 54 : 58,
+              borderRadius: 9,
               background: gasPressed
                 ? 'linear-gradient(180deg, rgba(212,188,145,0.48), rgba(14,19,30,0.96))'
                 : 'linear-gradient(180deg, rgba(36,44,62,0.86), rgba(9,12,20,0.92))',

@@ -128,20 +128,17 @@ export const SiteNavbar: React.FC = () => {
           </div>
 
           <button
-            className="aaa-btn-gold ec-nav-cta"
+            className="gx-btn gx-btn--fire gx-btn--sm ec-nav-cta"
             onClick={() => go('/play')}
             style={{
-              padding: '9px 20px',
+              padding: '0 18px',
               minHeight: 38,
-              fontSize: 11.5,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
+              fontSize: 11,
               whiteSpace: 'nowrap',
             }}
           >
-            <Play size={13} fill="#080A0F" />
-            PLAY NOW
+            <Play size={12} fill="#080A0F" />
+            PLAY RIVALS
           </button>
 
           <button

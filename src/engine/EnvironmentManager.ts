@@ -257,29 +257,55 @@ export class EnvironmentManager {
       child.geometry.dispose();
     }
     const radius = 640;
-    const count = kind === 'city' ? 68 : 44;
+    const count = kind === 'city' ? 76 : 52;
+    const beaconMat = new THREE.MeshBasicMaterial({ color: '#FF5E7A', fog: false });
+    const glowMat = new THREE.MeshBasicMaterial({ color: '#FFD89A', transparent: true, opacity: 0.75, fog: true });
     for (let i = 0; i < count; i++) {
       const ang = (i / count) * Math.PI * 2;
       const hash = Math.abs(Math.sin(i * 12.9898 + 78.233));
-      let mesh: THREE.Mesh;
+      const hash2 = Math.abs(Math.cos(i * 4.17 + 19.3));
       if (kind === 'city') {
-        const w = 18 + hash * 28;
-        const h = 48 + Math.pow(hash, 1.3) * 145;
-        mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 20), this.horizonMat);
-        mesh.position.set(Math.sin(ang) * radius, h * 0.44 - 16, Math.cos(ang) * radius);
-        mesh.rotation.y = ang;
+        // Multi-tier sculpted skyscraper skyline with tapered crowns & aviation beacons (no flat blocks)
+        const w = 16 + hash * 26;
+        const h = 44 + Math.pow(hash, 1.25) * 140;
+        const px = Math.sin(ang) * radius;
+        const pz = Math.cos(ang) * radius;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, 20), this.horizonMat);
+        base.position.set(px, h * 0.44 - 16, pz);
+        base.rotation.y = ang;
+        this.horizonRing.add(base);
+        if (hash2 > 0.35) {
+          const crown = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, h * 0.28, 13), this.horizonMat);
+          crown.position.set(px, h * 0.9 - 16, pz);
+          crown.rotation.y = ang;
+          this.horizonRing.add(crown);
+          if (hash > 0.62) {
+            const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 1.3, 28, 5), this.horizonMat);
+            spire.position.set(px, h * 1.04 - 6, pz);
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(1.4, 6, 6), beaconMat);
+            beacon.position.set(px, h * 1.04 + 8, pz);
+            this.horizonRing.add(spire, beacon);
+          } else {
+            const capGlow = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 1.8, 13.5), glowMat);
+            capGlow.position.set(px, h * 1.02 - 16, pz);
+            capGlow.rotation.y = ang;
+            this.horizonRing.add(capGlow);
+          }
+        }
       } else if (kind === 'desert') {
         const r = 46 + hash * 52;
-        const h = 42 + hash * 68;
-        mesh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r, h, 7), this.horizonMat);
+        const h = 42 + hash * 72;
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.54, r, h, 7), this.horizonMat);
         mesh.position.set(Math.sin(ang) * radius, h * 0.42 - 18, Math.cos(ang) * radius);
+        this.horizonRing.add(mesh);
       } else {
-        const r = 70 + hash * 64;
-        const h = 68 + hash * 120;
-        mesh = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), this.horizonMat);
+        const r = 64 + hash * 62;
+        const h = 70 + hash * 126;
+        const mesh = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6 + (i % 3)), this.horizonMat);
         mesh.position.set(Math.sin(ang) * radius, h * 0.42 - 18, Math.cos(ang) * radius);
+        mesh.rotation.y = hash2 * Math.PI;
+        this.horizonRing.add(mesh);
       }
-      this.horizonRing.add(mesh);
     }
   }
 

@@ -41,22 +41,19 @@ export const CareerScreen: React.FC = () => {
   return (
     <div className="e11-screen e11-screen--dim" style={{ zIndex: 30 }}>
       <div className="e11-topbar">
-        <button className="e11-btn e11-btn--ghost" onClick={() => click(() => setScreen('menu'))}>
-          <ArrowLeft size={15} /> MENU
+        <button className="gx-btn gx-btn--sm" onClick={() => click(() => setScreen('menu'))}>
+          <ArrowLeft size={14} /> MENU
         </button>
 
         <div style={{ textAlign: 'center' }}>
-          <div className="e11-kicker">
-            CAREER · {CAREER_CHAPTERS.length} CHAPTERS · {CAREER_LEVELS.length} STAGES
-          </div>
-          <h2 className="e11-title" style={{ fontSize: 'clamp(24px, 3.4vw, 36px)' }}>
-            HIGHWAY CAMPAIGN
+          <h2 className="e11-title" style={{ fontSize: 'clamp(22px, 3vw, 32px)', margin: 0 }}>
+            CAREER <span style={{ color: '#F5B53F' }}>{save.completedLevels.length}/{CAREER_LEVELS.length}</span>
           </h2>
         </div>
 
-        <div className="e11-chip e11-chip--amber">
-          DRIVER LV.{save.playerLevel} • {save.xp.toLocaleString()} XP • {save.completedLevels.length}/{CAREER_LEVELS.length} CLEARED
-        </div>
+        <button className="gx-btn gx-btn--fire gx-btn--sm" onClick={() => click(() => setScreen('rivals'), 820)}>
+          <Play size={12} fill="#080A0F" /> RIVALS
+        </button>
       </div>
 
       <div className="e11-career-split">
@@ -160,12 +157,12 @@ export const CareerScreen: React.FC = () => {
                     </div>
 
                     <button
-                      className={`e11-btn e11-btn--sm ${unlocked ? 'e11-btn--primary' : ''}`}
+                      className={`gx-btn gx-btn--sm ${unlocked ? 'gx-btn--gold' : ''}`}
                       disabled={!unlocked}
                       onClick={() => click(() => startCareerLevel(lvl.id), 760)}
                     >
-                      {unlocked ? <Play size={12} fill="#0a0c0f" /> : <Lock size={12} />}
-                      {unlocked ? 'RACE' : `NEED LV.${lvl.unlockAfterLevelId}`}
+                      {unlocked ? <Play size={12} fill="#080A0F" /> : <Lock size={12} />}
+                      {unlocked ? 'RACE' : `LV.${lvl.unlockAfterLevelId}`}
                     </button>
                   </div>
                 </div>

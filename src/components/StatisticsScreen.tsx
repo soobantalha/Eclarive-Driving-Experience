@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Bike, Car, Crown, Gauge, Route, Shield, Trophy } from 'lucide-react';
+import { ArrowLeft, Bike, Car, Crown, Gauge, Play, Route, Shield, Trophy } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
 import { CAREER_LEVELS } from '../data/levels';
 import { getEstimatedPowerPs, getVehicleById } from '../data/vehicles';
@@ -50,6 +50,9 @@ export const StatisticsScreen: React.FC = () => {
           <small>DRIVER DOSSIER</small>
         </div>
         <div className="ev-garage__spacer" />
+        <button className="gx-btn gx-btn--fire gx-btn--sm" onClick={() => { audioManager.unlock(); audioManager.playUiClick(800); setScreen('rivals'); }}>
+          <Play size={12} fill="#080A0F" /> RIVALS
+        </button>
         <div className="ev-credits">
           <Shield size={13} color="#3FE0A0" /> LOCAL
         </div>
@@ -83,7 +86,7 @@ export const StatisticsScreen: React.FC = () => {
 
         <div className="ev-kpis">
           {kpis.map((k) => (
-            <div key={k.label} className="ev-stat" style={{ borderTop: `2px solid ${k.color}` }}>
+            <div key={k.label} className="gx-card" style={{ padding: '10px 12px', borderTop: `2px solid ${k.color}` }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 {k.label}
                 <span style={{ color: k.color }}>{k.icon}</span>

@@ -52,8 +52,9 @@ export class RenderPipeline {
         this.composer.setSize(this.width, this.height);
       }
       if (this.bloomPass) {
-        this.bloomPass.strength = quality === 'ultra' ? 0.36 : 0.22;
-        this.bloomPass.radius = quality === 'ultra' ? 0.62 : 0.52;
+        this.bloomPass.strength = quality === 'ultra' ? 0.42 : 0.28;
+        this.bloomPass.radius = quality === 'ultra' ? 0.68 : 0.56;
+        this.bloomPass.threshold = quality === 'ultra' ? 0.74 : 0.78;
       }
       this.camera.layers.enable(0);
     }
@@ -79,9 +80,9 @@ export class RenderPipeline {
     const renderPass = new RenderPass(this.scene, this.camera);
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, this.width >> 1), Math.max(1, this.height >> 1)),
-      0.24,
-      0.56,
-      0.84
+      0.28,
+      0.58,
+      0.78
     );
     const outputPass = new OutputPass();
 

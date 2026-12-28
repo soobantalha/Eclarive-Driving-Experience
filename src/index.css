@@ -1,3 +1,5 @@
+@import './styles/gaming-ui.css';
+
 :root {
   --ec-obsidian: #080A0F;
   --ec-carbon: #11151D;

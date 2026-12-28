@@ -61,11 +61,11 @@ export const ModeSelectScreen: React.FC = () => {
         </div>
 
         <button
-          className="ev-btn ev-btn--gold"
-          onClick={() => click(() => launch(selectedMode), 780)}
+          className="gx-btn gx-btn--fire"
+          onClick={() => click(() => launch(selectedMode), 820)}
         >
-          <Play size={13} fill="#0a0c0f" />
-          {selectedMode === 'career' ? 'CAREER' : selectedMode === 'horizon_rivals' ? 'RIVALS' : 'RACE'}
+          <Play size={13} fill="#080A0F" />
+          {selectedMode === 'career' ? 'CAREER' : selectedMode === 'horizon_rivals' ? 'PLAY RIVALS' : 'RACE'}
         </button>
       </div>
 
@@ -87,7 +87,8 @@ export const ModeSelectScreen: React.FC = () => {
               tabIndex={0}
               aria-pressed={active}
               aria-label={m.name}
-              className={`ev-poster ${i === 0 ? 'ev-poster--hero' : ''} ${active ? 'is-active' : ''}`}
+              className={`gx-poster ${i === 0 ? 'ev-poster--hero is-fire' : active ? 'is-on' : ''}`}
+              style={{ animationDelay: `${i * 45}ms` }}
               onClick={() => click(pick)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -98,20 +99,28 @@ export const ModeSelectScreen: React.FC = () => {
               onDoubleClick={() => click(() => launch(m.id), 780)}
             >
               <img src={art.img} alt="" loading="lazy" />
-              <span className="ev-poster__num">{String(i + 1).padStart(2, '0')}</span>
-              <span className="ev-poster__cta">
-                {active ? <Play size={14} fill="currentColor" /> : art.icon}
-              </span>
+              <div style={{ position: 'absolute', top: 10, left: 10, right: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                {m.id === 'horizon_rivals' ? (
+                  <span className="gx-live-badge"><Swords size={10} /> NEW • #1</span>
+                ) : (
+                  <span className="gx-pill" style={{ minHeight: 22, padding: '0 8px', fontSize: 9.5 }}>
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                )}
+                <span className="ev-poster__cta" style={{ position: 'static' }}>
+                  {active ? <Play size={14} fill="currentColor" /> : art.icon}
+                </span>
+              </div>
               <div className="ev-poster__body">
                 <span className="ev-poster__name">{m.name}</span>
                 <span className="ev-poster__meta">
-                  {m.scoreMultiplier}× SCORE · {bestDist > 0 ? `${bestDist.toLocaleString()} M` : 'NEW'}
+                  {m.scoreMultiplier}× · {bestDist > 0 ? `${bestDist.toLocaleString()}M` : 'NEW'}
                 </span>
               </div>
               {active && (
                 <button
                   type="button"
-                  className="ev-btn ev-btn--gold ev-btn--sm"
+                  className={`gx-btn gx-btn--sm ${m.id === 'horizon_rivals' ? 'gx-btn--fire' : 'gx-btn--gold'}`}
                   style={{ position: 'absolute', right: 12, bottom: 12 }}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -121,7 +130,7 @@ export const ModeSelectScreen: React.FC = () => {
                     }, 760);
                   }}
                 >
-                  <Play size={11} fill="#0a0c0f" /> GO
+                  <Play size={11} fill="#080A0F" /> GO
                 </button>
               )}
             </div>

@@ -405,7 +405,7 @@ interface GameStoreState {
 export const useGameStore = create<GameStoreState>((set, get) => ({
   siteRoute: typeof window !== 'undefined' ? parseRoute(window.location.pathname) : '/',
   screen: 'loading',
-  selectedMode: 'career',
+  selectedMode: 'horizon_rivals',
   activeLevelId: 1,
   rivalConfig: { ...DEFAULT_RIVAL_CONFIG },
   lastRivalResults: null,

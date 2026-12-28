@@ -43,6 +43,7 @@ interface RoadChunk {
   groundMesh: THREE.Mesh;
   oceanMesh: THREE.Mesh;
   lampPairs: { group: THREE.Group; zLocal: number; bulbMat: THREE.MeshStandardMaterial }[];
+  studRows: { group: THREE.Group; zLocal: number }[];
   gantryGroup: THREE.Group;
   bridgeGroup: THREE.Group;
   tunnelGroup: THREE.Group;
@@ -185,6 +186,24 @@ export class RoadWorldManager {
     const barR = new THREE.Mesh(createRibbonGeometry(0.45, 0.45), this.barrierMat);
     group.add(barL, barR);
 
+    // High-speed reflective LED road studs / cat's-eyes curved along the spline per row
+    const studShoulderMat = new THREE.MeshBasicMaterial({ color: '#F5B53F' });
+    const studCenterMat = new THREE.MeshBasicMaterial({ color: '#8CE4EC' });
+    const studGeo = new THREE.BoxGeometry(0.18, 0.045, 0.42);
+    const studRows: RoadChunk['studRows'] = [];
+    for (let zs = -24; zs <= 24; zs += 12) {
+      const sr = new THREE.Group();
+      const sL = new THREE.Mesh(studGeo, studShoulderMat);
+      sL.position.set(-7.5, 0.035, 0);
+      const sR = new THREE.Mesh(studGeo, studShoulderMat);
+      sR.position.set(7.5, 0.035, 0);
+      const sC = new THREE.Mesh(studGeo, studCenterMat);
+      sC.position.set(0, 0.035, 0);
+      sr.add(sL, sR, sC);
+      group.add(sr);
+      studRows.push({ group: sr, zLocal: zs });
+    }
+
     const groundMat = new THREE.MeshStandardMaterial({ color: '#171C26', roughness: 0.94, metalness: 0.04 });
     const groundMesh = new THREE.Mesh(this.sharedGroundGeo, groundMat);
     groundMesh.position.y = -0.35;
@@ -297,6 +316,7 @@ export class RoadWorldManager {
       groundMesh,
       oceanMesh,
       lampPairs,
+      studRows,
       gantryGroup,
       bridgeGroup,
       tunnelGroup,
@@ -603,6 +623,12 @@ export class RoadWorldManager {
         const lSp = evaluateRoadSpline(this.scrollDistance - (baseZ + lp.zLocal), this.curveProfile);
         lp.group.position.set(lSp.x - playerSample.x, lSp.y - playerSample.y, lp.zLocal);
         lp.group.rotation.y = -Math.atan(lSp.dxds);
+      }
+      for (const sr of chunk.studRows) {
+        const sSp = evaluateRoadSpline(this.scrollDistance - (baseZ + sr.zLocal), this.curveProfile);
+        sr.group.position.set(sSp.x - playerSample.x, sSp.y - playerSample.y, sr.zLocal);
+        sr.group.rotation.y = -Math.atan(sSp.dxds);
+        sr.group.rotation.x = Math.atan(sSp.dyds);
       }
 
       for (const feat of [chunk.gantryGroup, chunk.bridgeGroup, chunk.tunnelGroup, chunk.overpassGroup]) {

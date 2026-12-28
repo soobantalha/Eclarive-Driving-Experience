@@ -145,7 +145,10 @@ export const SettingsScreen: React.FC = () => {
           <small>V1.1</small>
         </div>
         <div className="ev-garage__spacer" />
-        <button className="ev-btn ev-btn--sm" onClick={() => click(() => resetSettings())}>
+        <button className="gx-btn gx-btn--fire gx-btn--sm" onClick={() => click(() => setScreen('rivals'))}>
+          RIVALS
+        </button>
+        <button className="gx-btn gx-btn--sm" onClick={() => click(() => resetSettings())}>
           <RotateCcw size={12} /> RESET
         </button>
       </div>

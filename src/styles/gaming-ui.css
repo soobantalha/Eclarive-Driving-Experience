@@ -1,0 +1,461 @@
+/* =====================================================================
+   ÉCLARIVE — KINETIC AAA CONSOLE RACING UI SYSTEM ("gx-*")
+   Skewed chamfer panels, carbon weave, liquid metallic sweeps, glowing
+   energy borders, staggered entrance cascades, tactile spring buttons.
+   ===================================================================== */
+
+@keyframes gxCardIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.95) skewX(-2deg);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) skewX(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes gxSweep {
+  0% {
+    transform: translateX(-140%) skewX(-24deg);
+  }
+  55%, 100% {
+    transform: translateX(220%) skewX(-24deg);
+  }
+}
+
+@keyframes gxFirePulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 77, 121, 0.55),
+      0 10px 28px rgba(255, 77, 121, 0.34),
+      0 0 22px rgba(245, 181, 63, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(245, 181, 63, 0.92),
+      0 14px 38px rgba(255, 77, 121, 0.52),
+      0 0 38px rgba(245, 181, 63, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  }
+}
+
+@keyframes gxBadgeLive {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(255, 77, 121, 0.55);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 18px rgba(255, 77, 121, 0.95);
+  }
+}
+
+@keyframes gxBorderSpin {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes gxScan {
+  0% { transform: translateY(-100%); opacity: 0; }
+  45% { opacity: 0.35; }
+  100% { transform: translateY(280%); opacity: 0; }
+}
+
+@keyframes gxPodiumPop {
+  0% { opacity: 0; transform: scale(0.76) translateY(24px); }
+  70% { opacity: 1; transform: scale(1.04) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes gxShimmerBar {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes gxFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Carbon-weave + Obsidian-glass racing screen backdrop */
+.gx-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 32;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 85% 55% at 80% 0%, rgba(255, 77, 121, 0.14), transparent 58%),
+    radial-gradient(ellipse 75% 50% at 15% 100%, rgba(245, 181, 63, 0.12), transparent 58%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 2px,
+      transparent 2px,
+      transparent 9px
+    ),
+    rgba(6, 8, 14, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding:
+    max(10px, env(safe-area-inset-top, 10px))
+    max(12px, env(safe-area-inset-right, 12px))
+    max(10px, env(safe-area-inset-bottom, 10px))
+    max(12px, env(safe-area-inset-left, 12px));
+  gap: 10px;
+  overflow: hidden;
+}
+
+.gx-card {
+  position: relative;
+  overflow: hidden;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  background: linear-gradient(155deg, rgba(16, 22, 34, 0.9), rgba(8, 11, 18, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.24s ease;
+  animation: gxCardIn 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.gx-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.08) 50%, transparent 64%);
+  transform: translateX(-140%) skewX(-24deg);
+  pointer-events: none;
+}
+
+.gx-card:hover {
+  transform: translateY(-3px) scale(1.012);
+  border-color: rgba(245, 181, 63, 0.62);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.58), 0 0 24px rgba(245, 181, 63, 0.18);
+}
+
+.gx-card:hover::after {
+  animation: gxSweep 1.1s ease;
+}
+
+/* Pulsing New/Featured Rivals Live Badge */
+.gx-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff;
+  background: linear-gradient(90deg, #FF2A6D, #FF7A18);
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  animation: gxBadgeLive 1.8s ease-in-out infinite;
+}
+
+/* Skewed Console Racing Buttons */
+.gx-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(160deg, rgba(24, 31, 46, 0.94), rgba(10, 14, 22, 0.96));
+  color: #F4F3EF;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.18s cubic-bezier(0.2, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease, filter 0.18s ease;
+}
+
+.gx-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-160%) skewX(-24deg);
+  pointer-events: none;
+}
+
+.gx-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.025);
+  border-color: rgba(245, 181, 63, 0.72);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), 0 0 18px rgba(245, 181, 63, 0.22);
+}
+
+.gx-btn:hover:not(:disabled)::before {
+  animation: gxSweep 0.95s ease;
+}
+
+.gx-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+}
+
+.gx-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.gx-btn--sm {
+  min-height: 33px;
+  padding: 0 13px;
+  font-size: 10.5px;
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.gx-btn--lg {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 13.5px;
+  letter-spacing: 0.14em;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+}
+
+.gx-btn--gold {
+  background: linear-gradient(125deg, #E89D24 0%, #FFE08A 48%, #D98A19 100%);
+  color: #080A0F;
+  border-color: rgba(255, 244, 214, 0.65);
+  box-shadow: 0 8px 24px rgba(245, 181, 63, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.gx-btn--gold::before {
+  animation: gxSweep 3.4s ease-in-out infinite;
+}
+
+.gx-btn--fire {
+  background: linear-gradient(120deg, #FF2A6D 0%, #FF6B35 45%, #F5B53F 100%);
+  background-size: 180% 180%;
+  color: #080A0F;
+  border-color: rgba(255, 232, 188, 0.78);
+  animation: gxFirePulse 2.4s ease-in-out infinite, gxBorderSpin 4s ease infinite;
+}
+
+.gx-btn--fire::before {
+  animation: gxSweep 2.4s ease-in-out infinite;
+}
+
+.gx-btn--cyan {
+  background: linear-gradient(135deg, rgba(16, 40, 56, 0.95), rgba(8, 22, 34, 0.95));
+  color: #8CE4EC;
+  border-color: rgba(140, 228, 236, 0.55);
+}
+
+/* Tactile Option Chip Selector (Replaces boring HTML dropdowns) */
+.gx-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 19, 30, 0.84);
+  color: #AEB7C5;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gx-pill:hover {
+  color: #fff;
+  border-color: rgba(245, 181, 63, 0.52);
+  transform: translateY(-1px);
+}
+
+.gx-pill.is-on {
+  background: linear-gradient(125deg, #F5B53F 0%, #FFE08A 100%);
+  color: #080A0F;
+  border-color: rgba(255, 240, 200, 0.9);
+  box-shadow: 0 0 18px rgba(245, 181, 63, 0.38);
+  transform: scale(1.03);
+}
+
+.gx-pill.is-on--fire {
+  background: linear-gradient(120deg, #FF2A6D, #FF7A18);
+  color: #fff;
+  border-color: rgba(255, 200, 160, 0.9);
+  box-shadow: 0 0 18px rgba(255, 77, 121, 0.48);
+}
+
+/* Full-bleed Visual Game Poster Tile */
+.gx-poster {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 12px;
+  min-height: 150px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  background: #0a0d14;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.25s ease;
+  animation: gxCardIn 0.44s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.gx-poster > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.12) contrast(1.06) brightness(0.72);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  z-index: 0;
+}
+
+.gx-poster::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 8, 14, 0.15) 0%, rgba(6, 8, 14, 0.55) 55%, rgba(6, 8, 14, 0.96) 100%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gx-poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.16) 50%, transparent 64%);
+  transform: translateX(-140%) skewX(-24deg);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.gx-poster > *:not(img) {
+  position: relative;
+  z-index: 3;
+}
+
+.gx-poster:hover {
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(245, 181, 63, 0.8);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), 0 0 26px rgba(245, 181, 63, 0.25);
+}
+
+.gx-poster:hover > img {
+  transform: scale(1.09);
+  filter: saturate(1.24) brightness(0.86);
+}
+
+.gx-poster:hover::after {
+  animation: gxSweep 1.05s ease;
+}
+
+.gx-poster.is-on {
+  border-color: #F5B53F;
+  box-shadow: 0 0 0 1px rgba(245, 181, 63, 0.8), 0 18px 42px rgba(245, 181, 63, 0.24);
+}
+
+.gx-poster.is-fire {
+  border-color: #FF4D79;
+  box-shadow: 0 0 0 1px rgba(255, 77, 121, 0.85), 0 18px 42px rgba(255, 77, 121, 0.28);
+}
+
+/* Holographic Stat Meter Bar */
+.gx-bar {
+  height: 5px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+
+.gx-bar > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #FF2A6D, #F5B53F, #8CE4EC);
+  background-size: 200% 100%;
+  animation: gxShimmerBar 2.8s linear infinite;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Featured Horizon Rivals Menu Hero Card */
+.gx-featured-card {
+  position: relative;
+  overflow: hidden;
+  padding: 14px;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+  background:
+    linear-gradient(135deg, rgba(255, 42, 109, 0.24) 0%, rgba(12, 16, 28, 0.92) 55%, rgba(245, 181, 63, 0.18) 100%);
+  border: 1.5px solid rgba(255, 77, 121, 0.65);
+  animation: gxFirePulse 3.2s ease-in-out infinite, gxCardIn 0.5s ease both;
+}
+
+.gx-featured-card > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.34;
+  transition: transform 0.6s ease, opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.gx-featured-card:hover > img {
+  transform: scale(1.06);
+  opacity: 0.48;
+}
+
+.gx-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 28%;
+  background: linear-gradient(180deg, transparent, rgba(140, 228, 236, 0.16), transparent);
+  pointer-events: none;
+  animation: gxScan 3.8s ease-in-out infinite;
+}
+
+.gx-podium-pop {
+  animation: gxPodiumPop 0.5s cubic-bezier(0.2, 1, 0.3, 1) both;
+}
+
+.gx-float {
+  animation: gxFloat 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-card,
+  .gx-card::after,
+  .gx-btn::before,
+  .gx-btn--fire,
+  .gx-btn--gold::before,
+  .gx-live-badge,
+  .gx-poster,
+  .gx-poster::after,
+  .gx-bar > i,
+  .gx-featured-card,
+  .gx-scanline,
+  .gx-podium-pop,
+  .gx-float {
+    animation: none !important;
+    transition: none !important;
+  }
+}

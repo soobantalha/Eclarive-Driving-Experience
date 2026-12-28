@@ -8,6 +8,7 @@ export * from './src/data/rivals'
 export * from './src/data/modes'
 export * from './src/data/vehicles'
 export * from './src/engine/Dynamics'
+export * from './src/engine/VehiclePhysics'
 export * from './src/engine/RoadWorldManager'
 export * from './src/engine/rivals/RivalAIController'
 `,
@@ -40,6 +41,7 @@ const {
   LANE_CENTERS,
   ROAD_HALF_DRIVE_WIDTH,
   Dynamics,
+  VehiclePhysics,
   RivalAIController,
 } = mod;
 
@@ -213,4 +215,30 @@ assert.deepEqual(defSave.processedSessionIds, []);
 const flagship = VEHICLES.find((v) => v.id === 'imperial_v16');
 assert.equal(evaluateVehicleClass(flagship), 'hyper');
 
+assert.equal(GAME_MODES[0].id, 'horizon_rivals', 'HORIZON RIVALS must be the #1 featured mode');
 console.log('ALL HORIZON RIVALS & STEERING CHECKS PASSED');
+
+// 9. Verify real VehiclePhysics lane-snap time (< 0.42s to cross full 3.6m lane at 180 & 300 km/h)
+for (const kmh of [120, 180, 300]) {
+  const vp = new VehiclePhysics();
+  vp.reset();
+  vp.x = 0;
+  vp.speedMps = kmh / 3.6;
+  const dt = 1 / 60;
+  let elapsed = 0;
+  for (let i = 0; i < 60 && vp.x < 3.6; i++) {
+    vp.update(
+      dt,
+      { accelerate: true, brake: false, left: false, right: true, handbrake: false, nitro: false, analogSteer: 0 },
+      starterCar,
+      undefined,
+      1.0,
+      1.0,
+      false,
+      0
+    );
+    elapsed += dt;
+  }
+  console.log(`Lane snap 3.6m @ ${kmh} km/h: ${elapsed.toFixed(3)}s (final x=${vp.x.toFixed(2)}m)`);
+  assert(vp.x >= 3.6 && elapsed <= 0.42, `Lane change too slow at ${kmh} km/h: ${elapsed.toFixed(3)}s`);
+}

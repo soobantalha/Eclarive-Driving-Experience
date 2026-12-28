@@ -74,16 +74,17 @@ export class Dynamics {
     this.acceleration = (next - speed) / dt;
     const raw =
       Math.abs(input.analogSteer) > 0.05 ? input.analogSteer : Number(input.right) - Number(input.left);
-    this.steer += (clamp(raw * sensitivity, 1) - this.steer) * (1 - Math.exp(-dt * (bike ? 16 : 22)));
-    const available = Math.sqrt(Math.max(0, maxForce ** 2 - Math.min(maxForce * 0.72, Math.abs(force)) ** 2));
-    // Crisp high-speed steering curve so cars dart between lanes effortlessly at 150-450 km/h
-    const speedAtten = 1 / (1 + 0.00095 * v * v);
-    const angle = this.steer * (bike ? 0.46 : 0.62) * Math.max(0.24, speedAtten);
-    let lateral = clamp((v * v * Math.tan(angle)) / wheelbase, Math.max(available, 14.5 * grip));
+    // Razor-fast steering ramp so directional changes respond immediately on tap or tilt
+    this.steer += (clamp(raw * sensitivity, 1) - this.steer) * (1 - Math.exp(-dt * (bike ? 26 : 36)));
+    const available = Math.sqrt(Math.max(0, maxForce ** 2 - Math.min(maxForce * 0.62, Math.abs(force)) ** 2));
+    // Strong steering authority across all speeds (cars stay agile past 300+ km/h)
+    const speedAtten = 1 / (1 + 0.00042 * v * v);
+    const angle = this.steer * (bike ? 0.5 : 0.68) * Math.max(0.36, speedAtten);
+    let lateral = clamp((v * v * Math.tan(angle)) / wheelbase, Math.max(available, 22.0 * grip));
     if (bike) {
       const target = clamp(Math.atan(lateral / 9.81), stats.maxLeanRad);
-      this.lean += (target - this.lean) * (1 - Math.exp(-dt * 9.5));
-      lateral = clamp(9.81 * Math.tan(this.lean), Math.max(available, 14.0 * grip));
+      this.lean += (target - this.lean) * (1 - Math.exp(-dt * 12));
+      lateral = clamp(9.81 * Math.tan(this.lean), Math.max(available, 20.0 * grip));
     }
     const drift = !bike && input.handbrake && v > 13 && Math.abs(this.steer) > 0.18;
     const yawRate = (-lateral / Math.max(v, 1)) * Math.sign(speed) * (drift ? 1.25 : 1);

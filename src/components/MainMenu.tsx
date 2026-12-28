@@ -12,7 +12,6 @@ import {
   Layers,
   Maximize2,
   Minimize2,
-  Play,
   Settings,
   Sparkles,
   Swords,
@@ -20,7 +19,6 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
-import { CAREER_LEVELS } from '../data/levels';
 import { getModeConfig } from '../data/modes';
 import { getEffectiveVehicleStats, getEstimatedPowerPs, getVehicleById, VEHICLES } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
@@ -109,25 +107,16 @@ export const MainMenu: React.FC = () => {
   const navItems = [
     {
       label: 'CAREER',
-      meta: `${save.completedLevels.length}/${CAREER_LEVELS.length} STAGES CLEARED`,
       icon: <Flag size={15} />,
       onClick: () => setScreen('career'),
     },
     {
-      label: 'HORIZON RIVALS',
-      meta: 'AI RACING · DUELS · CHAMPIONSHIPS',
-      icon: <Swords size={15} />,
-      onClick: () => setScreen('rivals'),
-    },
-    {
-      label: 'QUICK DRIVE',
-      meta: 'EIGHT DRIVING MODES',
+      label: 'MODES',
       icon: <Compass size={15} />,
       onClick: () => setScreen('modes'),
     },
     {
       label: 'GARAGE',
-      meta: 'SHOWROOM · PAINT · UPGRADES',
       icon: <Sparkles size={15} />,
       onClick: () => {
         setGarageFilter('all');
@@ -135,8 +124,7 @@ export const MainMenu: React.FC = () => {
       },
     },
     {
-      label: 'COLLECTION',
-      meta: `${VEHICLES.length} MACHINES ON FILE`,
+      label: 'FLEET',
       icon: <Layers size={15} />,
       onClick: () => {
         setGarageFilter('all');
@@ -144,20 +132,17 @@ export const MainMenu: React.FC = () => {
       },
     },
     {
-      label: 'CHALLENGES',
-      meta: `${save.unlockedAchievements.length} ACHIEVEMENTS EARNED`,
+      label: 'TROPHIES',
       icon: <Award size={15} />,
       onClick: () => setScreen('challenges'),
     },
     {
-      label: 'STATISTICS',
-      meta: `${save.bestDistance.toLocaleString()} M PERSONAL BEST`,
+      label: 'STATS',
       icon: <BarChart3 size={15} />,
       onClick: () => setScreen('statistics'),
     },
     {
       label: 'SETTINGS',
-      meta: 'GRAPHICS · AUDIO · CONTROLS',
       icon: <Gamepad2 size={15} />,
       onClick: () => setScreen('settings'),
     },
@@ -227,42 +212,60 @@ export const MainMenu: React.FC = () => {
           </div>
           <nav className="e11-nav custom-scroll" aria-label="Main menu">
             <button
-              className="e11-nav-item is-active"
-              onClick={handlePrimaryStart}
+              className="gx-btn gx-btn--fire gx-btn--lg"
+              style={{ width: '100%', justifyContent: 'space-between', padding: '0 16px', marginBottom: 6 }}
+              onClick={() => act(() => setScreen('rivals'), 860)}
               type="button"
             >
-              <span className="e11-nav-item__idx">01</span>
-              <span className="e11-nav-item__icon" style={{ color: '#0a0c0f', background: 'var(--e11-amber)' }}>
-                <Play size={14} fill="#0a0c0f" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                <Swords size={17} />
+                HORIZON RIVALS
               </span>
-              <span className="e11-nav-item__body">
-                <span className="e11-nav-item__label">
-                  {save.totalRuns > 0 ? 'Continue' : 'Start Engine'}
-                </span>
+              <span className="gx-live-badge" style={{ background: '#080A0F', color: '#FFE08A', fontSize: 8.5, animation: 'none' }}>
+                NEW
               </span>
-              <ChevronRight size={16} className="e11-nav-item__chev" />
             </button>
 
             {navItems.map((item, i) => (
               <button
-                key={item.label} title={item.meta}
-                className="e11-nav-item"
-                onClick={() => act(item.onClick, 640 + i * 20)}
+                key={item.label}
+                className="gx-btn"
+                style={{ width: '100%', justifyContent: 'space-between', padding: '0 14px', minHeight: 38, animationDelay: `${i * 40}ms` }}
+                onClick={() => act(item.onClick, 660 + i * 24)}
                 type="button"
               >
-                <span className="e11-nav-item__idx">{String(i + 2).padStart(2, '0')}</span>
-                <span className="e11-nav-item__icon">{item.icon}</span>
-                <span className="e11-nav-item__body">
-                  <span className="e11-nav-item__label">{item.label}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                  <span style={{ color: '#F5B53F', display: 'inline-flex' }}>{item.icon}</span>
+                  <span>{item.label}</span>
                 </span>
-                <ChevronRight size={16} className="e11-nav-item__chev" />
+                <ChevronRight size={14} style={{ opacity: 0.65 }} />
               </button>
             ))}
           </nav>
         </div>
 
-        {/* RIGHT: ACTIVE MACHINE CARD OVER LIVE 3D SCENE */}
-        <div className="e11-menu-right">
+        {/* RIGHT: FEATURED HORIZON RIVALS SPOTLIGHT + ACTIVE MACHINE */}
+        <div className="e11-menu-right" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button
+            type="button"
+            className="gx-featured-card"
+            style={{ width: '100%', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 6 }}
+            onClick={() => act(() => setScreen('rivals'), 860)}
+          >
+            <img src="/art/world-city.jpg" alt="" />
+            <div className="gx-scanline" aria-hidden="true" />
+            <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span className="gx-live-badge"><Swords size={10} /> FEATURED #1</span>
+              <span style={{ fontSize: 10, fontWeight: 800, color: '#FFE08A', letterSpacing: '0.12em' }}>1.65× VC</span>
+            </div>
+            <div className="font-display" style={{ position: 'relative', zIndex: 2, fontSize: 'clamp(18px, 2vw, 24px)', fontWeight: 900, color: '#fff', letterSpacing: '0.04em' }}>
+              HORIZON <span style={{ color: '#FFE08A' }}>RIVALS</span>
+            </div>
+            <div style={{ position: 'relative', zIndex: 2, display: 'flex', gap: 6, flexWrap: 'wrap', fontSize: 9.5, fontWeight: 800, color: '#8CE4EC' }}>
+              <span>8-CAR AI</span>•<span>DUELS</span>•<span>4 CUPS</span>
+            </div>
+          </button>
+
           <div className="e11-machine-card e11-panel--cut" style={{ position: 'relative', overflow: 'hidden' }}>
             <div className="ev-menu-art" aria-hidden="true">
               <img src={`/art/mode-${selectedMode === 'career' ? 'career' : selectedMode === 'open_world' ? 'openworld' : selectedMode === 'time_attack' ? 'timeattack' : selectedMode === 'high_speed' || selectedMode === 'horizon_rivals' ? 'highspeed' : selectedMode === 'night_drive' ? 'night' : selectedMode}.jpg`} alt="" />
@@ -317,9 +320,9 @@ export const MainMenu: React.FC = () => {
           </button>
         </div>
 
-        <button className="e11-btn e11-btn--primary e11-btn--lg" onClick={handlePrimaryStart}>
-          <Flag size={17} />
-          {save.totalRuns > 0 ? 'RACE NOW' : 'START YOUR ENGINE'}
+        <button className="gx-btn gx-btn--fire gx-btn--lg" onClick={handlePrimaryStart}>
+          <Swords size={17} />
+          {selectedMode === 'horizon_rivals' ? 'PLAY RIVALS' : 'RACE NOW'}
           <ChevronRight size={17} />
         </button>
       </div>

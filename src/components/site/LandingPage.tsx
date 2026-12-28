@@ -157,29 +157,21 @@ export const LandingPage: React.FC = () => {
           <p className="ev-land__sub">BEYOND EVERY HORIZON</p>
 
           <div className="ev-land__chips">
+            <span className="gx-live-badge">NEW · HORIZON RIVALS</span>
             <span className="ev-chip-static"><b>{VEHICLES.length}</b> MACHINES</span>
             <span className="ev-chip-static"><b>08</b> MODES</span>
             <span className="ev-chip-static"><b>10</b> WORLDS</span>
-            <span className="ev-chip-static"><b>50</b> STAGES</span>
-            <span className="ev-chip-static">REAL-TIME 3D</span>
           </div>
 
           <div className="ev-land__ctas">
-            <button type="button" className="ev-land__btn ev-land__btn--gold" onClick={() => enter('menu')}>
-              <Play size={15} fill="#0a0c0f" />
-              PLAY NOW
+            <button type="button" className="gx-btn gx-btn--fire gx-btn--lg" onClick={() => enter('rivals')}>
+              <Play size={16} fill="#080A0F" />
+              PLAY HORIZON RIVALS
             </button>
-            <a
-              href="#modes"
-              className="ev-land__btn"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById('modes')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-            >
-              EXPLORE
+            <button type="button" className="gx-btn gx-btn--lg" onClick={() => enter('menu')}>
+              MAIN HUB
               <ArrowRight size={15} />
-            </a>
+            </button>
           </div>
         </div>
 
@@ -234,7 +226,7 @@ export const LandingPage: React.FC = () => {
               <a
                 key={m.id}
                 href="#modes"
-                className={`ev-poster ${i === 0 ? 'ev-poster--wide' : ''} ${m.id === 'night_drive' ? 'ev-poster--tall' : ''} ${m.id === 'open_world' ? 'ev-poster--tall' : ''}`}
+                className={`gx-poster ${i === 0 ? 'ev-poster--wide is-fire' : ''} ${m.id === 'night_drive' ? 'ev-poster--tall' : ''} ${m.id === 'open_world' ? 'ev-poster--tall' : ''}`}
                 style={{ textDecoration: 'none' }}
                 onClick={(e) => {
                   e.preventDefault();
@@ -242,12 +234,16 @@ export const LandingPage: React.FC = () => {
                 }}
               >
                 <img src={MODE_ART[m.id] ?? MODE_ART.endless} alt="" loading="lazy" />
+                {m.id === 'horizon_rivals' && (
+                  <span className="gx-live-badge" style={{ position: 'absolute', top: 12, left: 12 }}>
+                    NEW • #1
+                  </span>
+                )}
                 <span className="ev-poster__cta">
                   <Play size={14} fill="currentColor" />
                 </span>
                 <div className="ev-poster__body">
                   <span className="ev-poster__name">{m.name}</span>
-                  <span className="ev-poster__meta">{m.tagline}</span>
                 </div>
               </a>
             ))}

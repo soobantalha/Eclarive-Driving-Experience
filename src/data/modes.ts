@@ -2,6 +2,18 @@ import { GameModeConfig } from '../types/game';
 
 export const GAME_MODES: GameModeConfig[] = [
   {
+    id: 'horizon_rivals',
+    name: 'HORIZON RIVALS',
+    tagline: 'THE ROAD IS YOUR BATTLEFIELD.',
+    description:
+      'Race 7 intelligent AI rivals, named Rival Duels, and multi-event Championships through live traffic.',
+    scoreMultiplier: 1.65,
+    creditMultiplier: 1.55,
+    hasCollisions: true,
+    trafficMultiplier: 0.9,
+    accentColor: '#FF4D79',
+  },
+  {
     id: 'career',
     name: 'CAREER CHAPTERS',
     tagline: '10 Chapters • 50 Progressive Levels & Medals',
@@ -87,18 +99,6 @@ export const GAME_MODES: GameModeConfig[] = [
     trafficMultiplier: 1.15,
     lockedTime: 'night',
     accentColor: '#9271E8',
-  },
-  {
-    id: 'horizon_rivals',
-    name: 'HORIZON RIVALS',
-    tagline: 'THE ROAD IS YOUR BATTLEFIELD.',
-    description:
-      'Competitive point-to-point racing against up to 7 intelligent AI rivals, named Rival Duels, and multi-event Championships through live traffic.',
-    scoreMultiplier: 1.65,
-    creditMultiplier: 1.55,
-    hasCollisions: true,
-    trafficMultiplier: 0.9,
-    accentColor: '#FF4D79',
   },
 ];
 

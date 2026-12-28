@@ -10,7 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { audioManager } from '../audio/AudioManager';
-import { AI_DIFFICULTIES, RIVAL_CHAMPIONSHIPS } from '../data/rivals';
+import { RIVAL_CHAMPIONSHIPS } from '../data/rivals';
 import { getVehicleById } from '../data/vehicles';
 import { useGameStore } from '../state/useGameStore';
 
@@ -22,7 +22,6 @@ export const RivalResultsModal: React.FC = () => {
   const isMph = save.settings.units === 'mph';
   const unitLabel = isMph ? 'MPH' : 'KM/H';
   const maxSpeed = isMph ? Math.round(res.maxSpeedKmh * 0.621371) : res.maxSpeedKmh;
-  const avgSpeed = isMph ? Math.round(res.avgSpeedKmh * 0.621371) : res.avgSpeedKmh;
 
   const champDef = res.championshipId
     ? RIVAL_CHAMPIONSHIPS.find((c) => c.id === res.championshipId)
@@ -34,7 +33,7 @@ export const RivalResultsModal: React.FC = () => {
       ? champDef.events[nextEventIdx]
       : null;
 
-  const click = (fn: () => void, pitch = 700) => {
+  const click = (fn: () => void, pitch = 720) => {
     audioManager.playUiClick(pitch);
     fn();
   };
@@ -59,214 +58,150 @@ export const RivalResultsModal: React.FC = () => {
   return (
     <div
       className="e11-screen e11-screen--modal"
-      style={{ zIndex: 44 }}
+      style={{ zIndex: 44, background: 'rgba(5,7,12,0.82)', backdropFilter: 'blur(12px)' }}
       role="dialog"
       aria-modal="true"
-      aria-label="Horizon Rivals race results"
+      aria-label="Race results"
     >
       <div
-        className="e11-panel e11-panel--accent e11-modal custom-scroll"
-        style={{ maxWidth: 680, maxHeight: '90dvh', overflowY: 'auto' }}
+        className="gx-card gx-podium-pop custom-scroll"
+        style={{
+          width: 'min(660px, 95vw)',
+          maxHeight: '90dvh',
+          overflowY: 'auto',
+          padding: '18px 18px 16px',
+          borderColor: res.position === 1 ? '#F5B53F' : 'rgba(255,77,121,0.55)',
+        }}
       >
-        {/* Header */}
-        <div className="e11-modal__head" style={{ marginBottom: 12 }}>
-          <div className="e11-kicker">
-            HORIZON RIVALS · {res.routeName} · {AI_DIFFICULTIES[res.difficulty].label}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h2
-              className="e11-modal__title"
-              style={{
-                marginBottom: 0,
-                color: res.position === 1 ? '#F5B53F' : res.position <= 3 ? '#8CE4EC' : '#F4F3EF',
-              }}
-            >
-              {ordinal(res.position)} PLACE
-            </h2>
-            <span className="e11-chip e11-chip--amber">
-              P{res.position} / {res.totalParticipants}
-            </span>
+        <div className="gx-scanline" aria-hidden="true" />
+        <div style={{ textAlign: 'center', marginBottom: 14 }}>
+          <div style={{ display: 'inline-flex', gap: 6, marginBottom: 6 }}>
+            <span className="gx-live-badge">{res.routeName.split(' ')[0]}</span>
             {res.cleanDriving && (
-              <span className="e11-chip e11-chip--ice">
-                <ShieldCheck size={12} /> CLEAN RACE
+              <span className="gx-pill is-on" style={{ minHeight: 20, fontSize: 9 }}>
+                <ShieldCheck size={10} /> CLEAN
               </span>
             )}
           </div>
-          {res.championshipPointsEarned != null && (
-            <div style={{ marginTop: 6, fontSize: 12, color: '#F5B53F', fontWeight: 700 }}>
-              +{res.championshipPointsEarned} CHAMPIONSHIP POINTS ({champDef?.name ?? 'SERIES'})
-            </div>
-          )}
-        </div>
-
-        {/* Rival reaction quote (Duel) */}
-        {res.rivalName && res.rivalQuote && (
           <div
+            className="font-display gx-float"
             style={{
-              padding: '9px 12px',
-              marginBottom: 12,
-              borderRadius: 10,
-              borderLeft: '3px solid #D4BC91',
-              background: 'rgba(12,16,24,0.8)',
-              fontSize: 12,
+              fontSize: 'clamp(42px, 8vw, 64px)',
+              fontWeight: 900,
+              lineHeight: 0.95,
+              color: res.position === 1 ? '#FFE08A' : res.position <= 3 ? '#8CE4EC' : '#F4F3EF',
+              textShadow: res.position === 1 ? '0 0 32px rgba(245,181,63,0.45)' : undefined,
             }}
           >
-            <div style={{ fontSize: 10, letterSpacing: '0.14em', color: '#D4BC91', marginBottom: 2 }}>
-              <Swords size={11} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-              {res.rivalName.toUpperCase()}
-            </div>
-            <div style={{ fontStyle: 'italic', color: '#EAEFF5' }}>“{res.rivalQuote}”</div>
+            {ordinal(res.position)}
           </div>
-        )}
+          <div style={{ fontSize: 11, color: '#9BA6B8', letterSpacing: '0.18em', marginTop: 2 }}>
+            P{res.position} / {res.totalParticipants}
+          </div>
+        </div>
 
-        {/* Key Metrics */}
-        <div className="e11-result-grid" style={{ marginBottom: 12 }}>
-          <div className="e11-result-stat" style={{ ['--stat-accent' as string]: 'var(--e11-ink)' }}>
-            <div className="e11-result-stat__label">RACE TIME</div>
-            <div className="e11-result-stat__value">
-              {res.raceTimeSec.toFixed(2)} <small>S</small>
+        {/* Stat Tiles */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 7, marginBottom: 11 }}>
+          {[
+            { l: 'TIME', v: `${res.raceTimeSec.toFixed(1)}s`, c: '#F4F3EF' },
+            { l: 'GAP', v: res.timeGapSec <= 0.01 ? 'LEAD' : `+${res.timeGapSec.toFixed(1)}s`, c: '#8CE4EC' },
+            { l: 'PASS', v: `+${res.overtakesGained}`, c: '#F5B53F' },
+            { l: 'TOP', v: `${maxSpeed} ${unitLabel}`, c: '#FF6B91' },
+          ].map((x) => (
+            <div
+              key={x.l}
+              style={{
+                padding: '8px 6px',
+                textAlign: 'center',
+                background: 'rgba(8,12,20,0.86)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                clipPath: 'polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%)',
+              }}
+            >
+              <div style={{ fontSize: 8.5, letterSpacing: '0.14em', color: '#9BA6B8' }}>{x.l}</div>
+              <div className="font-display tabular-nums" style={{ fontSize: 16, fontWeight: 800, color: x.c }}>
+                {x.v}
+              </div>
             </div>
-          </div>
-          <div className="e11-result-stat" style={{ ['--stat-accent' as string]: 'var(--e11-ice)' }}>
-            <div className="e11-result-stat__label">GAP TO P1</div>
-            <div className="e11-result-stat__value">
-              {res.timeGapSec <= 0.01 ? 'LEAD' : `+${res.timeGapSec.toFixed(2)}`}
-              {res.timeGapSec > 0.01 && <small> S</small>}
-            </div>
-          </div>
-          <div className="e11-result-stat" style={{ ['--stat-accent' as string]: 'var(--e11-amber)' }}>
-            <div className="e11-result-stat__label">OVERTAKES</div>
-            <div className="e11-result-stat__value">
-              +{res.overtakesGained}
-              {res.timesOvertaken > 0 && <small> / -{res.timesOvertaken}</small>}
-            </div>
-          </div>
-          <div className="e11-result-stat" style={{ ['--stat-accent' as string]: 'var(--e11-ink)' }}>
-            <div className="e11-result-stat__label">PEAK / AVG</div>
-            <div className="e11-result-stat__value" style={{ fontSize: 18 }}>
-              {maxSpeed} <small>/ {avgSpeed} {unitLabel}</small>
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* Rewards Strip */}
         <div
           style={{
             display: 'flex',
-            justifyContent: 'space-between',
+            justifyContent: 'center',
+            gap: 14,
             flexWrap: 'wrap',
-            gap: 8,
-            padding: '9px 12px',
             marginBottom: 12,
-            borderRadius: 10,
-            background: 'rgba(212,188,145,0.1)',
-            border: '1px solid rgba(212,188,145,0.38)',
-            fontSize: 12,
           }}
         >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#F5B53F', fontWeight: 700 }}>
-            <Coins size={14} /> +{res.creditsEarned.toLocaleString()} VC
+          <span className="gx-pill is-on">
+            <Coins size={12} /> +{res.creditsEarned.toLocaleString()} VC
           </span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#8CE4EC', fontWeight: 700 }}>
-            <Zap size={14} /> +{res.xpEarned} XP
+          <span className="gx-pill" style={{ color: '#8CE4EC', borderColor: 'rgba(140,228,236,0.5)' }}>
+            <Zap size={12} /> +{res.xpEarned} XP
           </span>
-          <span style={{ color: '#AEB7C5' }}>
-            CP {res.checkpointsHit}/{res.checkpointsTotal} · {res.collisions} CONTACT{res.collisions === 1 ? '' : 'S'}
-          </span>
+          {res.championshipPointsEarned != null && (
+            <span className="gx-pill is-on--fire">
+              <Trophy size={12} /> +{res.championshipPointsEarned} PTS
+            </span>
+          )}
         </div>
 
-        {/* Full Standings Table */}
-        <div style={{ marginBottom: 14 }}>
-          <div className="e11-kicker" style={{ marginBottom: 6 }}>
-            <Trophy size={11} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-            OFFICIAL CLASSIFICATION
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {res.standings.map((st) => (
-              <div
-                key={st.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                  padding: '6px 10px',
-                  borderRadius: 8,
-                  fontSize: 11.5,
-                  background: st.isPlayer ? 'rgba(212,188,145,0.16)' : 'rgba(255,255,255,0.03)',
-                  border: st.isPlayer
-                    ? '1px solid rgba(212,188,145,0.55)'
-                    : '1px solid rgba(255,255,255,0.06)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                  <strong
-                    className="e11-display"
-                    style={{
-                      width: 28,
-                      color: st.position === 1 ? '#F5B53F' : st.position <= 3 ? '#8CE4EC' : '#9BA6B8',
-                    }}
-                  >
-                    P{st.position}
-                  </strong>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: st.isPlayer ? 800 : 600, color: st.isPlayer ? '#FDE68A' : '#F4F3EF' }}>
-                      {st.isPlayer ? `${st.name} (YOU)` : st.name}
-                    </div>
-                    <div style={{ fontSize: 9.5, color: '#9BA6B8' }}>
-                      {st.isPlayer ? getVehicleById(res.vehicleId).name : st.vehicleName}
-                      {st.personality ? ` · ${st.personality.toUpperCase()}` : ''}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right', fontSize: 11 }} className="tabular-nums">
-                  {st.finished && st.finishTimeSec != null ? (
-                    <strong>{st.finishTimeSec.toFixed(2)}s</strong>
-                  ) : (
-                    <span style={{ color: '#9BA6B8' }}>
-                      {st.gapToLeaderMeters === 0 ? 'LEADER' : `-${st.gapToLeaderMeters}m`}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+        {/* Compact Classification */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 14 }}>
+          {res.standings.map((st) => (
+            <div
+              key={st.id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '6px 11px',
+                fontSize: 11.5,
+                clipPath: 'polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)',
+                background: st.isPlayer ? 'rgba(245,181,63,0.2)' : 'rgba(255,255,255,0.04)',
+                border: st.isPlayer ? '1px solid #F5B53F' : '1px solid rgba(255,255,255,0.06)',
+              }}
+            >
+              <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <strong className="font-display" style={{ color: st.position === 1 ? '#FFE08A' : '#8CE4EC', width: 24 }}>
+                  P{st.position}
+                </strong>
+                <strong style={{ color: st.isPlayer ? '#FFE08A' : '#F4F3EF' }}>
+                  {st.isPlayer ? 'YOU' : st.name.split(' ')[0].toUpperCase()}
+                </strong>
+                <span style={{ fontSize: 9.5, color: '#9BA6B8' }}>
+                  {(st.isPlayer ? getVehicleById(res.vehicleId).name : st.vehicleName).split(' ')[0]}
+                </span>
+              </span>
+              <span className="tabular-nums" style={{ fontSize: 11, fontWeight: 700 }}>
+                {st.finished && st.finishTimeSec != null
+                  ? `${st.finishTimeSec.toFixed(2)}s`
+                  : st.gapToLeaderMeters === 0
+                    ? 'LEAD'
+                    : `-${st.gapToLeaderMeters}m`}
+              </span>
+            </div>
+          ))}
         </div>
 
         {/* Actions */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <button
-            type="button"
-            className="ev-btn ev-btn--gold"
-            onClick={() => click(() => startRivalRace(rivalConfig), 800)}
-          >
-            <RotateCcw size={14} /> REMATCH
+          <button type="button" className="gx-btn gx-btn--fire" onClick={() => click(() => startRivalRace(rivalConfig), 840)}>
+            <RotateCcw size={13} /> REMATCH
           </button>
-
           {nextEvent && (
-            <button
-              type="button"
-              className="ev-btn ev-btn--gold"
-              onClick={() => click(handleNextEvent, 820)}
-            >
-              NEXT EVENT <ChevronRight size={14} />
+            <button type="button" className="gx-btn gx-btn--gold" onClick={() => click(handleNextEvent, 860)}>
+              NEXT <ChevronRight size={14} />
             </button>
           )}
-
-          <button
-            type="button"
-            className="ev-btn ev-btn--slate"
-            onClick={() => click(() => setScreen('rivals'), 680)}
-          >
-            <Swords size={14} /> RIVALS HUB
+          <button type="button" className="gx-btn gx-btn--cyan" onClick={() => click(() => setScreen('rivals'))}>
+            <Swords size={13} /> HUB
           </button>
-
-          <button
-            type="button"
-            className="ev-btn ev-btn--slate"
-            onClick={() => click(() => setScreen('menu'), 600)}
-          >
-            <Home size={14} /> MENU
+          <button type="button" className="gx-btn" onClick={() => click(() => setScreen('menu'), 600)}>
+            <Home size={13} /> MENU
           </button>
         </div>
       </div>

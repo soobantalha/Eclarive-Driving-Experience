@@ -12,6 +12,7 @@ import {
   Play,
   RotateCw,
   Sliders,
+  Swords,
   Wrench,
 } from 'lucide-react';
 import { analyticsClient } from '../analytics/AnalyticsClient';
@@ -144,8 +145,21 @@ export const GarageScreen: React.FC = () => {
           <Coins size={14} color="#F5B53F" />
           {save.credits.toLocaleString()}
         </div>
+        {isUnlocked && vehicle.kind === 'car' && (
+          <button
+            className="gx-btn gx-btn--fire gx-btn--sm"
+            onClick={() =>
+              click(() => {
+                selectCar(vehicle.id);
+                setScreen('rivals');
+              }, 820)
+            }
+          >
+            <Swords size={12} /> RIVALS
+          </button>
+        )}
         <button
-          className={isUnlocked ? 'ev-btn ev-btn--gold' : 'ev-btn'}
+          className={isUnlocked ? 'gx-btn gx-btn--gold gx-btn--sm' : 'gx-btn gx-btn--sm'}
           disabled={!isUnlocked && (save.credits < vehicle.price || vehicle.price === 0)}
           onClick={() =>
             click(() => {

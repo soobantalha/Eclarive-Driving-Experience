@@ -116,7 +116,7 @@ export class OpenWorldPhysics {
       rough,
     );
     this.speedMps = motion.speed;
-    this.headingYaw += motion.yawRate * dt;
+    this.headingYaw += motion.yawRate * 1.38 * dt;
     const fx = -Math.sin(this.headingYaw);
     const fz = -Math.cos(this.headingYaw);
     this.x += fx * this.speedMps * dt;

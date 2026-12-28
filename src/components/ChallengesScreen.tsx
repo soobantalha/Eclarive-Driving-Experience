@@ -52,7 +52,26 @@ export const ChallengesScreen: React.FC = () => {
       </div>
 
       <div className="ev-body">
-        <div className="ev-banner">
+        <div className="gx-poster is-fire" style={{ minHeight: 118, padding: '14px 18px' }}>
+          <img src="/art/world-city.jpg" alt="" />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <span className="gx-live-badge"><Flame size={10} /> FEATURED #1</span>
+              <h2 className="font-display" style={{ margin: '5px 0 0', fontSize: 'clamp(19px, 2.5vw, 28px)', color: '#fff' }}>
+                HORIZON <span style={{ color: '#FFE08A' }}>RIVALS</span>
+              </h2>
+            </div>
+            <button
+              type="button"
+              className="gx-btn gx-btn--fire"
+              onClick={() => click(() => setScreen('rivals'), 820)}
+            >
+              <Play size={13} fill="#080A0F" /> PLAY NOW
+            </button>
+          </div>
+        </div>
+
+        <div className="ev-banner gx-card">
           <img src="/art/mode-endless.jpg" alt="" />
           <div className="ev-banner__body">
             <div>
@@ -69,10 +88,10 @@ export const ChallengesScreen: React.FC = () => {
             ) : (
               <button
                 type="button"
-                className="ev-btn ev-btn--gold"
+                className="gx-btn gx-btn--gold"
                 onClick={() => click(() => startGame('endless'), 760)}
               >
-                <Play size={12} fill="#0a0c0f" /> ATTEMPT
+                <Play size={12} fill="#080A0F" /> ATTEMPT
               </button>
             )}
           </div>

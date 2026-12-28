@@ -377,12 +377,14 @@ export const GameplayHUD: React.FC<GameplayHUDProps> = ({ onCycleCamera }) => {
         >
           {hud.rivalHud && (
             <div
-              className="aaa-frame"
+              className="gx-card"
               style={{
                 width: '100%',
-                padding: isShortLandscape ? '4px 10px' : '7px 14px',
-                borderColor: hud.rivalHud.position === 1 ? 'rgba(245,181,63,0.75)' : 'rgba(140,228,236,0.45)',
-                background: 'linear-gradient(135deg, rgba(12,16,28,0.9), rgba(20,26,42,0.82))',
+                padding: isShortLandscape ? '4px 12px' : '8px 16px',
+                borderColor: hud.rivalHud.position === 1 ? '#F5B53F' : 'rgba(255,77,121,0.68)',
+                boxShadow: hud.rivalHud.position === 1
+                  ? '0 0 24px rgba(245,181,63,0.28)'
+                  : '0 0 20px rgba(255,77,121,0.22)',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>

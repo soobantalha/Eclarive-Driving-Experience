@@ -1,5 +1,5 @@
 import React from 'react';
-import { Car, Flag, Home, Map as MapIcon, Play, RotateCcw, Settings } from 'lucide-react';
+import { Car, Flag, Home, Map as MapIcon, Play, RotateCcw, Settings, Swords } from 'lucide-react';
 import { analyticsClient } from '../analytics/AnalyticsClient';
 import { audioManager } from '../audio/AudioManager';
 import { useTranslation } from '../i18n/useTranslation';
@@ -48,7 +48,7 @@ export const PauseModal: React.FC = () => {
 
         <div className="e11-pause-grid">
           <button
-            className="e11-btn e11-btn--primary is-wide"
+            className="gx-btn gx-btn--fire is-wide"
             onClick={() =>
               act(() => {
                 setPaused(false);
@@ -56,31 +56,35 @@ export const PauseModal: React.FC = () => {
               })
             }
           >
-            <Play size={15} fill="#0a0c0f" />
+            <Play size={15} fill="#080A0F" />
             {t.game.resume}
           </button>
 
-          <button className="e11-btn" onClick={() => act(() => setWorldMapOpen(true))}>
-            <MapIcon size={14} color="var(--e11-ice)" /> WORLD MAP
+          <button className="gx-btn gx-btn--gold" onClick={() => act(() => setScreen('rivals'))}>
+            <Swords size={14} /> RIVALS
           </button>
 
-          <button className="e11-btn" onClick={() => act(() => setMissionsOpen(true))}>
-            <Flag size={14} color="var(--e11-amber)" /> MISSIONS
+          <button className="gx-btn gx-btn--cyan" onClick={() => act(() => setWorldMapOpen(true))}>
+            <MapIcon size={14} /> MAP
           </button>
 
-          <button className="e11-btn" onClick={() => act(() => setScreen('garage'))}>
-            <Car size={14} color="var(--e11-amber)" /> {t.game.garage}
+          <button className="gx-btn" onClick={() => act(() => setMissionsOpen(true))}>
+            <Flag size={14} color="#F5B53F" /> MISSIONS
           </button>
 
-          <button className="e11-btn" onClick={() => act(() => setScreen('settings'))}>
-            <Settings size={14} color="var(--e11-ice)" /> {t.game.settings}
+          <button className="gx-btn" onClick={() => act(() => setScreen('garage'))}>
+            <Car size={14} color="#F5B53F" /> {t.game.garage}
           </button>
 
-          <button className="e11-btn" onClick={() => act(() => restartGame())}>
-            <RotateCcw size={14} color="var(--e11-ice)" /> {t.game.restart}
+          <button className="gx-btn" onClick={() => act(() => setScreen('settings'))}>
+            <Settings size={14} color="#8CE4EC" /> {t.game.settings}
           </button>
 
-          <button className="e11-btn e11-btn--ghost" onClick={() => act(() => setScreen('menu'))}>
+          <button className="gx-btn" onClick={() => act(() => restartGame())}>
+            <RotateCcw size={14} color="#8CE4EC" /> {t.game.restart}
+          </button>
+
+          <button className="gx-btn is-wide" onClick={() => act(() => setScreen('menu'))}>
             <Home size={14} /> {t.game.mainMenu}
           </button>
         </div>

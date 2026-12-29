@@ -557,6 +557,14 @@ export class GameEngine {
       analyticsClient.trackEvent('gameplay_started', {
         mode: state.selectedMode,
         level_id: state.selectedMode === 'career' ? state.activeLevelId : 0,
+        ...(state.selectedMode === 'horizon_rivals'
+          ? {
+              sub_mode: state.rivalConfig.subMode,
+              route: state.rivalConfig.routeId,
+              difficulty: state.rivalConfig.difficulty,
+              grid: state.rivalConfig.subMode === 'duel' ? 2 : state.rivalConfig.gridSize,
+            }
+          : {}),
       });
     }
 
@@ -897,9 +905,34 @@ export class GameEngine {
         }
         if (rv.playerJustFinished) {
           audioManager.playAchievement();
+          const finalDist = this.distanceMeters + deltaDist;
+          this.distanceMeters = finalDist;
           const finalRes = this.rivalsManager.finalizeResults(vehSpec.id, this.collisionsCount, rv.hud);
+          const beforeAch = new Set(state.save.unlockedAchievements);
           audioManager.setDrivingActive(false);
           state.completeRivalRace(finalRes);
+          analyticsClient.updateLiveRunStats(finalDist, Math.max(this.score, finalRes.creditsEarned));
+          analyticsClient.trackEvent('gameplay_ended', {
+            reason: 'rivals_finish',
+            sub: finalRes.subMode,
+            route: finalRes.routeId,
+            diff: finalRes.difficulty,
+            pos: finalRes.position,
+            n: finalRes.totalParticipants,
+            t: finalRes.raceTimeSec,
+            ov: finalRes.overtakesGained,
+            clean: finalRes.cleanDriving,
+            vc: finalRes.creditsEarned,
+            d: Math.round(finalDist),
+            ...(finalRes.rivalId ? { rival: finalRes.rivalId } : {}),
+            ...(finalRes.championshipId ? { cup: finalRes.championshipId } : {}),
+          });
+          const afterAch = useGameStore.getState().save.unlockedAchievements;
+          for (const achId of afterAch) {
+            if (!beforeAch.has(achId)) {
+              analyticsClient.trackEvent('achievement_unlocked', { achievement: achId });
+            }
+          }
           return;
         }
       }

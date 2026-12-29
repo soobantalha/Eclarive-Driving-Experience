@@ -594,21 +594,32 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       recentResults: [results, ...rSave.recentResults].slice(0, 20),
     };
 
+    const playerDistM = results.standings.find((s) => s.isPlayer)?.distanceMeters ?? 0;
+    const raceScore = Math.max(
+      0,
+      Math.round(playerDistM * 1.6 + results.overtakesGained * 250 + (won ? 1500 : podium ? 750 : 250))
+    );
     const next: SaveData = {
       ...save,
       credits: save.credits + results.creditsEarned,
       xp: nextXp,
       playerLevel: computePlayerLevel(nextXp),
-      bestDistance: Math.max(save.bestDistance, results.standings.find((s) => s.isPlayer)?.distanceMeters ?? 0),
+      bestDistance: Math.max(save.bestDistance, playerDistM),
+      bestScore: Math.max(save.bestScore, raceScore),
       bestSpeedKmh: Math.max(save.bestSpeedKmh, results.maxSpeedKmh),
+      totalDistance: save.totalDistance + playerDistM,
+      totalNearMisses: save.totalNearMisses + results.overtakesGained,
       totalRuns: save.totalRuns + 1,
       totalPlaytimeSeconds: save.totalPlaytimeSeconds + Math.round(results.raceTimeSec),
+      carDistanceMeters: save.carDistanceMeters + playerDistM,
+      carTimeSeconds: save.carTimeSeconds + Math.round(results.raceTimeSec),
       modeBestDistance: {
         ...save.modeBestDistance,
-        horizon_rivals: Math.max(
-          save.modeBestDistance.horizon_rivals ?? 0,
-          results.standings.find((s) => s.isPlayer)?.distanceMeters ?? 0
-        ),
+        horizon_rivals: Math.max(save.modeBestDistance.horizon_rivals ?? 0, playerDistM),
+      },
+      modeBestScore: {
+        ...save.modeBestScore,
+        horizon_rivals: Math.max(save.modeBestScore.horizon_rivals ?? 0, raceScore),
       },
       rivals: nextRivals,
     };

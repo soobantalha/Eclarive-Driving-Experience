@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -24,6 +24,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
+import { analyticsClient } from '../analytics/AnalyticsClient';
 import { audioManager } from '../audio/AudioManager';
 import { ACHIEVEMENTS } from '../data/achievements';
 import {
@@ -116,6 +117,10 @@ export const HorizonRivalsScreen: React.FC = () => {
   const [selectedChampId, setSelectedChampId] = useState<string>(RIVAL_CHAMPIONSHIPS[0].id);
   const [claimMsg, setClaimMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    analyticsClient.trackEvent('game_mode_selected', { mode: 'horizon_rivals' });
+  }, []);
+
   const rSave = save.rivals ?? createDefaultRivalSave();
   const equippedVeh = getVehicleById(save.selectedCarId);
   const equippedIsMoto = equippedVeh.kind !== 'car';
@@ -197,10 +202,22 @@ export const HorizonRivalsScreen: React.FC = () => {
   };
 
   const handleClaim = (champId: string) => {
+    const beforeAch = new Set(save.unlockedAchievements);
     const ok = claimChampionshipReward(champId);
     if (ok) {
       audioManager.playAchievement();
       const def = RIVAL_CHAMPIONSHIPS.find((c) => c.id === champId);
+      analyticsClient.trackEvent('mission_completed', {
+        kind: 'championship',
+        championship: champId,
+        credits: def?.completionCredits ?? 0,
+      });
+      const afterAch = useGameStore.getState().save.unlockedAchievements;
+      for (const achId of afterAch) {
+        if (!beforeAch.has(achId)) {
+          analyticsClient.trackEvent('achievement_unlocked', { achievement: achId });
+        }
+      }
       setClaimMsg(`+${def?.completionCredits.toLocaleString() ?? 0} VC`);
       setTimeout(() => setClaimMsg(null), 3200);
     }

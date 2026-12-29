@@ -214,8 +214,17 @@ class EclariveAnalyticsClient {
     this.eventQueue.push(item);
     this.saveQueue();
 
-    if (this.eventQueue.length >= 4 || eventName === 'gameplay_ended' || eventName === 'gameplay_started') {
+    if (
+      this.eventQueue.length >= 4 ||
+      eventName === 'gameplay_ended' ||
+      eventName === 'gameplay_started' ||
+      eventName === 'achievement_unlocked' ||
+      eventName === 'mission_completed'
+    ) {
       this.flushEvents();
+    }
+    if (eventName === 'gameplay_ended') {
+      this.sendHeartbeat();
     }
   }
 

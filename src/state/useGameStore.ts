@@ -33,6 +33,10 @@ import {
 
 const SAVE_KEY = 'eclarive_save_v1';
 const LEGACY_SAVE_KEY = 'velocity_x_save_v1';
+const TELEMETRY_OPT_OUT_KEY = 'eclarive_telemetry_opt_out';
+const CONSENT_VERSION_ACTIVE = '1.2-notice';
+const CONSENT_VERSION_RESTORED = '1.2-restored';
+const CONSENT_VERSION_USER_OFF = '1.2-user-off';
 /** V1.2 schema marker. The storage key stays the same so V1.0/V1.1 saves migrate in place. */
 export const SAVE_SCHEMA_VERSION = '1.2.0';
 
@@ -107,7 +111,7 @@ const DEFAULT_SETTINGS: GameSettings = {
 const DEFAULT_PROFILE: PlayerProfile = {
   driverName: '',
   analyticsConsent: 'pending',
-  analyticsConsentVersion: '1.1-opt-in',
+  analyticsConsentVersion: CONSENT_VERSION_ACTIVE,
   analyticsConsentTimestamp: null,
 };
 
@@ -222,7 +226,37 @@ function loadSaveData(): SaveData {
       }
     }
 
-    return {
+    const hasDriverName = Boolean(parsed.profile?.driverName?.trim());
+    const storedOptOut =
+      typeof localStorage !== 'undefined' &&
+      localStorage.getItem(TELEMETRY_OPT_OUT_KEY) === '1';
+    const explicitOptOut =
+      storedOptOut || parsed.profile?.analyticsConsentVersion === CONSENT_VERSION_USER_OFF;
+
+    let resolvedConsent: AnalyticsConsentState = DEFAULT_PROFILE.analyticsConsent;
+    let resolvedConsentVersion =
+      parsed.profile?.analyticsConsentVersion || CONSENT_VERSION_ACTIVE;
+    let resolvedConsentTimestamp = parsed.profile?.analyticsConsentTimestamp ?? null;
+    let needsConsentPersist = false;
+
+    if (explicitOptOut) {
+      resolvedConsent = 'declined';
+      resolvedConsentVersion = CONSENT_VERSION_USER_OFF;
+    } else if (parsed.profile?.analyticsConsent === 'accepted') {
+      resolvedConsent = 'accepted';
+    } else if (hasDriverName) {
+      // Recover existing 1.0/1.1 players whose telemetry was silently flipped
+      // to 'declined' by the buggy 1.1-opt-in migration in commit c40a099.
+      resolvedConsent = 'accepted';
+      resolvedConsentVersion = CONSENT_VERSION_RESTORED;
+      resolvedConsentTimestamp = new Date().toISOString();
+      needsConsentPersist = true;
+    } else {
+      resolvedConsent = 'pending';
+      resolvedConsentVersion = CONSENT_VERSION_ACTIVE;
+    }
+
+    const merged: SaveData = {
       ...DEFAULT_SAVE,
       ...parsed,
       saveVersion: SAVE_SCHEMA_VERSION,
@@ -251,8 +285,9 @@ function loadSaveData(): SaveData {
       profile: {
         ...DEFAULT_PROFILE,
         ...(parsed.profile ?? {}),
-        analyticsConsent: parsed.profile?.analyticsConsent === 'accepted' ? 'accepted' : 'declined',
-        analyticsConsentVersion: parsed.profile?.analyticsConsentVersion || '1.1-opt-in',
+        analyticsConsent: resolvedConsent,
+        analyticsConsentVersion: resolvedConsentVersion,
+        analyticsConsentTimestamp: resolvedConsentTimestamp,
       },
       recentRuns: parsed.recentRuns ?? [],
       carColors: { ...DEFAULT_SAVE.carColors, ...(parsed.carColors ?? {}) },
@@ -269,6 +304,10 @@ function loadSaveData(): SaveData {
         recentResults: parsed.rivals?.recentResults ?? [],
       },
     };
+    if (needsConsentPersist) {
+      persistSaveData(merged);
+    }
+    return merged;
   } catch {
     return structuredClone(DEFAULT_SAVE);
   }
@@ -761,13 +800,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   setDriverEntry: (rawName, consent) => {
     const clean = sanitizeDisplayName(rawName);
     if (!clean) return;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        if (consent === 'declined') localStorage.setItem(TELEMETRY_OPT_OUT_KEY, '1');
+        else localStorage.removeItem(TELEMETRY_OPT_OUT_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    }
     const { save } = get();
     const next: SaveData = {
       ...save,
       profile: {
         driverName: clean,
         analyticsConsent: consent,
-        analyticsConsentVersion: '1.1-opt-in',
+        analyticsConsentVersion: consent === 'declined' ? CONSENT_VERSION_USER_OFF : CONSENT_VERSION_ACTIVE,
         analyticsConsentTimestamp: new Date().toISOString(),
       },
     };
@@ -788,13 +835,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   setAnalyticsConsent: (consent) => {
+    if (typeof localStorage !== 'undefined') {
+      try {
+        if (consent === 'declined') localStorage.setItem(TELEMETRY_OPT_OUT_KEY, '1');
+        else localStorage.removeItem(TELEMETRY_OPT_OUT_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    }
     const { save } = get();
     const next: SaveData = {
       ...save,
       profile: {
         ...save.profile,
         analyticsConsent: consent,
-        analyticsConsentVersion: '1.1-opt-in',
+        analyticsConsentVersion: consent === 'declined' ? CONSENT_VERSION_USER_OFF : CONSENT_VERSION_ACTIVE,
         analyticsConsentTimestamp: new Date().toISOString(),
       },
     };

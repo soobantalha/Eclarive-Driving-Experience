@@ -251,8 +251,8 @@ function loadSaveData(): SaveData {
       profile: {
         ...DEFAULT_PROFILE,
         ...(parsed.profile ?? {}),
-        analyticsConsent: parsed.profile?.analyticsConsentVersion === '1.1-opt-in' && parsed.profile.analyticsConsent === 'accepted' ? 'accepted' : 'declined',
-        analyticsConsentVersion: '1.1-opt-in',
+        analyticsConsent: parsed.profile?.analyticsConsent === 'accepted' ? 'accepted' : 'declined',
+        analyticsConsentVersion: parsed.profile?.analyticsConsentVersion || '1.1-opt-in',
       },
       recentRuns: parsed.recentRuns ?? [],
       carColors: { ...DEFAULT_SAVE.carColors, ...(parsed.carColors ?? {}) },

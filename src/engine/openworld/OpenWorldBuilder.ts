@@ -7,6 +7,12 @@ import {
   WORLD_NODES,
 } from '../../data/worldMap';
 import { applyWetAsphaltShader, getTextureBundle } from '../ProceduralTextures';
+import {
+  estimateSlope,
+  fbm2D,
+  poissonDisk2D,
+  voronoi2D,
+} from '../terrain/ProceduralNoise';
 import { CompiledEdge, roadGraph } from './RoadGraphRuntime';
 
 const SECTOR_SIZE = 240;
@@ -57,7 +63,8 @@ export class OpenWorldBuilder {
   private rockMat: THREE.MeshStandardMaterial;
   private steelMat: THREE.MeshStandardMaterial;
   private lampBulbMat: THREE.MeshStandardMaterial;
-  private oceanMat: THREE.MeshStandardMaterial;
+  private oceanMat: THREE.ShaderMaterial;
+  private windUniforms: { uTime: { value: number } } = { uTime: { value: 0 } };
   private destBeaconMesh: THREE.Mesh;
 
   // Shared prop geometries
@@ -141,6 +148,23 @@ export class OpenWorldBuilder {
     this.woodMat = new THREE.MeshStandardMaterial({ color: '#4d3524', roughness: 0.9 });
     this.pineMat = new THREE.MeshStandardMaterial({ color: '#1b472b', roughness: 0.86 });
     this.leafMat = new THREE.MeshStandardMaterial({ color: '#2b6b3a', roughness: 0.8 });
+    for (const fMat of [this.pineMat, this.leafMat]) {
+      fMat.onBeforeCompile = (shader) => {
+        shader.uniforms.uWindTime = this.windUniforms.uTime;
+        shader.vertexShader =
+          `uniform float uWindTime;\n` +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `
+            #include <begin_vertex>
+            vec4 wpWind = modelMatrix * vec4(transformed, 1.0);
+            float sway = max(0.0, transformed.y + 0.5) * 0.14;
+            transformed.x += sin(uWindTime * 1.45 + wpWind.x * 0.18 + wpWind.z * 0.13) * sway;
+            transformed.z += cos(uWindTime * 1.15 + wpWind.z * 0.16) * sway * 0.65;
+            `
+          );
+      };
+    }
     this.rockMat = new THREE.MeshStandardMaterial({ color: '#58626e', roughness: 0.92, flatShading: true });
     this.steelMat = new THREE.MeshStandardMaterial({ color: '#3b495e', roughness: 0.4, metalness: 0.78 });
     this.lampBulbMat = new THREE.MeshStandardMaterial({
@@ -148,12 +172,53 @@ export class OpenWorldBuilder {
       emissive: '#ffd894',
       emissiveIntensity: 0.4,
     });
-    this.oceanMat = new THREE.MeshStandardMaterial({
-      color: '#0d6e9e',
-      roughness: 0.18,
-      metalness: 0.58,
+    this.oceanMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: this.windUniforms.uTime,
+        uDeepColor: { value: new THREE.Color('#063B5E') },
+        uShallowColor: { value: new THREE.Color('#1389A8') },
+        uSkyColor: { value: new THREE.Color('#9CC8EB') },
+        uNight: { value: 0 },
+      },
       transparent: true,
-      opacity: 0.9,
+      vertexShader: `
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          wp.y += sin(wp.x * 0.045 + uTime * 1.1) * 0.18 + cos(wp.z * 0.055 + uTime * 0.9) * 0.14;
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform vec3 uDeepColor;
+        uniform vec3 uShallowColor;
+        uniform vec3 uSkyColor;
+        uniform float uNight;
+        varying vec3 vWorldPos;
+        varying vec2 vUv;
+        void main() {
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float wx = sin(vWorldPos.x * 0.14 + uTime * 1.6) * cos(vWorldPos.z * 0.11 + uTime * 1.2);
+          float wz = cos(vWorldPos.x * 0.18 - uTime * 1.3) * sin(vWorldPos.z * 0.16 + uTime * 1.5);
+          vec3 N = normalize(vec3(wx * 0.09, 1.0, wz * 0.09));
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+          vec3 sunDir = normalize(vec3(0.45, 0.42, -0.78));
+          vec3 H = normalize(V + sunDir);
+          float spec = pow(max(dot(N, H), 0.0), 96.0) * (1.0 - uNight * 0.72);
+          float shore = smoothstep(0.0, 0.25, vUv.x) * (1.0 - smoothstep(0.88, 1.0, vUv.x));
+          vec3 waterCol = mix(uShallowColor, uDeepColor, clamp(shore * 0.75 + 0.2, 0.0, 1.0));
+          waterCol *= (1.0 - uNight * 0.58);
+          vec3 skyRefl = mix(uSkyColor, vec3(0.08, 0.14, 0.28), uNight);
+          vec3 col = mix(waterCol, skyRefl, fresnel * 0.78) + vec3(1.0, 0.94, 0.82) * spec * 1.15;
+          gl_FragColor = vec4(col, mix(0.86, 0.96, fresnel));
+        }
+      `,
     });
 
     // Build all persistent curved road splines & node intersections once
@@ -344,14 +409,14 @@ export class OpenWorldBuilder {
   }
 
   private buildWaterPlanes() {
-    // Azure Coast Ocean to the east
-    const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2600), this.oceanMat);
+    // Azure Coast Ocean to the east (subdivided for smooth vertex wave shader)
+    const ocean = new THREE.Mesh(new THREE.PlaneGeometry(1600, 2600, 24, 32), this.oceanMat);
     ocean.rotation.x = -Math.PI / 2;
     ocean.position.set(1620, -1.35, -100);
     this.roadGroup.add(ocean);
 
     // Greenwild Forest scenic lake
-    const lake = new THREE.Mesh(new THREE.CircleGeometry(140, 28), this.oceanMat);
+    const lake = new THREE.Mesh(new THREE.CircleGeometry(140, 32), this.oceanMat);
     lake.rotation.x = -Math.PI / 2;
     lake.position.set(-1060, 2.2, -390);
     this.roadGroup.add(lake);
@@ -381,31 +446,51 @@ export class OpenWorldBuilder {
     const worldX0 = sx * SECTOR_SIZE;
     const worldZ0 = sz * SECTOR_SIZE;
 
-    // 1. 3D Heightfield Terrain Mesh integrated cleanly with road splines
-    const segs = 16;
+    // 1. 3D Heightfield Terrain Mesh integrated cleanly with road splines + fBm/Voronoi biome splatting
+    const segs = 24;
     const terrainGeo = new THREE.PlaneGeometry(SECTOR_SIZE, SECTOR_SIZE, segs, segs);
     terrainGeo.rotateX(-Math.PI / 2);
 
     const posAttr = terrainGeo.attributes.position as THREE.BufferAttribute;
     const colors = new Float32Array(posAttr.count * 3);
     const tmpCol = new THREE.Color();
+    const rockCol = new THREE.Color('#4A5360');
+    const snowCol = new THREE.Color('#DFE9F7');
+    const sandCol = new THREE.Color('#D4BC8E');
+    const mudCol = new THREE.Color('#4B4035');
+    const heightSampler = (qx: number, qz: number) => roadGraph.getIntegratedTerrainHeight(qx, qz);
 
     for (let i = 0; i < posAttr.count; i++) {
       const lx = posAttr.getX(i);
       const lz = posAttr.getZ(i);
       const wx = worldX0 + lx;
       const wz = worldZ0 + lz;
-      const h = roadGraph.getIntegratedTerrainHeight(wx, wz);
+      const h = heightSampler(wx, wz);
       posAttr.setY(i, h);
 
+      const slope = estimateSlope(heightSampler, wx, wz, 4.0);
+      const nMacro = fbm2D(wx * 0.008, wz * 0.008, 3, 2.02, 0.5, 913);
+      const cell = voronoi2D(wx * 0.015, wz * 0.015, 311);
       const region = getRegionAt(wx, wz);
-      if (region.id === 'alpine_frontier' && h > 27) {
-        tmpCol.set('#dbeafe'); // Snow-capped high mountain elevations
-      } else if (region.id === 'azure_coast' && wx > 870) {
-        tmpCol.set('#d4be94'); // Coastal beach sand
-      } else {
-        tmpCol.set(region.groundColor);
+
+      tmpCol.set(region.groundColor);
+      // Organic macro fBm tonal variation + Voronoi rock/moss patches
+      tmpCol.offsetHSL(nMacro * 0.015, 0, nMacro * 0.06 - cell.f1 * 0.04);
+
+      // Slope-based rock splat blending
+      if (slope > 0.24) {
+        tmpCol.lerp(rockCol, Math.min(1, (slope - 0.24) / 0.34));
       }
+      // Biome & elevation splats
+      if (region.id === 'alpine_frontier' && h > 22) {
+        const snowMix = Math.min(1, (h - 22 + nMacro * 5) / 8);
+        tmpCol.lerp(snowCol, Math.max(0, snowMix));
+      } else if (region.id === 'azure_coast' && wx > 855) {
+        tmpCol.lerp(sandCol, Math.min(1, (wx - 855) / 45));
+      } else if (h < 1.8 && region.id === 'greenwild_forests') {
+        tmpCol.lerp(mudCol, Math.min(0.65, (1.8 - h) * 0.35));
+      }
+
       colors[i * 3] = tmpCol.r;
       colors[i * 3 + 1] = tmpCol.g;
       colors[i * 3 + 2] = tmpCol.b;
@@ -419,38 +504,45 @@ export class OpenWorldBuilder {
     terrainMesh.receiveShadow = true;
     group.add(terrainMesh);
 
-    // 2. Seeded Regional Architecture, Trees, Containers, & Props
-    const rand = seededRandom((sx + 50) * 73856093 ^ (sz + 50) * 19349663);
+    // 2. Seeded Poisson-Disk Regional Architecture, Trees, Containers, & Props (prevents overlaps)
+    const sectorSeed = (sx + 50) * 73856093 ^ (sz + 50) * 19349663;
+    const rand = seededRandom(sectorSeed);
     const region = getRegionAt(worldX0, worldZ0);
-    const propCount =
+    const maxProps =
       region.id === 'lumiere_city'
-        ? 20
+        ? 22
         : region.id === 'greenwild_forests'
-          ? 28
+          ? 38
           : region.id === 'silverstone_suburbs'
-            ? 20
-            : 16;
+            ? 24
+            : 20;
+    const minSpacing =
+      region.id === 'lumiere_city'
+        ? 30
+        : region.id === 'greenwild_forests'
+          ? 18
+          : 26;
 
-    for (let i = 0; i < propCount; i++) {
-      const px = worldX0 + (rand() - 0.5) * (SECTOR_SIZE - 16);
-      const pz = worldZ0 + (rand() - 0.5) * (SECTOR_SIZE - 16);
-
-      // Keep clear of all road surfaces & intersections
-      const near = roadGraph.findNearestSample(px, pz);
-      if (near && near.dist < near.sample.width * 0.5 + 11) continue;
-      let tooCloseNode = false;
-      for (const n of WORLD_NODES) {
-        if (Math.hypot(px - n.x, pz - n.z) < n.deckRadius + 10) {
-          tooCloseNode = true;
-          break;
+    const placements = poissonDisk2D(
+      worldX0,
+      worldZ0,
+      SECTOR_SIZE - 16,
+      minSpacing,
+      maxProps,
+      sectorSeed,
+      (px, pz) => {
+        const near = roadGraph.findNearestSample(px, pz);
+        if (near && near.dist < near.sample.width * 0.5 + 11) return false;
+        for (const n of WORLD_NODES) {
+          if (Math.hypot(px - n.x, pz - n.z) < n.deckRadius + 10) return false;
         }
+        return roadGraph.getIntegratedTerrainHeight(px, pz) >= -1.2;
       }
-      if (tooCloseNode) continue;
+    );
 
-      const py = roadGraph.getIntegratedTerrainHeight(px, pz);
-      if (py < -1.2) continue; // Don't place buildings underwater
-
-      this.placeRegionProp(group, region.id, px, py, pz, rand);
+    for (const pt of placements) {
+      const py = roadGraph.getIntegratedTerrainHeight(pt.x, pt.z);
+      this.placeRegionProp(group, region.id, pt.x, py, pt.z, rand);
     }
 
     batchScenery(group);
@@ -687,9 +779,12 @@ export class OpenWorldBuilder {
     playerZ: number,
     nightFactor: number,
     isRaining: boolean,
-    destinationCoords: { x: number; y: number; z: number } | null
+    destinationCoords: { x: number; y: number; z: number } | null,
+    timeSec = 0
   ) {
-    // 1. Update dynamic lighting/wetness across world materials
+    // 1. Update dynamic lighting/wetness, wind sway & Fresnel water shader uniforms
+    this.windUniforms.uTime.value = timeSec;
+    this.oceanMat.uniforms.uNight.value = nightFactor;
     this.roadMat.roughness = isRaining ? 0.24 : 0.72;
     this.roadMat.metalness = isRaining ? 0.45 : 0.14;
     this.buildingMat.emissiveIntensity = 0.18 + nightFactor * 1.15;

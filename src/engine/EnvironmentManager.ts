@@ -39,6 +39,8 @@ export class EnvironmentManager {
   private speedLines: THREE.LineSegments;
   private speedLinePos: Float32Array;
   private speedLineCount = 64;
+  private godRaysGroup: THREE.Group;
+  private godRayMat: THREE.MeshBasicMaterial;
 
   private rainPoints: THREE.Points;
   private rainPositions: Float32Array;
@@ -145,24 +147,32 @@ export class EnvironmentManager {
 
         void main() {
           vec3 dir = normalize(vWorldDir);
+          vec3 sunDir = normalize(uSunDir);
           float h = clamp(dir.y, 0.0, 1.0);
-          vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.48));
-          float horizonBand = exp(-abs(dir.y) * 8.2);
-          col += uSunColor * horizonBand * (0.42 - uNightFactor * 0.24);
-          float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
-          col += uSunColor * pow(sunAmt, 9.0) * (0.68 - uNightFactor * 0.38);
-          col += vec3(1.0, 0.96, 0.88) * smoothstep(0.996, 0.9992, sunAmt) * (1.0 - uNightFactor * 0.65);
+          float mu = dot(dir, sunDir);
 
-          // Procedural drifting volumetric-look atmospheric cloud strata
-          if (dir.y > 0.035) {
-            vec2 cloudUv = dir.xz / (dir.y + 0.16) * 1.4 + vec2(uTime * 0.008, uTime * 0.003);
+          // Rayleigh sky gradient + Henyey-Greenstein Mie forward sun scattering
+          vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.46));
+          float rayleigh = 0.75 * (1.0 + mu * mu);
+          float g = 0.78;
+          float mie = (1.0 - g * g) / pow(max(0.05, 1.0 + g * g - 2.0 * g * mu), 1.5);
+          float horizonBand = exp(-abs(dir.y) * 7.6);
+          col += uSunColor * horizonBand * (0.45 - uNightFactor * 0.28) * (0.6 + 0.4 * rayleigh);
+          col += uSunColor * min(2.4, mie * 0.065) * (1.0 - uNightFactor * 0.74) * smoothstep(-0.12, 0.25, dir.y);
+          float sunAmt = max(mu, 0.0);
+          col += uSunColor * pow(sunAmt, 10.0) * (0.58 - uNightFactor * 0.36);
+          col += vec3(1.0, 0.96, 0.88) * smoothstep(0.9965, 0.9993, sunAmt) * (1.0 - uNightFactor * 0.65);
+
+          // Procedural drifting fBm atmospheric cloud strata with rim lighting
+          if (dir.y > 0.032) {
+            vec2 cloudUv = dir.xz / (dir.y + 0.16) * 1.45 + vec2(uTime * 0.0085, uTime * 0.0035);
             float n = fbm(cloudUv);
-            float cMask = smoothstep(0.46 - uCloudAmount * 0.14, 0.82, n) * smoothstep(0.035, 0.22, dir.y);
-            vec3 cloudDark = mix(uTopColor * 0.88, uHorizonColor * 0.95, 0.45);
-            vec3 cloudLit = mix(vec3(0.98, 0.97, 0.95), uSunColor, 0.55) * (1.0 - uNightFactor * 0.65);
-            float rim = smoothstep(0.35, 0.72, n) * (0.45 + 0.55 * pow(sunAmt, 2.0));
+            float cMask = smoothstep(0.45 - uCloudAmount * 0.15, 0.82, n) * smoothstep(0.032, 0.22, dir.y);
+            vec3 cloudDark = mix(uTopColor * 0.84, uHorizonColor * 0.92, 0.42);
+            vec3 cloudLit = mix(vec3(0.99, 0.97, 0.94), uSunColor, 0.58) * (1.0 - uNightFactor * 0.66);
+            float rim = smoothstep(0.34, 0.72, n) * (0.42 + 0.58 * pow(sunAmt, 2.0));
             vec3 cloudCol = mix(cloudDark, cloudLit, clamp(rim, 0.0, 1.0));
-            col = mix(col, cloudCol, cMask * 0.62);
+            col = mix(col, cloudCol, cMask * 0.64);
           }
           gl_FragColor = vec4(col, 1.0);
         }
@@ -247,6 +257,27 @@ export class EnvironmentManager {
     });
     this.speedLines = new THREE.LineSegments(slGeo, slMat);
     this.scene.add(this.speedLines);
+
+    // Subtle volumetric god-ray light shafts (dawn / golden-hour / fog atmosphere)
+    this.godRaysGroup = new THREE.Group();
+    this.godRayMat = new THREE.MeshBasicMaterial({
+      color: '#FFD39A',
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+    const rayGeo = new THREE.PlaneGeometry(42, 260);
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(rayGeo, this.godRayMat);
+      m.position.set((i - 1.5) * 65, 95, -420);
+      m.rotation.z = -0.34 + i * 0.06;
+      m.rotation.y = (i - 1.5) * 0.08;
+      this.godRaysGroup.add(m);
+    }
+    this.scene.add(this.godRaysGroup);
   }
 
   private rebuildHorizonRing(kind: 'city' | 'mountain' | 'desert') {
@@ -492,8 +523,15 @@ export class EnvironmentManager {
       -30
     );
 
-    this.hemiLight.intensity = 0.4 + dayIntensity * 0.6;
+    this.hemiLight.intensity = 0.44 + dayIntensity * 0.62;
     this.hemiLight.color.copy(this.tmpSkyHoriz).lerp(this.tmpColorA.set('#ffffff'), 0.35);
+    this.hemiLight.groundColor.copy(this.tmpFog).multiplyScalar(0.38);
+
+    const rayAlpha = THREE.MathUtils.clamp((twilight * 0.14 + (this.currentWeather === 'light_fog' ? 0.04 : 0)) * (1 - this.nightFactor * 0.85), 0, 0.16);
+    this.godRayMat.opacity = rayAlpha;
+    this.godRayMat.color.copy(this.skyUniforms.uSunColor.value);
+    this.godRaysGroup.visible = rayAlpha > 0.01;
+    this.godRaysGroup.position.set(0, 0, 0);
 
     const targetRain = this.currentWeather === 'rain' ? 1 : 0;
     this.rainIntensity = THREE.MathUtils.lerp(this.rainIntensity, targetRain, Math.min(1, dt * 2.5));
@@ -642,8 +680,15 @@ export class EnvironmentManager {
     this.sunLight.target.position.set(px, py, pz);
     this.sunLight.target.updateMatrixWorld();
 
-    this.hemiLight.intensity = 0.4 + dayIntensity * 0.6;
+    this.hemiLight.intensity = 0.44 + dayIntensity * 0.62;
     this.hemiLight.color.copy(this.skyUniforms.uHorizonColor.value).lerp(this.tmpColorA.set('#ffffff'), 0.35);
+    this.hemiLight.groundColor.copy(fog.color).multiplyScalar(0.36);
+
+    const owRayAlpha = THREE.MathUtils.clamp(twilight * 0.13 * (1 - this.nightFactor * 0.85), 0, 0.14);
+    this.godRayMat.opacity = owRayAlpha;
+    this.godRayMat.color.copy(this.skyUniforms.uSunColor.value);
+    this.godRaysGroup.visible = owRayAlpha > 0.01;
+    this.godRaysGroup.position.set(px, py, pz);
 
     this.skyMesh.position.set(px, py, pz);
     this.horizonRing.position.set(px, py, pz);

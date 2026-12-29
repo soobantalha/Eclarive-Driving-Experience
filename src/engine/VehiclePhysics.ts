@@ -41,6 +41,10 @@ export class VehiclePhysics {
   public isBraking = false;
   public integrity = 100;
   public invulnTimer = 0;
+  public brakeHeatGlow = 0;
+  public chassisDent = 0;
+  public slipAngleRad = 0;
+  public aeroDownforceN = 0;
 
   private dynamics = new Dynamics();
   private shakeIntensity = 0;
@@ -67,6 +71,10 @@ export class VehiclePhysics {
     this.isBraking = false;
     this.integrity = 100;
     this.invulnTimer = 0;
+    this.brakeHeatGlow = 0;
+    this.chassisDent = 0;
+    this.slipAngleRad = 0;
+    this.aeroDownforceN = 0;
     this.shakeIntensity = 0;
     this.camBank = 0;
     this.camPos.set(1.8, 1.5, 4);
@@ -150,6 +158,10 @@ export class VehiclePhysics {
     this.roll = d.roll;
     this.frontSteerAngle = -motion.angle;
     this.suspensionY = d.travel;
+    this.brakeHeatGlow = d.wheelTelemetry.brakeHeatGlow;
+    this.slipAngleRad = d.wheelTelemetry.slipAngleRad;
+    this.aeroDownforceN = d.wheelTelemetry.aeroDownforceN;
+    this.chassisDent = THREE.MathUtils.clamp((100 - this.integrity) / 100, 0, 1) * 0.65;
     this.wheelSpinAngle -= (this.speedMps / vehicle.dimensions.wheelRadius) * dt;
     this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 1.6);
     return motion.telemetry;

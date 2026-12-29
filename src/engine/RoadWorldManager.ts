@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ENVIRONMENTS } from '../data/environments';
 import { EnvironmentId, RoadCurveProfile } from '../types/game';
 import { applyWetAsphaltShader, getTextureBundle } from './ProceduralTextures';
+import { fbm2D, ridgedFbm2D } from './terrain/ProceduralNoise';
 
 const white = new THREE.Color(0xffffff);
 export const CHUNK_LENGTH = 60;
@@ -102,13 +103,9 @@ export class RoadWorldManager {
     side: THREE.DoubleSide,
   });
   private mountainMat = new THREE.MeshStandardMaterial({
-    color: '#434E5B',
-    roughness: 0.92,
-    flatShading: true,
-  });
-  private snowCapMat = new THREE.MeshStandardMaterial({
-    color: '#EAEFF5',
-    roughness: 0.6,
+    vertexColors: true,
+    roughness: 0.9,
+    metalness: 0.04,
     flatShading: true,
   });
   private mesaMat = new THREE.MeshStandardMaterial({ color: '#A65938', roughness: 0.9, flatShading: true });
@@ -446,15 +443,56 @@ export class RoadWorldManager {
 
   private buildMountainProps(seed: number): THREE.Group {
     const g = new THREE.Group();
+    const rockDark = new THREE.Color('#2E3744');
+    const rockMid = new THREE.Color('#4B5868');
+    const snowCol = new THREE.Color('#E6EEF8');
+    const pineFloor = new THREE.Color('#263B32');
+    const tmpCol = new THREE.Color();
+
     for (const side of [-1, 1]) {
-      const h = 36 + ((seed * 17 + (side > 0 ? 11 : 3)) % 22);
-      const r = 30 + ((seed * 7) % 12);
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), this.mountainMat);
-      peak.position.set(side * (66 + (seed % 14)), h * 0.5 - 8, seed % 2 === 0 ? -8 : 8);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.34, h * 0.32, 7), this.snowCapMat);
-      cap.position.set(peak.position.x, h * 0.84 - 8, peak.position.z);
-      g.add(peak, cap);
+      const h = 42 + ((seed * 17 + (side > 0 ? 11 : 3)) % 28);
+      const r = 34 + ((seed * 7) % 14);
+      const peakGeo = new THREE.ConeGeometry(r, h, 14, 6);
+      const pos = peakGeo.attributes.position as THREE.BufferAttribute;
+      const colors = new Float32Array(pos.count * 3);
+
+      for (let i = 0; i < pos.count; i++) {
+        let vx = pos.getX(i);
+        let vy = pos.getY(i);
+        let vz = pos.getZ(i);
+        const hNorm = Math.max(0, Math.min(1, (vy + h * 0.5) / h));
+        const radial = Math.hypot(vx, vz);
+        if (radial > 0.2 && hNorm < 0.96) {
+          const ridge = ridgedFbm2D(vx * 0.05 + seed * 3.1, vz * 0.05 + side * 7.3, 3, seed * 31 + 17);
+          const crag = fbm2D(vx * 0.09, vz * 0.09, 3, 2.0, 0.5, seed * 19 + 5);
+          const disp = 0.72 + ridge * 0.52 + crag * 0.14 * (1 - hNorm * 0.5);
+          vx *= disp;
+          vz *= disp;
+          vy += ridge * 4.5 * hNorm * (1 - hNorm);
+          pos.setXYZ(i, vx, vy, vz);
+        }
+        // Elevation + ridge-noise vertex color splatting (pine foothills -> slate rock -> snowline)
+        const snowBias = hNorm + fbm2D(vx * 0.06, vz * 0.06, 2, 2.0, 0.5, 41) * 0.14;
+        if (snowBias > 0.68) {
+          tmpCol.copy(rockMid).lerp(snowCol, Math.min(1, (snowBias - 0.68) / 0.16));
+        } else if (snowBias > 0.26) {
+          tmpCol.copy(rockDark).lerp(rockMid, Math.min(1, (snowBias - 0.26) / 0.35));
+        } else {
+          tmpCol.copy(pineFloor).lerp(rockDark, Math.min(1, snowBias / 0.26));
+        }
+        colors[i * 3] = tmpCol.r;
+        colors[i * 3 + 1] = tmpCol.g;
+        colors[i * 3 + 2] = tmpCol.b;
+      }
+      peakGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      peakGeo.computeVertexNormals();
+
+      const peak = new THREE.Mesh(peakGeo, this.mountainMat);
+      peak.position.set(side * (70 + (seed % 14)), h * 0.45 - 8, seed % 2 === 0 ? -8 : 8);
+      peak.rotation.y = (seed * 0.7 + side) % (Math.PI * 2);
+      g.add(peak);
     }
+
     for (let i = 0; i < 6; i++) {
       const z = -25 + i * 10;
       const side = i % 2 === 0 ? -1 : 1;

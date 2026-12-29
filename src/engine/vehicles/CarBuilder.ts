@@ -3,6 +3,7 @@ import { DecalStyle, RimStyle, VehicleSpec } from '../../types/game';
 import { getTextureBundle } from '../ProceduralTextures';
 import { createVehicleMaterials, VehicleMaterialSet } from './VehicleMaterials';
 import { createCarWheel } from './WheelBuilder';
+import { computeAckermannAngles } from '../physics/PacejkaTire';
 
 export interface PlayerVehicleRig {
   root: THREE.Group;
@@ -22,6 +23,8 @@ export interface PlayerVehicleRig {
   setColor: (hex: string) => void;
   setLightsIntensity: (nightFactor: number, braking: boolean) => void;
   setSteeringVisual: (steerRad: number) => void;
+  setBrakeHeat?: (heat: number) => void;
+  setChassisDent?: (dent: number) => void;
 }
 
 /**
@@ -776,18 +779,26 @@ export function buildSculptedCar(
   // 10. Interior Cockpit + Steering Wheel
   const { steeringPivot, eyeAnchor } = buildInteriorCockpit(bodyGroup, spec, mats);
 
-  // 11. 4 Multi-Spoke Wheels with Brake Discs & Calipers
+  // 11. 4 Multi-Spoke Wheels with Ackermann Steering, Per-Car Glowing Brake Discs & Calipers
   const tireWidth = isSuv ? 0.3 : 0.27;
   const trackX = W * 0.455;
-  const fl = createCarWheel(wheelRadius, tireWidth, -1, rimStyle, mats);
+  const rotorMat = mats.rotor.clone();
+  rotorMat.emissive = new THREE.Color('#000000');
+  rotorMat.emissiveIntensity = 0;
+  const carWheelMats: VehicleMaterialSet = { ...mats, rotor: rotorMat };
+  const fl = createCarWheel(wheelRadius, tireWidth, -1, rimStyle, carWheelMats);
   fl.pivot.position.set(-trackX, wheelRadius, frontZ);
-  const fr = createCarWheel(wheelRadius, tireWidth, 1, rimStyle, mats);
+  const fr = createCarWheel(wheelRadius, tireWidth, 1, rimStyle, carWheelMats);
   fr.pivot.position.set(trackX, wheelRadius, frontZ);
-  const rl = createCarWheel(wheelRadius, tireWidth, -1, rimStyle, mats);
+  const rl = createCarWheel(wheelRadius, tireWidth, -1, rimStyle, carWheelMats);
   rl.pivot.position.set(-trackX, wheelRadius, rearZ);
-  const rr = createCarWheel(wheelRadius, tireWidth, 1, rimStyle, mats);
+  const rr = createCarWheel(wheelRadius, tireWidth, 1, rimStyle, carWheelMats);
   rr.pivot.position.set(trackX, wheelRadius, rearZ);
   root.add(fl.pivot, fr.pivot, rl.pivot, rr.pivot);
+
+  const ackWheelbase = Math.max(1.8, Math.abs(rearZ - frontZ));
+  const trackWidth = trackX * 2;
+  const dentColor = new THREE.Color('#FF5A1F');
 
   // 12. Soft Ground Contact Shadow
   const shadowMat = new THREE.MeshBasicMaterial({
@@ -830,9 +841,19 @@ export function buildSculptedCar(
       }
     },
     setSteeringVisual: (steerRad: number) => {
-      fl.pivot.rotation.y = steerRad;
-      fr.pivot.rotation.y = steerRad;
+      const ack = computeAckermannAngles(steerRad, ackWheelbase, trackWidth);
+      fl.pivot.rotation.y = ack.leftRad;
+      fr.pivot.rotation.y = ack.rightRad;
       steeringPivot.rotation.z = steerRad * 1.8;
+    },
+    setBrakeHeat: (heat: number) => {
+      const h = THREE.MathUtils.clamp(heat, 0, 1);
+      rotorMat.emissive.copy(dentColor);
+      rotorMat.emissiveIntensity = h * 3.1;
+    },
+    setChassisDent: (dent: number) => {
+      const d = THREE.MathUtils.clamp(dent, 0, 1);
+      bodyGroup.scale.set(1 + d * 0.015, 1 - d * 0.018, 1 - d * 0.032);
     },
   };
 }

@@ -18,10 +18,12 @@ import { OpenWorldTraffic } from './openworld/OpenWorldTraffic';
 import { roadGraph } from './openworld/RoadGraphRuntime';
 import { getStudioEnvMap, getTextureBundle } from './ProceduralTextures';
 import { RenderPipeline } from './RenderPipeline';
+import { ReplayBuffer } from './ReplayBuffer';
 import { RoadWorldManager } from './RoadWorldManager';
 import { TrafficManager } from './TrafficManager';
 import { buildPlayerVehicle, PlayerVehicleRig, tryLoadSuppliedVehicleGLB } from './VehicleBuilder';
 import { CAMERA_LABELS, ControlInput, VehiclePhysics } from './VehiclePhysics';
+import { VehicleVFXManager } from './vfx/VehicleVFXManager';
 
 export class GameEngine {
   private renderer: THREE.WebGLRenderer;
@@ -44,6 +46,9 @@ export class GameEngine {
   private openWorldTraffic: OpenWorldTraffic;
   private openPhysics = new OpenWorldPhysics();
   private rivalsManager: HorizonRivalsManager;
+  private vfxManager: VehicleVFXManager;
+  private replayBuffer = new ReplayBuffer();
+  private elapsedWorldTime = 0;
   private lastRivalHud: RivalLiveHud | null = null;
   private lastRivalCountdown: string | null = null;
 
@@ -144,6 +149,7 @@ export class GameEngine {
     this.openWorldBuilder = new OpenWorldBuilder(this.scene);
     this.openWorldTraffic = new OpenWorldTraffic(this.scene);
     this.rivalsManager = new HorizonRivalsManager(this.scene);
+    this.vfxManager = new VehicleVFXManager(this.scene);
 
     this.syncPlayerVehicleMesh();
     this.resetRunState();
@@ -310,6 +316,8 @@ export class GameEngine {
     this.roadManager.reset(startEnv === 'cycle' ? 'metropolitan' : startEnv);
     this.trafficManager.reset();
     this.openWorldTraffic.reset();
+    this.vfxManager.reset();
+    this.replayBuffer.reset();
     if (state.screen !== 'playing') {
       this.camera.position.set(4.4, 1.85, 5.8);
       this.camera.lookAt(1.8, 0.72, -2.2);
@@ -353,6 +361,9 @@ export class GameEngine {
       } else if (code === 'KeyC' && !e.repeat) {
         this.cycleCameraMode();
         audioManager.playUiClick(740);
+      } else if (code === 'KeyR' && !e.repeat) {
+        const playing = this.replayBuffer.togglePlayback();
+        audioManager.playUiClick(playing ? 460 : 700);
       }
     }
   };
@@ -548,6 +559,7 @@ export class GameEngine {
     const isPlaying = state.screen === 'playing' && state.runActive;
     const isDemoMode = !isPlaying;
     const openWorldMode = !isDemoMode && this.isOpenWorldActive(isPlaying);
+    this.elapsedWorldTime += dt;
 
     if (isPlaying && state.runKey !== this.activeRunKey) {
       this.activeRunKey = state.runKey;
@@ -598,6 +610,32 @@ export class GameEngine {
 
     if (isPlaying && (state.paused || state.worldMapOpen || state.missionsOpen)) {
       audioManager.setDrivingActive(false);
+      this.pipeline.render();
+      return;
+    }
+
+    // Non-destructive instant slow-motion replay playback (KeyR)
+    if (isPlaying && this.replayBuffer.active) {
+      const rf = this.replayBuffer.stepPlayback(dt);
+      if (rf && this.playerRig) {
+        const rig = this.playerRig;
+        rig.root.position.set(rf.x, rf.y, rf.z);
+        rig.root.rotation.order = 'YXZ';
+        rig.root.rotation.y = rf.yaw;
+        rig.root.rotation.x = rf.pitch;
+        rig.leanGroup.rotation.z = rf.leanRad;
+        rig.bodyGroup.position.y = rf.suspensionY;
+        rig.bodyGroup.rotation.z = rf.roll;
+        for (const w of rig.wheels) w.rotation.x = rf.wheelSpinAngle;
+        rig.setSteeringVisual(rf.steerAngle);
+        rig.setBrakeHeat?.(rf.brakeHeat);
+        rig.setLightsIntensity(this.envManager.nightFactor, rf.isBraking);
+        for (const flame of rig.nitroFlames) flame.visible = rf.nitroActive;
+        const t = this.elapsedWorldTime * 0.45;
+        this.camera.position.set(rf.x + Math.sin(t) * 6.2, rf.y + 2.2, rf.z + Math.cos(t) * 6.2);
+        this.camera.lookAt(rf.x, rf.y + 0.85, rf.z);
+      }
+      this.pipeline.setSpeedFx(0.25, false, false);
       this.pipeline.render();
       return;
     }
@@ -681,6 +719,7 @@ export class GameEngine {
         this.envManager.nightFactor,
         this.envManager.currentWeather === 'rain',
         destLandmark ? { x: destLandmark.x, y: destLandmark.y, z: destLandmark.z } : null,
+        this.elapsedWorldTime,
       );
 
       const owTraffic = this.openWorldTraffic.update(
@@ -775,6 +814,8 @@ export class GameEngine {
 
         for (const w of rig.wheels) w.rotation.x = this.openPhysics.wheelSpinAngle;
         rig.setSteeringVisual(this.openPhysics.frontSteerAngle);
+        rig.setBrakeHeat?.(this.openPhysics.brakeHeatGlow);
+        rig.setChassisDent?.(this.openPhysics.chassisDent);
         rig.setLightsIntensity(this.envManager.nightFactor, this.openPhysics.isBraking);
         for (const flame of rig.nitroFlames) {
           flame.visible = this.openPhysics.nitroActive;
@@ -963,6 +1004,8 @@ export class GameEngine {
 
         for (const w of rig.wheels) w.rotation.x = this.physics.wheelSpinAngle;
         rig.setSteeringVisual(this.physics.frontSteerAngle);
+        rig.setBrakeHeat?.(this.physics.brakeHeatGlow);
+        rig.setChassisDent?.(this.physics.chassisDent);
         rig.setLightsIntensity(this.envManager.nightFactor, this.physics.isBraking);
         for (const flame of rig.nitroFlames) {
           flame.visible = this.physics.nitroActive;
@@ -1019,7 +1062,7 @@ export class GameEngine {
         } else {
           this.physics.nitro = Math.min(100, this.physics.nitro + 16);
         }
-        audioManager.playNearMiss(this.nearMissCombo);
+        audioManager.playNearMiss(this.nearMissCombo, Math.max(25, speedKmh / 3.6));
 
         if (state.selectedMode === 'time_attack' && this.timeRemaining !== null) {
           this.timeRemaining = Math.min(120, this.timeRemaining + 1.5);
@@ -1175,6 +1218,56 @@ export class GameEngine {
       const isBraking = openWorldMode ? this.openPhysics.isBraking : this.physics.isBraking;
       const isDrifting = openWorldMode ? this.openPhysics.isDrifting : this.physics.isDrifting;
       const nitroActive = openWorldMode ? this.openPhysics.nitroActive : this.physics.nitroActive;
+      const curSpeedMps = openWorldMode ? this.openPhysics.speedMps : this.physics.speedMps;
+      const wetness = this.envManager.getRoadWetness();
+      const onRoadNow = openWorldMode ? this.openPhysics.lastSurface.onRoad : true;
+      const surfaceType: 'asphalt' | 'wet' | 'gravel' | 'grass' = !onRoadNow
+        ? openWorldMode && this.openPhysics.lastSurface.regionId === 'desert_expanse'
+          ? 'gravel'
+          : 'grass'
+        : wetness > 0.35
+          ? 'wet'
+          : 'asphalt';
+
+      this.vfxManager.setVisible(isPlaying);
+      this.vfxManager.update({
+        dt,
+        playerX: openWorldMode ? this.openPhysics.x : this.physics.x,
+        playerY: openWorldMode ? this.openPhysics.y : 0,
+        playerZ: openWorldMode ? this.openPhysics.z : 0,
+        playerYaw: openWorldMode ? this.openPhysics.headingYaw : this.physics.yaw,
+        speedMps: curSpeedMps,
+        halfTrack: vehSpec.dimensions.width * 0.45,
+        rearZOffset: vehSpec.dimensions.length * 0.42,
+        tailYOffset: vehSpec.kind === 'motorcycle' ? 0.88 : 0.72,
+        isHighwayMode: !openWorldMode,
+        isDrifting,
+        isBraking,
+        wetness,
+        nightFactor: this.envManager.nightFactor,
+        isMotorcycle: vehSpec.kind === 'motorcycle',
+        onRoad: onRoadNow,
+        nitroActive,
+      });
+
+      this.replayBuffer.record(dt, {
+        x: openWorldMode ? this.openPhysics.x : this.physics.x,
+        y: openWorldMode ? this.openPhysics.y : 0,
+        z: openWorldMode ? this.openPhysics.z : 0,
+        yaw: openWorldMode ? this.openPhysics.headingYaw : this.physics.yaw,
+        pitch: openWorldMode ? this.openPhysics.pitch : this.physics.pitch,
+        roll: openWorldMode ? this.openPhysics.roll : this.physics.roll,
+        leanRad: openWorldMode ? this.openPhysics.leanRad : this.physics.leanRad,
+        wheelSpinAngle: openWorldMode ? this.openPhysics.wheelSpinAngle : this.physics.wheelSpinAngle,
+        steerAngle: openWorldMode ? this.openPhysics.frontSteerAngle : this.physics.frontSteerAngle,
+        suspensionY: openWorldMode ? this.openPhysics.suspensionY : this.physics.suspensionY,
+        speedMps: curSpeedMps,
+        isBraking,
+        nitroActive,
+        brakeHeat: openWorldMode ? this.openPhysics.brakeHeatGlow : this.physics.brakeHeatGlow,
+      });
+
+      this.pipeline.setSpeedFx(telem.speedRatio, nitroActive, settings.speedLines);
 
       audioManager.updateDrivingTelemetry({
         speedRatio: telem.speedRatio,
@@ -1186,7 +1279,11 @@ export class GameEngine {
         gear: telem.gear,
         soundProfile: vehSpec.soundProfile,
         isElectric: vehSpec.soundProfile === 'ev',
+        surface: surfaceType,
       });
+    } else {
+      this.vfxManager.setVisible(false);
+      this.pipeline.setSpeedFx(0, false, false);
     }
 
     // HUD Sync (~20Hz)
@@ -1320,6 +1417,7 @@ export class GameEngine {
     window.removeEventListener('deviceorientation', this.onDeviceOrientation);
     audioManager.setDrivingActive(false);
     this.openWorldBuilder.dispose();
+    this.vfxManager.dispose();
     this.renderer.dispose();
     getTextureBundle().dispose();
     if (this.renderer.domElement.parentNode === this.container) {

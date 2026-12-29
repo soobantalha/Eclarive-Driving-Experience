@@ -2,8 +2,70 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { GraphicsQuality } from '../types/game';
+
+/**
+ * Restrained automotive film post-pass:
+ * - Subtle edge velocity radial blur at high speed / nitro
+ * - Minimal chromatic aberration fringe only at extreme speeds (keeps road razor sharp!)
+ * - Soft optical cinema vignette preserving dashboard & lane visibility
+ */
+const CinemaSpeedShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uSpeedBlur: { value: 0.0 },
+    uChroma: { value: 0.0 },
+    uVignette: { value: 0.16 },
+    uExposureBoost: { value: 1.0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uSpeedBlur;
+    uniform float uChroma;
+    uniform float uVignette;
+    uniform float uExposureBoost;
+    varying vec2 vUv;
+
+    void main() {
+      vec2 centered = vUv - 0.5;
+      float r2 = dot(centered, centered);
+      float edgeMask = smoothstep(0.08, 0.52, r2);
+
+      // Restrained directional radial streak near viewport edges during extreme speed / nitro
+      vec3 col = texture2D(tDiffuse, vUv).rgb;
+      if (uSpeedBlur > 0.001 && edgeMask > 0.01) {
+        vec2 dir = centered * (uSpeedBlur * 0.022 * edgeMask);
+        vec3 s1 = texture2D(tDiffuse, clamp(vUv - dir, 0.0, 1.0)).rgb;
+        vec3 s2 = texture2D(tDiffuse, clamp(vUv - dir * 2.0, 0.0, 1.0)).rgb;
+        col = col * 0.52 + s1 * 0.30 + s2 * 0.18;
+      }
+
+      // Subtle lateral chromatic aberration on outer edge only at extreme speeds
+      if (uChroma > 0.0001 && edgeMask > 0.01) {
+        vec2 off = centered * (uChroma * 0.005 * edgeMask);
+        float r = texture2D(tDiffuse, clamp(vUv + off, 0.0, 1.0)).r;
+        float b = texture2D(tDiffuse, clamp(vUv - off, 0.0, 1.0)).b;
+        col.r = mix(col.r, r, 0.72);
+        col.b = mix(col.b, b, 0.72);
+      }
+
+      // Subtle optical cinema vignette & controlled highlight lift
+      float vig = 1.0 - r2 * uVignette;
+      col *= vig * uExposureBoost;
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+};
 
 /**
  * ÉCLARIVE 1.1 Render Pipeline
@@ -21,6 +83,7 @@ export class RenderPipeline {
 
   private composer: EffectComposer | null = null;
   private bloomPass: UnrealBloomPass | null = null;
+  private cinemaPass: ShaderPass | null = null;
 
   private usePost = false;
   private width = 1;
@@ -84,14 +147,31 @@ export class RenderPipeline {
       0.58,
       0.78
     );
+    const cinemaPass = new ShaderPass(CinemaSpeedShader);
     const outputPass = new OutputPass();
 
     composer.addPass(renderPass);
     composer.addPass(bloomPass);
+    composer.addPass(cinemaPass);
     composer.addPass(outputPass);
 
     this.composer = composer;
     this.bloomPass = bloomPass;
+    this.cinemaPass = cinemaPass;
+  }
+
+  public setSpeedFx(speedRatio: number, nitroActive: boolean, enabled = true) {
+    if (!this.cinemaPass) return;
+    if (!enabled) {
+      this.cinemaPass.uniforms.uSpeedBlur.value = 0;
+      this.cinemaPass.uniforms.uChroma.value = 0;
+      this.cinemaPass.uniforms.uVignette.value = 0.12;
+      return;
+    }
+    const over = Math.max(0, speedRatio - 0.55);
+    this.cinemaPass.uniforms.uSpeedBlur.value = Math.min(1.0, over * 1.15 + (nitroActive ? 0.55 : 0));
+    this.cinemaPass.uniforms.uChroma.value = Math.min(1.0, Math.max(0, speedRatio - 0.72) * 1.2 + (nitroActive ? 0.65 : 0));
+    this.cinemaPass.uniforms.uVignette.value = 0.15 + (nitroActive ? 0.09 : 0);
   }
 
   public render() {
@@ -108,6 +188,7 @@ export class RenderPipeline {
       this.composer.dispose();
     }
     this.bloomPass = null;
+    this.cinemaPass = null;
     this.composer = null;
     this.usePost = false;
   }

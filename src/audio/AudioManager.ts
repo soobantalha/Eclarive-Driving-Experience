@@ -271,6 +271,7 @@ class EclariveAudioManager {
     gear?: number;
     soundProfile?: SoundProfile;
     isElectric?: boolean;
+    surface?: 'asphalt' | 'wet' | 'gravel' | 'grass';
   }) {
     if (!this.initialized || !this.ctx || !this.drivingActive) return;
     const now = this.ctx.currentTime;
@@ -284,6 +285,7 @@ class EclariveAudioManager {
       gear = 1,
       soundProfile = 'v10',
       isElectric,
+      surface = 'asphalt',
     } = params;
 
     if (gear > this.lastGear && speedRatio > 0.12) {
@@ -334,16 +336,20 @@ class EclariveAudioManager {
     }
 
     if (this.tireGain && this.tireFilter) {
+      const surfaceRoll =
+        surface === 'wet' ? 0.042 : surface === 'gravel' ? 0.055 : surface === 'grass' ? 0.032 : 0.014;
+      const surfaceFreq =
+        surface === 'wet' ? 2150 : surface === 'gravel' ? 680 : surface === 'grass' ? 460 : 1250;
       const skidIntensity =
-        speedRatio > 0.15
+        speedRatio > 0.1
           ? drifting
             ? 0.14
             : braking && speedRatio > 0.35
-              ? 0.055
-              : 0
+              ? 0.065
+              : surfaceRoll * Math.min(1, speedRatio * 1.35)
           : 0;
       this.tireGain.gain.setTargetAtTime(skidIntensity, now, 0.04);
-      this.tireFilter.frequency.setTargetAtTime(1250 + speedRatio * 450, now, 0.05);
+      this.tireFilter.frequency.setTargetAtTime(surfaceFreq + speedRatio * 480, now, 0.05);
     }
 
     if (this.nitroGain && this.nitroFilter) {
@@ -375,18 +381,21 @@ class EclariveAudioManager {
     osc.stop(now + 0.075);
   }
 
-  public playNearMiss(combo = 1) {
+  public playNearMiss(combo = 1, passSpeedMps = 40) {
     if (!this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
-    const topFreq = 520 + Math.min(combo, 8) * 55;
-    osc.frequency.setValueAtTime(topFreq * 0.55, now);
-    osc.frequency.exponentialRampToValueAtTime(topFreq, now + 0.07);
-    osc.frequency.exponentialRampToValueAtTime(160, now + 0.25);
+    // Doppler frequency shift ratio approximated from relative closing speed vs speed of sound (343 m/s)
+    const vRel = Math.min(140, Math.max(15, passSpeedMps));
+    const approachRatio = 343 / (343 - vRel * 0.65);
+    const recedeRatio = 343 / (343 + vRel * 0.65);
+    const baseFreq = 390 + Math.min(combo, 8) * 42;
+    osc.frequency.setValueAtTime(baseFreq * approachRatio, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * recedeRatio, now + 0.24);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.15, now + 0.05);
+    gain.gain.linearRampToValueAtTime(0.15, now + 0.045);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
     osc.connect(gain);
     gain.connect(this.sfxGain);

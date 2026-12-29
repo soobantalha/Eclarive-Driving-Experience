@@ -25,18 +25,29 @@
 - **Player saves:** callsign-only profile, credits, XP, unlocks, upgrades, medals, records and settings. V1.0 saves migrate automatically.
 - **Analytics:** optional, privacy-first, via `api/analytics.ts` and `Code.gs` with Vercel server-side secrets.
 
-## What is new in 1.1
+## What is new in 1.1 / 1.2 Engineering Pass
 
-1. **New game interface system** (`src/styles/eclarive11.css`): chamfer-cut game controls, a carbon/amber/ice palette, Barlow Condensed and JetBrains Mono typography, and a screen layout built for driving games.
-2. **Rebuilt screens:** loading, main menu, mode select, career campaign, pause, results and driver welcome.
-3. **Rendering pipeline** (`src/engine/RenderPipeline.ts`): single-sample HDR render target, `UnrealBloomPass` and `OutputPass` on High/Ultra; direct forward render on Low/Medium.
-4. **Performance fix:** quality settings only apply on change. V1.0 re-applied pixel ratio every frame.
-5. **Adaptive resolution** between 100 % and 68 % of the selected render scale to hold frame rate.
-6. **Fixed vehicle physics stepping** (≤ 1/120 s sub-steps) for frame-rate-independent handling.
-7. **Open-world city architecture:** four seeded multi-part building archetypes replace single boxes in Lumière City.
-8. **Version 1.1 identity** across metadata, title, Open Graph, loading, credits, legal pages, footer and about page. The official crest is unchanged.
+1. **Eight game modes** including **Horizon Rivals** (local AI point-to-point competition with 4 routes, 4 personalities, 4 difficulties, duels & championships, and tuned PID lane controller).
+2. **AAA Engine Subsystems (WebGL2):**
+   - `src/engine/physics/PacejkaTire.ts` — Pacejka-inspired Magic Formula grip curve, load transfer, anti-roll moment, Ackermann front steering pivots, aero downforce, brake rotor thermal glow, and visual chassis dent.
+   - `src/engine/terrain/ProceduralNoise.ts` — deterministic Perlin/fBm/ridged/Voronoi/domain-warped noise, slope estimation, and Poisson disk sampling powering sculpted alpine snowline peaks and `24×24` biome-splat open-world sectors.
+   - `src/engine/EnvironmentManager.ts` — Rayleigh + Mie sky scattering shader, drifting fBm clouds, additive golden-hour god rays, and animated Fresnel ocean/lake shader + GPU wind-sway foliage (`OpenWorldBuilder.ts`).
+   - `src/engine/vfx/VehicleVFXManager.ts` — instanced persistent tire skid marks, twin taillight ribbon trails, and pooled spray/dust particles.
+   - `src/engine/RenderPipeline.ts` — HDR `EffectComposer` → `UnrealBloomPass` → `CinemaSpeedShader` → `OutputPass` (ACES) on High/Ultra; direct forward render on Low/Medium.
+   - `src/engine/SpatialHashGrid.ts`, `src/engine/ai/PIDController.ts`, `src/engine/ReplayBuffer.ts` (`KeyR` `0.35×` slow-mo replay), and surface-aware/Doppler Web Audio (`src/audio/AudioManager.ts`).
+3. **Engineering Deliverables:** See [`REALISM_AUDIT.md`](./REALISM_AUDIT.md), [`KEYWORD_APPLICABILITY_MATRIX.csv`](./KEYWORD_APPLICABILITY_MATRIX.csv) (all 1,010 Appendix A terms), [`ASSET_INVENTORY.md`](./ASSET_INVENTORY.md), [`RENDERER_BENCHMARK.md`](./RENDERER_BENCHMARK.md), [`VEHICLE_PHYSICS_REPORT.md`](./VEHICLE_PHYSICS_REPORT.md), [`WORLD_AND_ROAD_DATA_REPORT.md`](./WORLD_AND_ROAD_DATA_REPORT.md), [`PERFORMANCE_MATRIX.md`](./PERFORMANCE_MATRIX.md), and [`QA_REPORT.md`](./QA_REPORT.md).
 
-See [`VERSION_1_1_RESEARCH_AND_TECHNICAL_DECISIONS.md`](./VERSION_1_1_RESEARCH_AND_TECHNICAL_DECISIONS.md), [`TESTING_REPORT.md`](./TESTING_REPORT.md), [`MIGRATION_V1.1.md`](./MIGRATION_V1.1.md) and [`ASSET_LICENSING_MANIFEST.md`](./ASSET_LICENSING_MANIFEST.md).
+## Verification Commands
+
+```bash
+npm test                               # 73 vehicles, 6 alignments, determinism, wet stop, lean/grade
+node tools/test-rivals.mjs             # Horizon Rivals AI & 0.367s lane snap checks
+node tools/test-aaa.mjs                # Pacejka, Ackermann, noise, Poisson, SpatialHash, Replay, PID
+node tools/generate-keyword-matrix.mjs # Regenerates 1,010-row KEYWORD_APPLICABILITY_MATRIX.csv
+npm run build                          # TypeScript check + production Vite build
+```
+
+> Local browser benchmark (`node tools/verify-aaa.mjs`) expects Vite running on `http://127.0.0.1:5181` and Playwright in `qa-local/`.
 
 ## External vehicle model
 

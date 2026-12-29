@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TrafficDensity } from '../types/game';
 import { getTextureBundle } from './ProceduralTextures';
 import { LANE_CENTERS, RoadSample } from './RoadWorldManager';
+import { SpatialEntry, SpatialHashGrid } from './SpatialHashGrid';
 import { buildTrafficVehicle, TrafficKind, TrafficRig } from './VehicleBuilder';
 
 export interface ActiveTrafficSlot {
@@ -60,6 +61,8 @@ export class TrafficManager {
   private container = new THREE.Group();
   private pool: ActiveTrafficSlot[] = [];
   private particles: Particle[] = [];
+  private spatialGrid = new SpatialHashGrid(24);
+  private nearbyScratch: SpatialEntry[] = [];
   private spawnTimer = 0;
 
   public setVisible(visible: boolean) {
@@ -314,14 +317,32 @@ export class TrafficManager {
     const playerHalfW = playerWidth * 0.44;
     const playerHalfL = playerLength * 0.46;
 
-    for (const s of this.pool) {
+    // Populate O(1) spatial hash grid once per frame for fast neighbor headway queries
+    this.spatialGrid.clear();
+    for (let i = 0; i < this.pool.length; i++) {
+      const slot = this.pool[i];
+      if (!slot.active) continue;
+      this.spatialGrid.insert({
+        id: i,
+        x: slot.laneX,
+        z: slot.z,
+        radius: slot.rig.length * 0.5,
+      });
+    }
+
+    for (let si = 0; si < this.pool.length; si++) {
+      const s = this.pool[si];
       if (!s.active) continue;
       if (s.hitCooldown > 0) s.hitCooldown = Math.max(0, s.hitCooldown - dt);
 
       let aheadDist = 999;
       let aheadSpeed = s.baseSpeedMps;
-      for (const other of this.pool) {
-        if (other === s || !other.active || other.oncoming !== s.oncoming) continue;
+      const nearby = this.spatialGrid.queryRadius(s.laneX, s.z, 52, this.nearbyScratch);
+      for (let ni = 0; ni < nearby.length; ni++) {
+        const idx = nearby[ni].id;
+        if (idx === si) continue;
+        const other = this.pool[idx];
+        if (!other.active || other.oncoming !== s.oncoming) continue;
         if (other.lane === s.targetLane || other.targetLane === s.targetLane) {
           const isAhead = s.oncoming ? other.z > s.z : other.z < s.z;
           if (isAhead) {

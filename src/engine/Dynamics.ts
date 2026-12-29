@@ -1,10 +1,15 @@
 import { getEffectiveVehicleStats, getEstimatedPowerPs } from '../data/vehicles';
 import type { UpgradeLevels, VehicleSpec } from '../types/game';
 import type { ControlInput } from './VehiclePhysics';
+import {
+  computePacejkaGripFactor,
+  computeSuspensionState,
+  FourWheelTelemetry,
+} from './physics/PacejkaTire';
 const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x));
 const gearLimits = [0.29, 0.43, 0.58, 0.73, 0.88, 1.04];
 
-// SI units. A friction circle shares the tire budget between driving and turning.
+// SI units. Friction-circle + Pacejka-inspired tire grip curve & 4-wheel suspension telemetry.
 export class Dynamics {
   gear = 1;
   shift = 0;
@@ -16,6 +21,26 @@ export class Dynamics {
   verticalSpeed = 0;
   acceleration = 0;
   distance = 0;
+  brakeTempC = 32;
+  wheelTelemetry: FourWheelTelemetry = {
+    flLoadN: 0,
+    frLoadN: 0,
+    rlLoadN: 0,
+    rrLoadN: 0,
+    flTravelM: 0,
+    frTravelM: 0,
+    rlTravelM: 0,
+    rrTravelM: 0,
+    antiRollMomentNm: 0,
+    weightTransferLongG: 0,
+    weightTransferLatG: 0,
+    slipAngleRad: 0,
+    slipRatio: 0,
+    lsdTorqueBiasFront: 0,
+    aeroDownforceN: 0,
+    brakeTempC: 32,
+    brakeHeatGlow: 0,
+  };
   step(
     dt: number,
     input: ControlInput,
@@ -48,7 +73,14 @@ export class Dynamics {
     const driven = bike || car.drivetrain === 'RWD' || car.drivetrain === '2WD' ? 0.72 + transfer : 1.05;
     const drag = 0.28 * (bike ? 0.32 : 0.24 * width * height * 0.85) * v * v;
     const load = 9.81 + (bike ? 0.00018 : 0.00048) * v * v;
-    const maxForce = load * grip * (0.88 + 0.42 * stats.handlingGrip);
+    const estSlipAngle = Math.atan2(Math.abs(this.steer) * v * 0.08, Math.max(4.5, v));
+    const pacejkaGrip = computePacejkaGripFactor(
+      estSlipAngle,
+      (mass * load) * 0.25,
+      (mass * 9.81) * 0.25,
+      grip
+    );
+    const maxForce = load * pacejkaGrip * (0.88 + 0.42 * stats.handlingGrip);
     const torque = 1 - 0.24 * (rpmRatio - 0.74) ** 2;
     const power =
       getEstimatedPowerPs(car, upgrades) *
@@ -95,6 +127,22 @@ export class Dynamics {
       (rough ? 0.025 : 0.005) * (Math.sin(this.distance * 0.91) + 0.45 * Math.sin(this.distance * 2.37));
     this.verticalSpeed += ((road - this.travel) * 220 - this.verticalSpeed * 20) * dt;
     this.travel += this.verticalSpeed * dt;
+    const isAwd = car.drivetrain === 'AWD' || car.drivetrain === '4WD';
+    this.wheelTelemetry = computeSuspensionState(
+      mass,
+      wheelbase,
+      Math.max(0.75, width * 0.91),
+      height * 0.42,
+      this.acceleration,
+      lateral,
+      speed,
+      bike,
+      isAwd,
+      this.brakeTempC,
+      stopping,
+      dt
+    );
+    this.brakeTempC = this.wheelTelemetry.brakeTempC;
     return {
       speed: next,
       angle,
@@ -103,6 +151,7 @@ export class Dynamics {
       available,
       drift,
       telemetry: { speedRatio: ratio, gear: next < -0.05 ? 0 : this.gear, rpmRatio },
+      wheelTelemetry: this.wheelTelemetry,
     };
   }
 }

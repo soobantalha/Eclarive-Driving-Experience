@@ -3,6 +3,7 @@ import { AI_DIFFICULTIES, AI_PERSONALITIES } from '../../data/rivals';
 import type { RoadCurveProfile, VehicleSpec } from '../../types/game';
 import type { RivalDifficulty, RivalPersonality } from '../../types/rivals';
 import { Dynamics } from '../Dynamics';
+import { PIDController } from '../ai/PIDController';
 import { evaluateRoadSpline, LANE_CENTERS, ROAD_HALF_DRIVE_WIDTH } from '../RoadWorldManager';
 import type { ControlInput } from '../VehiclePhysics';
 
@@ -37,6 +38,7 @@ export class RivalAIController {
   public checkpointsHit = 0;
 
   private dynamics = new Dynamics();
+  private steerPid = new PIDController(0.76, 0.012, 0.18, 0.5);
   private targetLaneX = 0;
   private decisionTimer = 0;
   private mistakeTimer = 0;
@@ -80,6 +82,7 @@ export class RivalAIController {
     this.mistakeTimer = 0;
     this.offRoadTimer = 0;
     this.dynamics = new Dynamics();
+    this.steerPid.reset();
   }
 
   public update(
@@ -150,7 +153,7 @@ export class RivalAIController {
     }
 
     const dxToLane = this.targetLaneX - this.x;
-    const steerCmd = THREE.MathUtils.clamp(dxToLane * 0.65 * dCfg.lineAccuracy, -1, 1);
+    const steerCmd = this.steerPid.update(dxToLane * dCfg.lineAccuracy, dt, 1.0);
 
     const input: ControlInput = {
       accelerate: this.speedMps < targetSpeed - 0.8 && this.mistakeTimer <= 0.15,

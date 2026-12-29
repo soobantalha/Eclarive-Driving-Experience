@@ -507,13 +507,22 @@ export const SettingsScreen: React.FC = () => {
                 </div>
                 <Switch
                   label="TELEMETRY SHARING"
-                  desc="Share callsign and driving stats with Sooban Talha Technologies"
+                  desc={
+                    save.profile.analyticsConsent === 'accepted'
+                      ? 'ON — Callsign & gameplay stats shared with Sooban Talha Technologies'
+                      : 'OFF — Private play (no data transmitted)'
+                  }
                   checked={save.profile.analyticsConsent === 'accepted'}
                   onChange={(val) => {
                     const next = val ? 'accepted' : 'declined';
                     setAnalyticsConsent(next);
-                    if (next === 'accepted') analyticsClient.onConsentGranted();
-                    else analyticsClient.onConsentWithdrawn();
+                    if (next === 'accepted') {
+                      analyticsClient.onConsentGranted();
+                      setDeleteMsg('Telemetry enabled.');
+                    } else {
+                      analyticsClient.onConsentWithdrawn();
+                      setDeleteMsg('Telemetry turned off.');
+                    }
                   }}
                 />
                 {deleteMsg && <span style={{ fontSize: 10, color: 'var(--e11-mute)' }}>{deleteMsg}</span>}

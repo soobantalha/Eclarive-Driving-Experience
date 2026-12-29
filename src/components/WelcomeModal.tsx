@@ -7,11 +7,10 @@ import { useGameStore } from '../state/useGameStore';
 import { EclariveLogo } from './site/EclariveLogo';
 
 export const WelcomeModal: React.FC = () => {
-  const { save, setDriverEntry } = useGameStore();
+  const { save, setDriverEntry, navigate } = useGameStore();
   const [nameInput, setNameInput] = useState(save.profile.driverName || '');
   const [error, setError] = useState<string | null>(null);
 
-  const [share,setShare] = useState(false);
   const needsEntry = !save.profile.driverName.trim();
   if (!needsEntry) return null;
 
@@ -24,8 +23,7 @@ export const WelcomeModal: React.FC = () => {
     }
     audioManager.playUiClick(760);
     audioManager.startMusic();
-    setDriverEntry(cleaned, share ? 'accepted' : 'declined');
-    if(!share) return;
+    setDriverEntry(cleaned, 'accepted');
     analyticsClient.onConsentGranted();
     analyticsClient.trackEvent('visitor_started_game');
   };
@@ -82,14 +80,23 @@ export const WelcomeModal: React.FC = () => {
           )}
         </div>
 
-        <label style={{display:"block",fontSize:13,marginBottom:16}}><input type="checkbox" checked={share} onChange={e=>setShare(e.target.checked)} /> Share my callsign, device details and gameplay analytics (optional)</label>
         <button type="button" className="gx-btn gx-btn--fire gx-btn--lg" onClick={handleEnter} style={{ width: '100%' }}>
           <Play size={17} fill="#080A0F" />
           PLAY HORIZON RIVALS
         </button>
 
-        <p style={{ fontSize: 11, color: 'var(--e11-dim)', margin: '12px 0 0', textAlign: 'center', lineHeight: 1.45 }}>
-          Change your analytics preference in Settings at any time.
+        <p style={{ fontSize: 11, color: 'var(--e11-mute)', margin: '12px 0 0', textAlign: 'center', lineHeight: 1.5 }}>
+          By continuing, your callsign &amp; gameplay stats (mode, car, score, distance) are shared with Sooban Talha Technologies. Disable or delete anytime in <strong>Settings → General</strong>.{' '}
+          <a
+            href="/privacy"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/privacy');
+            }}
+            style={{ color: 'var(--e11-ice)', textDecoration: 'underline' }}
+          >
+            Privacy
+          </a>
         </p>
       </div>
     </div>

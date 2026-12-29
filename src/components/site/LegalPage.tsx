@@ -32,8 +32,8 @@ export const LegalPage: React.FC<LegalPageProps> = ({ kind }) => {
             body: 'Each browser installation generates a random pseudonymous UUID using crypto.randomUUID() stored strictly in localStorage. This internal identifier is never displayed in the game interface, profile, or URLs, and we do not use invasive cross-device fingerprinting.',
           },
           {
-            heading: '3. Opt-In Gameplay & Session Analytics',
-            body: 'Only after you explicitly choose "CONTINUE WITH ANALYTICS", ÉCLARIVE records your chosen display name, active website/gameplay duration (excluding paused and backgrounded tabs), driving distance, score, selected vehicle, game mode, explored regions, and milestone events (missions, achievements, discoveries). Choosing "PLAY PRIVATELY" disables all analytics transmission while keeping the complete game playable.',
+            heading: '3. Gameplay & Session Analytics (Manageable in Settings)',
+            body: 'When you enter your callsign and continue into the game, ÉCLARIVE records your chosen display name, active website/gameplay duration (excluding paused and backgrounded tabs), driving distance, score, selected vehicle, game mode, explored regions, and milestone events (missions, achievements, discoveries). We do not collect device fingerprints, emails, passwords, or IP logs in the sheet. You can turn telemetry sharing off at any time in Settings → General.',
           },
           {
             heading: '4. Server-Side Google Sheets Processing',
